@@ -17,7 +17,6 @@ import {
   Copy,
   Check,
   FileCheck,
-  Languages,
 } from "lucide-react";
 import {
   getCategories,
@@ -29,7 +28,6 @@ import LocationPickerModal from "../components/dashboard/CompanyManagement/Locat
 import TermsAndConditionsModal from "../components/ui/TermsAndConditionsModal";
 import { CustomSelect, type SelectOption } from "../components/ui/CustomSelect";
 import { useTranslation } from "react-i18next";
-import { LanguageSwitcher } from "../components/dashboard/LanguageSwitcher";
 /* -------------------------------------------------------------------------- */
 /*                                  TYPES                                     */
 /* -------------------------------------------------------------------------- */
@@ -701,7 +699,6 @@ useEffect(() => {
 
   const handlePrevStep = () => {
     setGlobalError(null);
-    setFieldErrors({});
     if (step > 1) setStep(step - 1);
   };
 
@@ -770,13 +767,61 @@ useEffect(() => {
         } else if (data.detail) {
           setGlobalError(data.detail);
         } else {
+          const BACKEND_FIELD_MAP: Record<string, string> = {
+            contact_name: "contactName",
+            contact_email: "contactEmail",
+            contact_phone: "contactPhone",
+            name: "companyName",
+            category: "category",
+            sub_category: "subCategory",
+            business_type: "businessType",
+            address: "address",
+            tin_number: "tinNumber",
+            license_file: "licenseFile",
+            moa_file: "moaFile",
+            terms_agreed: "termsAgreed",
+          };
+          const FIELD_STEP_MAP: Record<string, number> = {
+            contactName: 1,
+            contactEmail: 1,
+            contactPhone: 1,
+            companyName: 1,
+            category: 1,
+            subCategory: 1,
+            businessType: 1,
+            address: 2,
+            tinNumber: 3,
+            licenseFile: 3,
+            moaFile: 3,
+            termsAgreed: 3,
+          };
+
           const errMap: Record<string, string> = {};
+          const summaryMessages: string[] = [];
+          let earliestStep = 3;
+
           Object.keys(data).forEach((key) => {
             const val = data[key];
-            errMap[key] = Array.isArray(val) ? val.join(" ") : String(val);
+            const msg = Array.isArray(val) ? val.join(" ") : String(val);
+            const mappedKey = BACKEND_FIELD_MAP[key] || key;
+            errMap[mappedKey] = msg;
+            summaryMessages.push(msg);
+
+            const targetStep = FIELD_STEP_MAP[mappedKey];
+            if (targetStep && targetStep < earliestStep) {
+              earliestStep = targetStep;
+            }
           });
+
           setFieldErrors(errMap);
-          setGlobalError(t.errBackendGeneric);
+          setGlobalError(
+            summaryMessages.length > 0
+              ? summaryMessages.join(" • ")
+              : t.errBackendGeneric,
+          );
+          if (earliestStep < step) {
+            setStep(earliestStep);
+          }
         }
       } else {
         setGlobalError(t.errNetwork);

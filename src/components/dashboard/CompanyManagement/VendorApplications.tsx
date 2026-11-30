@@ -2,7 +2,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import {
   FileCheck,
-  Search,
   RefreshCw,
   Eye,
   CheckCircle2,
@@ -101,7 +100,7 @@ const StatCard: React.FC<{
     initial={{ opacity: 0, y: 20 }}
     animate={{ opacity: 1, y: 0 }}
     transition={{ duration: 0.3 }}
-    className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 sm:p-5 hover:shadow-md transition-all hover:-translate-y-0.5"
+    className="bg-white rounded-2xl shadow-sm border mb-3 border-gray-100 p-4 sm:p-5 hover:shadow-md transition-all hover:-translate-y-0.5"
   >
     <div className="flex items-center justify-between">
       <div className="min-w-0">
@@ -136,7 +135,7 @@ const Card = ({
   titleKey?: string;
   icon: React.ElementType;
   className?: string;
-  t?: (key: string) => string;
+  t?: (...args: any[]) => string;
 }) => {
   const translate = t ?? ((key: string) => key);
 
@@ -560,7 +559,7 @@ const handleCopy = async (value: string, field: string) => {
         </div>
 
         {/* Sticky Tabs + Search */}
-        <div className="sticky -top-6 z-[2] -mt-6 mb-4 w-full bg-white pt-6">
+        <div className="sticky -top-6 z-[2] -mt-6 mb-4 w-full bg-white pt-3">
           <div className="w-full rounded-xl border border-secondary/10 bg-white p-2.5 shadow-[0_1px_3px_rgba(0,0,0,0.035)]">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
               <div className="flex items-center gap-1 overflow-x-auto pb-1 sm:pb-0 custom-scrollbar flex-1">

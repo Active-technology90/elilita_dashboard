@@ -7,7 +7,7 @@ import React, {
   useRef,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { Building2, Plus, Send, CheckCircle2, RefreshCw, FileCheck } from "lucide-react";
+import { Building2, Plus, Send, CheckCircle2, RefreshCw } from "lucide-react";
 import api from "../../../services/api";
 import {
   createCompany,
@@ -293,7 +293,7 @@ export default function CompanyManagement() {
   // Permissions
   const isMarketing = !!user?.is_marketing;
   const isSuperAdmin = !user?.memberships?.length && !isMarketing;
-  const [companyViewTab, setCompanyViewTab] = useState<"companies" | "applications">("companies");
+  const [companyViewTab] = useState<"companies" | "applications">("companies");
   const memberships = user?.memberships ?? [];
   const primaryMembership =
     !isSuperAdmin && !isMarketing ? getPrimaryMembership(memberships) : null;
@@ -2064,7 +2064,7 @@ if (isMarketing && !editingSlug) {
           }
         />
 
-        {isSuperAdmin && (
+        {/* {isSuperAdmin && (
           <div className="flex items-center gap-2 mb-4 border-b border-slate-200/80 pb-3">
             <button
               type="button"
@@ -2091,7 +2091,7 @@ if (isMarketing && !editingSlug) {
               Vendor Applications (KYC)
             </button>
           </div>
-        )}
+        )} */}
 
         {isSuperAdmin && companyViewTab === "applications" ? (
           <VendorApplications />
