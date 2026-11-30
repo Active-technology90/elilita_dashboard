@@ -19,7 +19,7 @@ export default {
 
   // Status
   statusActive: "ንቁ",
-  statusInactive: "የተቦዘነ",
+  statusInactive: "ንቁ ያልሆነ",
   statusVisible: "ይታያል",
   statusHidden: "የተደበቀ",
 

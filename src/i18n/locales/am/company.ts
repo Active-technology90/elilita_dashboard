@@ -34,7 +34,7 @@ export default {
   // Stat cards
   statTotalCompanies: "ጠቅላላ ኩባንያዎች",
   statActive: "ንቁ",
-  statInactive: "የተቦዘነ",
+  statInactive: "ንቁ ያልሆነ",
   statCategories: "ምድቦች",
 
   // Search & filters
@@ -107,7 +107,7 @@ export default {
   cardBusinessType: "የንግድ ዓይነት",
   cardRowNumber: "የረድፍ ቁጥር",
   cardStatusActive: "ንቁ",
-  cardStatusInactive: "የተቦዘነ",
+  cardStatusInactive: "ንቁ ያልሆነ",
   editCompany: "ኩባንያ አርትዕ",
   deleteCompany: "ኩባንያ አጥፋ",
   notSpecified: "አልተገለጸም",
@@ -282,7 +282,7 @@ export default {
   notConfiguredViaBank: "በባንክ ሂሳቦች ያዋቅሩ",
   reviewStatusTitle: "ሁኔታ",
   reviewActive: "ንቁ",
-  reviewInactive: "የተቦዘነ",
+  reviewInactive: "ንቁ ያልሆነ",
   reviewTableService: "የጠረጴዛ አገልግሎት",
   reviewNoTableService: "የጠረጴዛ አገልግሎት የለም",
   reviewQueueVisible: "ወረፋ ይታያል",

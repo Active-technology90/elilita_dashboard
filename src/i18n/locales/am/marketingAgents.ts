@@ -40,7 +40,7 @@ export default {
   // Category options
   catAllAgents: "ሁሉም ወኪሎች",
   catActive: "ንቁ",
-  catInactive: "የተቦዘነ",
+  catInactive: "ንቁ ያልሆነ",
 
   // Table columns
   colAgent: "ወኪል",
@@ -58,7 +58,7 @@ export default {
 
   // Status labels
   statusActive: "ንቁ",
-  statusInactive: "የተቦዘነ",
+  statusInactive: "ንቁ ያልሆነ",
 
   // Ranks
   rankTopPerformer: "ከፍተኛ አፈጻጸም",

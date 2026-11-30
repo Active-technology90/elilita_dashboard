@@ -8,7 +8,7 @@ export default {
   searchPlaceholder: "ባንክ፣ የሂሳብ ቁጥር ወይም ባለቤት ይፈልጉ...",
   filterAllStatus: "ሁሉም ሁኔታ",
   filterActive: "ንቁ",
-  filterInactive: "የተቦዘነ",
+  filterInactive: "ንቁ ያልሆነ",
   filterAllChapa: "ሁሉም Chapa",
   filterLinked: "ተገናኝቷል",
   filterNotLinked: "አልተገናኘም",
@@ -18,7 +18,7 @@ export default {
   clearAll: "ሁሉንም አጽዳ",
 
   statusActive: "ንቁ",
-  statusInactive: "የተቦዘነ",
+  statusInactive: "ንቁ ያልሆነ",
   chapaLinked: "ተገናኝቷል",
 
   chapaLinkedTitle: "Chapa ንዑስ ሂሳብ ተገናኝቷል — ለማስተዳደር ይጫኑ",

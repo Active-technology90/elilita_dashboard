@@ -53,7 +53,7 @@ export default {
   searchPlaceholder: "ማስታወቂያዎችን በርዕስ ይፈልጉ...",
   filterAll: "ሁሉም",
   filterActive: "ንቁ",
-  filterInactive: "የተቦዘነ",
+  filterInactive: "ንቁ ያልሆነ",
 
   // Pagination
   previous: "ቀዳሚ",
@@ -67,7 +67,7 @@ export default {
 
   // Ad card
   statusLive: "ቀጥታ",
-  statusInactive: "የተቦዘነ",
+  statusInactive: "ንቁ ያልሆነ",
   paymentPaid: "ተከፍሏል",
   paymentUnpaid: "አልተከፈለም",
   paymentExempt: "ከክፍያ ነፃ",
