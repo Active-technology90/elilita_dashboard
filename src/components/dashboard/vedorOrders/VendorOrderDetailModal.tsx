@@ -284,7 +284,7 @@ const buildOrderTimeline = (order: any) => {
       });
     }
   } else if (
-    order.payment_method === "chapa" &&
+    (order.payment_method === "chapa" || order.payment_method === "arifpay") &&
     order.payment_status === "paid"
   ) {
     if (isValidTimestamp(order.created_at)) {
@@ -293,7 +293,7 @@ const buildOrderTimeline = (order: any) => {
         label: "Payment Confirmed",
         icon: "💳",
         time: order.created_at,
-        actor: "Chapa",
+        actor: order.payment_method === "arifpay" ? "ArifPay" : "Chapa",
         status: "completed",
       });
     }
@@ -3001,33 +3001,19 @@ const ReceiptReviewCard = ({
     }
   };
 
-  if (paymentMethod === "chapa") {
+  if (
+    paymentMethod === "chapa" ||
+    paymentMethod === "telebirr" ||
+    paymentMethod === "arifpay"
+  ) {
+    const gatewayLogo =
+      paymentMethod === "chapa"
+        ? { src: "/chapa.png", alt: "Chapa" }
+        : paymentMethod === "telebirr"
+          ? { src: "/telebirr.png", alt: "Telebirr" }
+          : { src: "/arifpay.png", alt: "ArifPay" };
+
     return (
-      // Telebirr
-      <Card
-        titleKey="receiptCard.paymentInformation"
-        icon={CreditCard}
-        status="approved"
-        className="ring-1 ring-indigo-100"
-        t={t}
-      >
-        <div className="flex flex-col items-center ">
-          <div className="flex items-center gap-2 bg-white px-4 ">
-            <div className="w-9 md:w-12 h-9 md:h-12 rounded-xl md:rounded-2xl bg-gradient-to-br from-indigo-100 to-purple-100 flex items-center justify-center mb-2 shadow-inner">
-              <ShieldCheck className="h-5 w-5 md:h-8 md:w-8 text-indigo-600" />
-            </div>
-            <p className="text-sm font-semibold text-gray-700">
-              {t("receiptCard.verifiedBy")}
-            </p>
-            <img src="/chapa.png" alt="Chapa" className="h-8 object-contain" />
-          </div>
-        </div>
-      </Card>
-    );
-  }
-  if (paymentMethod === "telebirr") {
-    return (
-      // Telebirr
       <Card
         titleKey="receiptCard.paymentInformation"
         icon={CreditCard}
@@ -3044,10 +3030,22 @@ const ReceiptReviewCard = ({
               {t("receiptCard.verifiedBy")}
             </p>
             <img
-              src="/telebirr.png"
-              alt="Telebirr"
+              src={gatewayLogo.src}
+              alt={gatewayLogo.alt}
               className="h-8 object-contain"
+              onError={(e) => {
+                const img = e.currentTarget;
+                img.style.display = "none";
+                const fallback = img.nextElementSibling as HTMLElement | null;
+                if (fallback) fallback.style.display = "inline-block";
+              }}
             />
+            <span
+              style={{ display: "none" }}
+              className="text-base font-extrabold text-emerald-700"
+            >
+              {gatewayLogo.alt}
+            </span>
           </div>
         </div>
       </Card>
