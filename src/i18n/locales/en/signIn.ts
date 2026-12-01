@@ -1,7 +1,15 @@
-
 // src/locales/en/signIn.ts
 
 export default {
+  branding: {
+    secureBusinessPlatform: "Secure Business Platform",
+  },
+  registration: {
+    title: "Want to sell on Elilita?",
+    description: "Register your business and start selling.",
+    button: "Register",
+    ariaLabel: "Register your business on Elilita",
+  },
   logoAlt: "Elilita Logo",
   companyName: "Elilita",
 
@@ -36,22 +44,17 @@ export default {
     accountDeactivated:
       "Your account is deactivated. Please contact your administrator or support to reactivate your account.",
 
-    invalidCredentials:
-      "Invalid username or password. Please try again.",
+    invalidCredentials: "Invalid username or password. Please try again.",
 
-    validCredentialsRequired:
-      "Please enter a valid username and password.",
+    validCredentialsRequired: "Please enter a valid username and password.",
 
-    sessionExpired:
-      "Your session has expired. Please sign in again.",
+    sessionExpired: "Your session has expired. Please sign in again.",
 
-    serverUnavailable:
-      "Server is unavailable. Please try again in a moment.",
+    serverUnavailable: "Server is unavailable. Please try again in a moment.",
 
     cannotReachServer:
       "Cannot reach the server. Please check your internet connection.",
 
-    loginFailed:
-      "Login failed. Please check your credentials.",
+    loginFailed: "Login failed. Please check your credentials.",
   },
 };

@@ -53,7 +53,7 @@ export default {
   masterOrders: "ዋና ትዕዛዞች",
   allOrders: "ሁሉም ትዕዛዞች",
   quoteRequests: "የዋጋ ጥያቄዎች",
-  allOrdersInactive: "ሁሉም ትዕዛዞች (ኩባንያ የተቦዘነ)",
+  allOrdersInactive: "ሁሉም ትዕዛዞች (ኩባንያ ንቁ ያልሆነ)",
 
   // Sidebar toggles
   expandSidebar: "የጎን አሞሌን ዘርጋ",

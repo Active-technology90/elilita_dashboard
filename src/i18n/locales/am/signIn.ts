@@ -1,10 +1,18 @@
-
 // src/locales/am/signIn.ts
 
 export default {
+  branding: {
+    secureBusinessPlatform: "ደህንነቱ የተጠበቀ የንግድ መድረክ",
+  },
+  registration: {
+    title: "በኤሊሊታ ላይ መሸጥ ይፈልጋሉ?",
+    description: "ንግድዎን ያስመዝግቡና መሸጥ ይጀምሩ።",
+    button: "ይመዝገቡ",
+    ariaLabel: "ንግድዎን በኤሊሊታ ላይ ያስመዝግቡ",
+  },
   logoAlt: "የእልልታ አርማ",
   companyName: "እልልታ",
- 
+
   companyTagline: "ድርጅትዎን በሙሉ ቁጥጥር ያስተዳድሩ",
 
   welcome: "እንኳን ደህና መጡ",
@@ -28,8 +36,7 @@ export default {
     accountDeactivatedOrRestricted:
       "መለያዎ ተሰናክሏል ወይም መዳረሻው ተገድቧል። መለያዎን እንደገና ለማንቃት እባክዎ አስተዳዳሪዎን ወይም Support ያነጋግሩ።",
 
-    unableToLoadProfile:
-      "የመገለጫ መረጃውን መጫን አልተቻለም፦ {{error}}",
+    unableToLoadProfile: "የመገለጫ መረጃውን መጫን አልተቻለም፦ {{error}}",
 
     profileLoadFailed:
       "የመገለጫ መረጃዎን መጫን አልተቻለም። እባክዎ እንደገና ይሞክሩ ወይም Support ያነጋግሩ።",
@@ -37,22 +44,16 @@ export default {
     accountDeactivated:
       "መለያዎ ተሰናክሏል። መለያዎን እንደገና ለማንቃት እባክዎ አስተዳዳሪዎን ወይም Support ያነጋግሩ።",
 
-    invalidCredentials:
-      "የተጠቃሚ ስም ወይም የይለፍ ቃል ትክክል አይደለም። እባክዎ እንደገና ይሞክሩ።",
+    invalidCredentials: "የተጠቃሚ ስም ወይም የይለፍ ቃል ትክክል አይደለም። እባክዎ እንደገና ይሞክሩ።",
 
-    validCredentialsRequired:
-      "እባክዎ ትክክለኛ የተጠቃሚ ስም እና የይለፍ ቃል ያስገቡ።",
+    validCredentialsRequired: "እባክዎ ትክክለኛ የተጠቃሚ ስም እና የይለፍ ቃል ያስገቡ።",
 
-    sessionExpired:
-      "የመግቢያ ጊዜዎ አብቅቷል። እባክዎ እንደገና ይግቡ።",
+    sessionExpired: "የመግቢያ ጊዜዎ አብቅቷል። እባክዎ እንደገና ይግቡ።",
 
-    serverUnavailable:
-      "Server በአሁኑ ጊዜ አይገኝም። እባክዎ ከጥቂት ጊዜ በኋላ እንደገና ይሞክሩ።",
+    serverUnavailable: "Server በአሁኑ ጊዜ አይገኝም። እባክዎ ከጥቂት ጊዜ በኋላ እንደገና ይሞክሩ።",
 
-    cannotReachServer:
-      "ከServer ጋር መገናኘት አልተቻለም። እባክዎ የInternet ግንኙነትዎን ያረጋግጡ።",
+    cannotReachServer: "ከServer ጋር መገናኘት አልተቻለም። እባክዎ የInternet ግንኙነትዎን ያረጋግጡ።",
 
-    loginFailed:
-      "መግባት አልተሳካም። እባክዎ ያስገቡትን የመለያ መረጃ ያረጋግጡ።",
+    loginFailed: "መግባት አልተሳካም። እባክዎ ያስገቡትን የመለያ መረጃ ያረጋግጡ።",
   },
 };

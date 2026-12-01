@@ -46,7 +46,7 @@ export default {
 
   // Status
   statusActive: "ንቁ",
-  statusInactive: "የተቦዘነ",
+  statusInactive: "ንቁ ያልሆነ",
 
   // Actions menu
   actionsFor: "የ{{name}} ተግባራት",

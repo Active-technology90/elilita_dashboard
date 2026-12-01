@@ -22,7 +22,7 @@ export default {
 
   // Status
   statusActive: "ንቁ",
-  statusInactive: "የተቦዘነ",
+  statusInactive: "ንቁ ያልሆነ",
 
   // Empty state
   emptyTitle: "ዋና ኩባንያዎች አልተገኙም",
