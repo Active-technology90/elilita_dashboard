@@ -422,39 +422,77 @@ export default function ServiceSubscriptions() {
   /* ---------- data fetching ---------- */
   const requestIdRef = useRef(0);
 
-  const fetchSubscriptions = useCallback(async () => {
-    if (!companySlug || !isServiceCompany) return;
+ const fetchSubscriptions = useCallback(async () => {
+  if (!companySlug || !isServiceCompany) return;
 
-    const requestId = ++requestIdRef.current;
+  const requestId = ++requestIdRef.current;
 
-    try {
-      setLoading(true);
-      setError(null);
+  try {
+    setLoading(true);
+    setError(null);
 
-      const params =
-        selectedStatus !== "all" ? { status: selectedStatus } : undefined;
+    const params =
+      selectedStatus !== "all" ? { status: selectedStatus } : undefined;
 
-      const response = await getManageServiceSubscriptions(companySlug, params);
+    console.group("📡 SERVICE SUBSCRIPTIONS API");
+    console.log("Company Slug:", companySlug);
+    console.log("Request Params:", params);
 
-      if (requestId === requestIdRef.current) {
-        setSubscriptions(response.data || []);
-      }
-    } catch (fetchError) {
-      if (requestId === requestIdRef.current) {
-        setError(
-          getApiErrorMessage(
-            fetchError,
-            t("errors.unexpectedLoadingError"),
-          ),
-        );
-        setSubscriptions([]);
-      }
-    } finally {
-      if (requestId === requestIdRef.current) {
-        setLoading(false);
-      }
+    const response = await getManageServiceSubscriptions(
+      companySlug,
+      params
+    );
+
+    // COMPLETE BACKEND RESPONSE
+    console.log("Full API Response:", response);
+
+    // RESPONSE DATA
+    console.log("Backend Response Data:", response.data);
+
+    // CUSTOMER DETAILS
+    console.table(
+      (Array.isArray(response.data) ? response.data : response.data?.results || []).map(
+        (subscription: any) => ({
+          id: subscription.id,
+          customer_name: subscription.customer_name,
+          customer_phone: subscription.customer_phone,
+          customer: subscription.customer,
+          user: subscription.user,
+          offering: subscription.offering,
+        })
+      )
+    );
+
+    console.groupEnd();
+
+    if (requestId === requestIdRef.current) {
+      setSubscriptions(response.data || []);
     }
-  }, [companySlug, selectedStatus, isServiceCompany, t]);
+  } catch (fetchError: any) {
+    console.group("❌ SERVICE SUBSCRIPTIONS API ERROR");
+
+    console.error("Complete Error:", fetchError);
+    console.error("Error Response:", fetchError?.response);
+    console.error("Error Data:", fetchError?.response?.data);
+    console.error("HTTP Status:", fetchError?.response?.status);
+
+    console.groupEnd();
+
+    if (requestId === requestIdRef.current) {
+      setError(
+        getApiErrorMessage(
+          fetchError,
+          t("errors.unexpectedLoadingError")
+        )
+      );
+      setSubscriptions([]);
+    }
+  } finally {
+    if (requestId === requestIdRef.current) {
+      setLoading(false);
+    }
+  }
+}, [companySlug, selectedStatus, isServiceCompany, t]);
 
   useEffect(() => {
     void fetchSubscriptions();
@@ -467,6 +505,7 @@ export default function ServiceSubscriptions() {
     const term = debouncedSearch.toLowerCase().trim();
 
     return subscriptions.filter((subscription) => {
+
       const idMatches = String(subscription.id).includes(term);
       const customerName = subscription.customer_name?.toLowerCase() ?? "";
       const customerPhone = subscription.customer_phone?.toLowerCase() ?? "";
@@ -570,11 +609,19 @@ export default function ServiceSubscriptions() {
       render: (subscription) => (
         <div className="flex min-w-0 items-center gap-3">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-secondary/10 text-sm font-semibold text-secondary">
-            {getInitials(subscription.customer_name)}
+            {getInitials(subscription.customer_name?.trim() || subscription.user_name?.trim() ||
+  subscription.customer_details?.full_name?.trim() ||
+  subscription.receipt?.customer_name?.trim() ||
+  subscription.customer_phone ||
+  "—")}
           </div>
           <div className="min-w-0">
             <p className="truncate font-semibold text-gray-900">
-              {subscription.customer_name || "—"}
+            {subscription.customer_name?.trim() ||subscription.user_name?.trim() ||
+  subscription.customer_details?.full_name?.trim() ||
+  subscription.receipt?.customer_name?.trim() ||
+  subscription.customer_phone ||
+  "—"}
             </p>
             {subscription.customer_phone && (
               <p className="mt-0.5 flex items-center gap-1 text-xs text-gray-500">

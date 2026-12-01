@@ -1,6 +1,6 @@
 export default {
   dialogTitle: "የጠረጴዛ አገልግሎት ትዕዛዞች",
-  title: "የኩሽና ትዕዛዝ ማሳያ",
+  title: "የኩሽና ትዕዛዝ እይታ",
   subtitle: "በሬስቶራንት ውስጥ እና በቦታው የሚቀርቡ ትዕዛዞችን ይቆጣጠሩ",
   live: "በቀጥታ",
   refresh: "አድስ",
