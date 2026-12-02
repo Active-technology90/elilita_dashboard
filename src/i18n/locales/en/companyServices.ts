@@ -72,7 +72,7 @@ export default {
   page: {
     description:
       "Manage service offerings, pricing, duration, and booking options.",
-    eyebrow: "My Services",
+    eyebrow: "Services",
     switchCompany: "Switch company",
     addService: "Add service",
     addShort: "Add",
