@@ -278,7 +278,9 @@ export default function CompanyUsers() {
 
   const maxStaff =
     activeSub?.allowed_max_staff_members ?? (isSuperAdmin ? -1 : 5);
-  const currentStaffCount = (users || []).length;
+  const currentStaffCount = (users || []).filter(
+    (u) => normalizeRole(u.role) !== "delivery",
+  ).length;
   const isLimitReached =
     !isSuperAdmin && maxStaff !== -1 && currentStaffCount >= maxStaff;
 
@@ -468,7 +470,7 @@ export default function CompanyUsers() {
 
   const openAddDispatcher = () => {
     if (!canManageUsers) return;
-    setSelectedRole("staff");
+    setSelectedRole(isLimitReached ? "delivery" : "staff");
     setSelectedUser(null);
     setSearchTerm("");
     setShowAddModal(true);
@@ -849,20 +851,7 @@ export default function CompanyUsers() {
             <button
               type="button"
               onClick={openAddDispatcher}
-              disabled={isLimitReached}
-              title={
-                isLimitReached
-                  ? t("page.limitReachedTooltip", {
-                      current: currentStaffCount,
-                      max: maxStaff,
-                    })
-                  : undefined
-              }
-              className={`inline-flex h-8 md:h-11 w-full items-center justify-center gap-2 rounded-xl bg-secondary px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-secondary/90 active:scale-[0.98] ${
-                isLimitReached
-                  ? "cursor-not-allowed opacity-50 hover:bg-secondary"
-                  : ""
-              }`}
+              className="inline-flex h-8 md:h-11 w-full items-center justify-center gap-2 rounded-xl bg-secondary px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-secondary/90 active:scale-[0.98]"
             >
               <UserPlus className="h-4 w-4" />
               {t("page.addMember")}
@@ -873,20 +862,7 @@ export default function CompanyUsers() {
                 setCreateServerErrors({});
                 setShowCreateModal(true);
               }}
-              disabled={isLimitReached}
-              title={
-                isLimitReached
-                  ? t("page.limitReachedTooltip", {
-                      current: currentStaffCount,
-                      max: maxStaff,
-                    })
-                  : undefined
-              }
-              className={`inline-flex h-8 md:h-11  w-full items-center justify-center gap-2 rounded-xl border border-secondary/20 bg-white px-4 text-sm font-semibold text-secondary shadow-sm transition hover:bg-secondary/[0.04] active:scale-[0.98] ${
-                isLimitReached
-                  ? "cursor-not-allowed opacity-50 hover:bg-white"
-                  : ""
-              }`}
+              className="inline-flex h-8 md:h-11  w-full items-center justify-center gap-2 rounded-xl border border-secondary/20 bg-white px-4 text-sm font-semibold text-secondary shadow-sm transition hover:bg-secondary/[0.04] active:scale-[0.98]"
             >
               <UserPlus className="h-4 w-4" />
               {t("page.createUser")}
@@ -993,20 +969,7 @@ export default function CompanyUsers() {
                     <button
                       type="button"
                       onClick={openAddDispatcher}
-                      disabled={isLimitReached}
-                      title={
-                        isLimitReached
-                          ? t("page.limitReachedTooltip", {
-                              current: currentStaffCount,
-                              max: maxStaff,
-                            })
-                          : undefined
-                      }
-                      className={`inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-secondary px-3.5 text-xs font-semibold text-white transition hover:bg-secondary/90 ${
-                        isLimitReached
-                          ? "cursor-not-allowed opacity-50 hover:bg-secondary"
-                          : ""
-                      }`}
+                      className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-secondary px-3.5 text-xs font-semibold text-white transition hover:bg-secondary/90"
                     >
                       <UserPlus className="h-4 w-4" />
                       {t("page.addMember")}
@@ -1018,20 +981,7 @@ export default function CompanyUsers() {
                         setCreateServerErrors({});
                         setShowCreateModal(true);
                       }}
-                      disabled={isLimitReached}
-                      title={
-                        isLimitReached
-                          ? t("page.limitReachedTooltip", {
-                              current: currentStaffCount,
-                              max: maxStaff,
-                            })
-                          : undefined
-                      }
-                      className={`inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg border border-secondary/15 bg-white px-3.5 text-xs font-semibold text-secondary transition hover:bg-secondary/[0.04] ${
-                        isLimitReached
-                          ? "cursor-not-allowed opacity-50 hover:bg-white"
-                          : ""
-                      }`}
+                      className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg border border-secondary/15 bg-white px-3.5 text-xs font-semibold text-secondary transition hover:bg-secondary/[0.04]"
                     >
                       <UserPlus className="h-4 w-4" />
                       {t("page.createUser")}
@@ -1220,6 +1170,7 @@ export default function CompanyUsers() {
         onRoleChange={setSelectedRole}
         adding={adding}
         onAdd={handleAddUser}
+        isStaffLimitReached={isLimitReached}
       />
 
       <CreateCompanyUserModal
@@ -1231,6 +1182,7 @@ export default function CompanyUsers() {
         loading={creatingUser}
         onSubmit={handleCreateUser}
         serverErrors={createServerErrors}
+        isStaffLimitReached={isLimitReached}
       />
 
       <EditUserModal

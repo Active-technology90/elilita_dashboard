@@ -129,6 +129,7 @@ export interface Company {
   meal_periods?: MealPeriodCategory[];
   created_at?: string;
   chapa_sub_account_id?: string;
+  arifpay_subaccount_email?: string;
   minimum_order_total?: string;
   maximum_cod_total?: string;
   latitude?: string;
@@ -212,6 +213,7 @@ export interface CompanyListItem {
   registered_by?: number;
   registered_by_username?: string;
   chapa_sub_account_id?: string | number;
+  arifpay_subaccount_email?: string;
   created_at?: string;
   owner_status?: "active" | "pending_invitation" | "none";
   owner_email?: string;
@@ -942,6 +944,10 @@ export interface ServiceSubscription {
   id: number;
   customer: number;
   customer_name?: string;
+  user_name?: string;
+  customer_details?: {
+    full_name?: string;
+  } | null;
   customer_phone?: string;
   company?: CompanyListItem;
   offering?: ServiceOffering;
@@ -987,6 +993,7 @@ export interface BankInfo {
   account_type?: "operating" | "savings" | "escrow";
   is_default?: boolean;
   chapa_sub_account_id?: string;
+  arifpay_subaccount_email?: string;
   is_chapa_linked?: boolean;
   created_at?: string;
   updated_at?: string;

@@ -794,6 +794,34 @@ const AdCard: React.FC<{
         ? t("paymentUnpaid")
         : t("paymentExempt");
 
+  const now = Date.now();
+  const isWithinWindow = (start?: string | null, end?: string | null) => {
+    const startMs = start ? new Date(start).getTime() : 0;
+    const endMs = end ? new Date(end).getTime() : Infinity;
+    return startMs <= now && now < endMs;
+  };
+
+  const hasLivePlacement =
+    ad.placements && ad.placements.length > 0
+      ? ad.placements.some(
+          (p) =>
+            p.is_active &&
+            (p.payment_status === "paid" || p.payment_status === "exempt") &&
+            isWithinWindow(p.start_date, p.end_date),
+        )
+      : isWithinWindow(ad.start_date, ad.end_date);
+
+  const runtimeVariant = !ad.is_active
+    ? "inactive"
+    : hasLivePlacement
+      ? "active"
+      : "inactive";
+  const runtimeLabel = !ad.is_active
+    ? t("statusInactive")
+    : hasLivePlacement
+      ? t("statusLive")
+      : t("expiredLabel");
+
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.95 }}
@@ -825,10 +853,8 @@ const AdCard: React.FC<{
           {ad.payment_status && (
             <Badge variant={paymentVariant}>{paymentLabel}</Badge>
           )}
-          {ad.payment_status === "paid" && (
-            <Badge variant={ad.is_active ? "active" : "inactive"}>
-              {ad.is_active ? t("statusLive") : t("statusInactive")}
-            </Badge>
+          {ad.payment_status !== "pending" && (
+            <Badge variant={runtimeVariant}>{runtimeLabel}</Badge>
           )}
         </div>
       </div>
@@ -871,12 +897,15 @@ const AdCard: React.FC<{
                     statusLabel = t("unpaidWithPrice", {
                       price: formatCurrency(p.price, { decimals: 0 }),
                     });
-                  } else if (p.payment_status === "exempt") {
-                    badgeClass = "bg-blue-50 text-blue-700 border-blue-200";
-                    statusLabel = t("exemptLabel");
                   } else if (isExpired) {
                     badgeClass = "bg-gray-100 text-gray-500 border-gray-200";
-                    statusLabel = t("expiredLabel");
+                    statusLabel =
+                      p.payment_status === "exempt"
+                        ? `${t("exemptLabel")} · ${t("expiredLabel")}`
+                        : t("expiredLabel");
+                  } else if (p.payment_status === "exempt") {
+                    badgeClass = "bg-blue-50 text-blue-700 border-blue-200";
+                    statusLabel = `${t("exemptLabel")} (${remainingDays}d)`;
                   }
 
                   return (
@@ -1494,10 +1523,15 @@ export default function AdManagement() {
 
   const openCreateModal = useCallback(() => {
     if (isReadOnly) return;
+    const today = new Date();
+    const defaultEnd = new Date(today);
+    defaultEnd.setDate(defaultEnd.getDate() + 7);
     setEditingId(null);
     setTitle("");
     setTargetLink("");
     setTargetPages([]);
+    setStartDate(today.toISOString().slice(0, 10));
+    setEndDate(defaultEnd.toISOString().slice(0, 10));
     setIsActive(true);
     setImageFile(null);
     setImagePreview(null);
@@ -1548,9 +1582,9 @@ export default function AdManagement() {
       if (imageFile) formData.append("image", imageFile);
       formData.append("target_pages", JSON.stringify(targetPages));
       formData.append("target_link", targetLink || "");
-      if (editingId && isSuperAdmin && startDate) {
-        formData.append("start_date", startDate);
-        if (endDate) formData.append("end_date", endDate);
+      if (isSuperAdmin && startDate) {
+        formData.append("start_date", `${startDate}T00:00:00Z`);
+        if (endDate) formData.append("end_date", `${endDate}T23:59:59Z`);
       }
       try {
         if (editingId) {
@@ -1807,26 +1841,7 @@ export default function AdManagement() {
           />
 
           {/* Schedule Section — fully localized */}
-          {!editingId ? (
-            <div className="rounded-2xl border border-secondary/20 bg-secondary/[0.04] p-4 flex items-start gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary/10 text-secondary border border-secondary/20">
-                <Zap className="h-4 w-4" />
-              </div>
-              <div className="flex-1">
-                <div className="flex items-center gap-2">
-                  <h4 className="text-xs font-bold text-gray-900 tracking-tight">
-                    {t("instantCampaignTitle")}
-                  </h4>
-                  <span className="text-[10px] font-bold text-secondary bg-secondary/15 px-2 py-0.5 rounded-full">
-                    {t("instantCampaignBadge")}
-                  </span>
-                </div>
-                <p className="mt-0.5 text-xs text-gray-600 leading-relaxed">
-                  {t("instantCampaignDesc")}
-                </p>
-              </div>
-            </div>
-          ) : isSuperAdmin ? (
+          {isSuperAdmin ? (
             <div className="rounded-2xl border border-purple-200 bg-purple-50/40 p-4 space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-purple-950">
@@ -1853,12 +1868,32 @@ export default function AdManagement() {
                     {t("calculatedEndDate")}
                   </label>
                   <input
-                    type="text"
+                    type="date"
                     value={endDate}
-                    disabled
-                    className="w-full rounded-xl border border-gray-200 bg-gray-100 px-3 py-2 text-xs font-medium text-gray-500 cursor-not-allowed"
+                    min={startDate || undefined}
+                    onChange={(e) => setEndDate(e.target.value)}
+                    className="w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-xs font-medium outline-none focus:border-secondary"
                   />
                 </div>
+              </div>
+            </div>
+          ) : !editingId ? (
+            <div className="rounded-2xl border border-secondary/20 bg-secondary/[0.04] p-4 flex items-start gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary/10 text-secondary border border-secondary/20">
+                <Zap className="h-4 w-4" />
+              </div>
+              <div className="flex-1">
+                <div className="flex items-center gap-2">
+                  <h4 className="text-xs font-bold text-gray-900 tracking-tight">
+                    {t("instantCampaignTitle")}
+                  </h4>
+                  <span className="text-[10px] font-bold text-secondary bg-secondary/15 px-2 py-0.5 rounded-full">
+                    {t("instantCampaignBadge")}
+                  </span>
+                </div>
+                <p className="mt-0.5 text-xs text-gray-600 leading-relaxed">
+                  {t("instantCampaignDesc")}
+                </p>
               </div>
             </div>
           ) : (

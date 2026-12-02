@@ -28,6 +28,7 @@ export const FIELD_TO_STEP: Record<string, number> = {
   vat_registration_number: 2,
   fan_number: 2,
   chapa_sub_account_id: 2,
+  arifpay_subaccount_email: 2,
   license: 2,
   moa_file: 2,
   logo: 2,

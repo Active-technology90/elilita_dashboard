@@ -265,6 +265,7 @@ const EMPTY_COMPANY_FORM: CompanyFormData = {
   logo: null,
   cover_image: null,
   chapa_sub_account_id: "",
+  arifpay_subaccount_email: "",
   tin_number: "",
   vat_registration_number: "",
   fan_number: "",
@@ -312,6 +313,9 @@ export default function CompanyManagement() {
 
   const canAddCompany = isSuperAdmin || isMarketing;
   const canDeleteCompany = isSuperAdmin;
+  const currentRole = getCurrentCompanyRole();
+  const canEditArifpaySubaccount =
+    isSuperAdmin || currentRole === "owner" || currentRole === "admin";
   const canEditCompany = useCallback(
     (companySlug: string) => {
       if (isSuperAdmin || isMarketing) return true;
@@ -862,6 +866,7 @@ export default function CompanyManagement() {
           license: (company as any).license || null,
           moa_file: (company as any).moa_file || null,
           chapa_sub_account_id: (company as any).chapa_sub_account_id || "",
+          arifpay_subaccount_email: (company as any).arifpay_subaccount_email || "",
           created_at: (company as any).created_at,
         };
 
@@ -903,6 +908,8 @@ export default function CompanyManagement() {
           show_vat: Boolean((companyListItem as any).show_vat),
           chapa_sub_account_id:
             (companyListItem as any).chapa_sub_account_id || "",
+          arifpay_subaccount_email:
+            (companyListItem as any).arifpay_subaccount_email || "",
           terms_signatory_name:
             (companyListItem as any).terms_signatory_name || "",
           terms_signatory_role:
@@ -969,6 +976,10 @@ export default function CompanyManagement() {
                 chapa_sub_account_id: pickString(
                   detail,
                   "chapa_sub_account_id",
+                ),
+                arifpay_subaccount_email: pickString(
+                  detail,
+                  "arifpay_subaccount_email",
                 ),
                 delivery_fee_per_km:
                   pickString(detail, "delivery_fee_per_km") || "0.00",
@@ -1048,6 +1059,7 @@ export default function CompanyManagement() {
             tax_type: "none",
             show_vat: Boolean((first as any).show_vat),
             chapa_sub_account_id: (first as any).chapa_sub_account_id || "",
+            arifpay_subaccount_email: (first as any).arifpay_subaccount_email || "",
             terms_signatory_name: (first as any).terms_signatory_name || "",
             terms_signatory_role:
               (first as any).terms_signatory_role || "Owner",
@@ -1310,6 +1322,11 @@ if (isMarketing && !editingSlug) {
         )
           return true;
         if (
+          cleanString(formData.arifpay_subaccount_email) !==
+          cleanString(originalFormData.arifpay_subaccount_email)
+        )
+          return true;
+        if (
           cleanString(formData.contact_phone) !==
           cleanString(originalFormData.contact_phone)
         )
@@ -1468,6 +1485,12 @@ if (isMarketing && !editingSlug) {
         "chapa_sub_account_id",
         formData.chapa_sub_account_id || "",
       );
+      if (canEditArifpaySubaccount) {
+        formPayload.append(
+          "arifpay_subaccount_email",
+          (formData.arifpay_subaccount_email || "").trim(),
+        );
+      }
       formPayload.append("contact_phone", formData.contact_phone || "");
       formPayload.append("contact_email", formData.contact_email || "");
 
@@ -1646,6 +1669,7 @@ if (isMarketing && !editingSlug) {
             onCoverFileChange={handleCoverChange}
             isEditingActive={true}
             canManageActiveStatus={isSuperAdmin}
+            canEditArifpaySubaccount={canEditArifpaySubaccount}
             isSuperAdmin={isSuperAdmin}
             isMarketing={isMarketing}
             isCompanyVerified={verificationDraft}
@@ -1683,6 +1707,7 @@ if (isMarketing && !editingSlug) {
             onCoverFileChange={handleCoverChange}
             isEditingActive={true}
             canManageActiveStatus={isSuperAdmin}
+            canEditArifpaySubaccount={canEditArifpaySubaccount}
             isSuperAdmin={isSuperAdmin}
             isMarketing={isMarketing}
             isCompanyVerified={verificationDraft}
@@ -1720,6 +1745,7 @@ if (isMarketing && !editingSlug) {
             onCoverFileChange={handleCoverChange}
             isEditingActive={true}
             canManageActiveStatus={isSuperAdmin}
+            canEditArifpaySubaccount={canEditArifpaySubaccount}
             isSuperAdmin={isSuperAdmin}
             isMarketing={isMarketing}
             isCompanyVerified={verificationDraft}
@@ -1757,6 +1783,7 @@ if (isMarketing && !editingSlug) {
             onCoverFileChange={handleCoverChange}
             isEditingActive={true}
             canManageActiveStatus={isSuperAdmin}
+            canEditArifpaySubaccount={canEditArifpaySubaccount}
             isSuperAdmin={isSuperAdmin}
             isMarketing={isMarketing}
             isCompanyVerified={verificationDraft}
@@ -1891,6 +1918,10 @@ if (isMarketing && !editingSlug) {
         chapa_sub_account_id:
           detail.chapa_sub_account_id ??
           (company as any).chapa_sub_account_id ??
+          "",
+        arifpay_subaccount_email:
+          (detail as any).arifpay_subaccount_email ??
+          (company as any).arifpay_subaccount_email ??
           "",
         terms_signatory_name:
           detail.terms_signatory_name ??

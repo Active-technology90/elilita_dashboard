@@ -42,6 +42,7 @@ interface AddUserModalProps {
   onRoleChange: (role: UserRole) => void;
   adding: boolean;
   onAdd: () => void;
+  isStaffLimitReached?: boolean;
 }
 
 // --------------------------------------------------------------
@@ -123,6 +124,7 @@ export function AddUserModal({
   onRoleChange,
   adding,
   onAdd,
+  isStaffLimitReached = false,
 }: AddUserModalProps) {
   const { t } = useTranslation("companyUsers");
 
@@ -136,7 +138,7 @@ export function AddUserModal({
   // Role options
   // ------------------------------------------------------------
 
-  const roleOptions = [
+  const allRoleOptions = [
     {
       value: "admin",
       label: t("addUserModal.roleOptions.admin"),
@@ -158,6 +160,10 @@ export function AddUserModal({
       icon: ROLE_ICONS.viewer,
     },
   ];
+
+  const roleOptions = isStaffLimitReached
+    ? allRoleOptions.filter((role) => role.value === "delivery")
+    : allRoleOptions;
 
   // ------------------------------------------------------------
   // Reset dropdown index when search results change
@@ -719,6 +725,11 @@ export function AddUserModal({
               maxHeight={220}
               className="w-full"
             />
+            {isStaffLimitReached && (
+              <p className="mt-1.5 text-[11px] font-medium text-amber-700">
+                {t("page.limitReachedDescription")}
+              </p>
+            )}
 
             <p className="text-xs text-gray-400 leading-relaxed mt-2">
               {t("addUserModal.roleHint")}

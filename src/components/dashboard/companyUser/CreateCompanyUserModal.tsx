@@ -44,7 +44,8 @@ interface CreateCompanyUserModalProps {
     vehicle_type?: VehicleType;
   }) => void;
   serverErrors?: Record<string, string | string[]>;
-   hideRoleSelector?: boolean;
+  hideRoleSelector?: boolean;
+  isStaffLimitReached?: boolean;
 }
 
 type FormErrors = {
@@ -64,7 +65,8 @@ export function CreateCompanyUserModal({
   loading,
   onSubmit,
   serverErrors,
-    hideRoleSelector = false,
+  hideRoleSelector = false,
+  isStaffLimitReached = false,
 }: CreateCompanyUserModalProps) {
   const { t } = useTranslation("companyUsers");
 
@@ -88,6 +90,12 @@ export function CreateCompanyUserModal({
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   const phoneRegex = /^(\+251|0)(9|7)\d{8}$/;
   const usernameRegex = /^[a-zA-Z0-9_]{3,20}$/;
+
+  useEffect(() => {
+    if (isOpen && isStaffLimitReached && formData.role !== "delivery") {
+      setFormData((prev) => ({ ...prev, role: "delivery" }));
+    }
+  }, [isOpen, isStaffLimitReached, formData.role]);
 
   useEffect(() => {
     if (formData.role !== "delivery" && formData.vehicle_type) {
@@ -448,15 +456,30 @@ export function CreateCompanyUserModal({
       <CustomSelect
         value={formData.role}
         onChange={(value) => handleChange("role", value)}
-        options={[
-          { label: t("roles.admin"), value: "admin", icon: <Shield className="h-4 w-4 text-secondary" /> },
-          { label: t("roles.staff"), value: "staff", icon: <Users className="h-4 w-4 text-secondary" /> },
-          { label: t("roles.viewer"), value: "viewer", icon: <Eye className="h-4 w-4 text-secondary" /> },
-          { label: t("roles.delivery"), value: "delivery", icon: <Truck className="h-4 w-4 text-secondary" /> },
-        ]}
+        options={
+          isStaffLimitReached
+            ? [
+                {
+                  label: t("roles.delivery"),
+                  value: "delivery",
+                  icon: <Truck className="h-4 w-4 text-secondary" />,
+                },
+              ]
+            : [
+                { label: t("roles.admin"), value: "admin", icon: <Shield className="h-4 w-4 text-secondary" /> },
+                { label: t("roles.staff"), value: "staff", icon: <Users className="h-4 w-4 text-secondary" /> },
+                { label: t("roles.viewer"), value: "viewer", icon: <Eye className="h-4 w-4 text-secondary" /> },
+                { label: t("roles.delivery"), value: "delivery", icon: <Truck className="h-4 w-4 text-secondary" /> },
+              ]
+        }
         placeholder={t("createModal.rolePlaceholder")}
         className="w-full"
       />
+      {isStaffLimitReached && (
+        <p className="mt-1.5 text-[11px] font-medium text-amber-700">
+          {t("page.limitReachedDescription")}
+        </p>
+      )}
     </div>
   </div>
 )}

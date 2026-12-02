@@ -61,6 +61,7 @@ export interface CompanyFormData {
   logo: File | null;
   cover_image: File | null;
   chapa_sub_account_id: string;
+  arifpay_subaccount_email: string;
   tin_number: string;
   vat_registration_number: string;
   fan_number: string;
@@ -86,6 +87,7 @@ interface CompanyFormProps {
   onCoverFileChange?: (file: File | null) => void;
   isEditingActive: boolean;
   canManageActiveStatus?: boolean;
+  canEditArifpaySubaccount?: boolean;
   isSuperAdmin?: boolean;
   isMarketing?: boolean;
   isCompanyVerified?: boolean;
@@ -180,6 +182,7 @@ export default function CompanyForm({
   onCoverFileChange,
   isEditingActive,
   canManageActiveStatus = false,
+  canEditArifpaySubaccount = false,
   isSuperAdmin = false,
   isMarketing = false,
   isCompanyVerified = false,
@@ -1437,6 +1440,53 @@ export default function CompanyForm({
             </div>
           </div>
 
+          {/* ArifPay Subaccount (splitToAccount) */}
+          <div className="mt-4 rounded-xl border border-gray-200 bg-gray-50/80 p-4 transition-colors">
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex-1">
+                <div className="flex items-center gap-2">
+                  <label className="text-sm font-semibold text-gray-800">
+                    ArifPay Subaccount Email (splitToAccount)
+                  </label>
+                  {formData.arifpay_subaccount_email ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                      Linked
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700">
+                      <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                      Not Configured
+                    </span>
+                  )}
+                </div>
+                <p className="mt-1 text-xs leading-5 text-gray-500">
+                  KYC-verified ArifPay sub-account email used for direct split settlement. Only Superadmin or Company Owner/Admin can update this.
+                </p>
+                <input
+                  type="email"
+                  value={formData.arifpay_subaccount_email || ""}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      arifpay_subaccount_email: e.target.value,
+                    }))
+                  }
+                  disabled={!canEditArifpaySubaccount || _submitting}
+                  placeholder="vendor-subaccount@example.com"
+                  className={`${inputClassName} mt-2 ${
+                    !canEditArifpaySubaccount ? "bg-gray-100 text-gray-500 cursor-not-allowed" : ""
+                  }`}
+                />
+                {formErrors.arifpay_subaccount_email && (
+                  <p className="mt-1 text-xs text-red-500">
+                    {formErrors.arifpay_subaccount_email}
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+
           <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
             <div>
               <label className={labelClassName}>{t("licenseDocument")}</label>
@@ -1893,6 +1943,30 @@ export default function CompanyForm({
                     {t("notConfiguredViaBank")}
                   </p>
                 </div>
+              )}
+            </div>
+            <div>
+              <p className="text-[10px] uppercase tracking-wider text-gray-400">
+                ArifPay Subaccount
+              </p>
+              {formData.arifpay_subaccount_email ? (
+                <div className="mt-0.5 flex items-center gap-1.5">
+                  <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 border border-emerald-200">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                    Linked
+                  </span>
+                  <span
+                    className="font-mono text-xs text-gray-600 truncate"
+                    title={formData.arifpay_subaccount_email}
+                  >
+                    {formData.arifpay_subaccount_email}
+                  </span>
+                </div>
+              ) : (
+                <span className="mt-0.5 inline-flex items-center gap-1 rounded-md bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-700 border border-amber-200">
+                  <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                  Not Configured
+                </span>
               )}
             </div>
             <div>

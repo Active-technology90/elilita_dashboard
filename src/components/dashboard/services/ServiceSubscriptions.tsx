@@ -54,6 +54,17 @@ function getInitials(name?: string | null): string {
     .join("");
 }
 
+function getCustomerDisplayName(subscription: ServiceSubscription): string {
+  return (
+    subscription.customer_name?.trim() ||
+    subscription.user_name?.trim() ||
+    subscription.customer_details?.full_name?.trim() ||
+    subscription.receipt?.customer_name?.trim() ||
+    subscription.customer_phone ||
+    "—"
+  );
+}
+
 // function formatAmount(value: string | number): string {
 //   const numericValue = typeof value === "number" ? value : Number(value || 0);
 //   return Number.isFinite(numericValue) ? numericValue.toLocaleString() : "0";
@@ -449,24 +460,25 @@ export default function ServiceSubscriptions() {
     // RESPONSE DATA
     console.log("Backend Response Data:", response.data);
 
+    const subscriptionList = Array.isArray(response.data)
+      ? response.data
+      : (response.data as { results?: ServiceSubscription[] } | undefined)?.results || [];
+
     // CUSTOMER DETAILS
     console.table(
-      (Array.isArray(response.data) ? response.data : response.data?.results || []).map(
-        (subscription: any) => ({
-          id: subscription.id,
-          customer_name: subscription.customer_name,
-          customer_phone: subscription.customer_phone,
-          customer: subscription.customer,
-          user: subscription.user,
-          offering: subscription.offering,
-        })
-      )
+      subscriptionList.map((subscription) => ({
+        id: subscription.id,
+        customer_name: subscription.customer_name,
+        customer_phone: subscription.customer_phone,
+        customer: subscription.customer,
+        offering: subscription.offering,
+      }))
     );
 
     console.groupEnd();
 
     if (requestId === requestIdRef.current) {
-      setSubscriptions(response.data || []);
+      setSubscriptions(subscriptionList);
     }
   } catch (fetchError: any) {
     console.group("❌ SERVICE SUBSCRIPTIONS API ERROR");
@@ -609,19 +621,11 @@ export default function ServiceSubscriptions() {
       render: (subscription) => (
         <div className="flex min-w-0 items-center gap-3">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-secondary/10 text-sm font-semibold text-secondary">
-            {getInitials(subscription.customer_name?.trim() || subscription.user_name?.trim() ||
-  subscription.customer_details?.full_name?.trim() ||
-  subscription.receipt?.customer_name?.trim() ||
-  subscription.customer_phone ||
-  "—")}
+            {getInitials(getCustomerDisplayName(subscription))}
           </div>
           <div className="min-w-0">
             <p className="truncate font-semibold text-gray-900">
-            {subscription.customer_name?.trim() ||subscription.user_name?.trim() ||
-  subscription.customer_details?.full_name?.trim() ||
-  subscription.receipt?.customer_name?.trim() ||
-  subscription.customer_phone ||
-  "—"}
+              {getCustomerDisplayName(subscription)}
             </p>
             {subscription.customer_phone && (
               <p className="mt-0.5 flex items-center gap-1 text-xs text-gray-500">
