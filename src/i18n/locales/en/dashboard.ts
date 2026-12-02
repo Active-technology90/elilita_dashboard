@@ -35,7 +35,7 @@ export default {
   platformFees: "Platform Fees",
   allProducts: "All Products",
   payments: "Payments",
-  myServices: "My Services",
+  myServices: "Services",
   bookings: "Bookings",
   recurringContracts: "Recurring Contracts",
   availability: "Availability",

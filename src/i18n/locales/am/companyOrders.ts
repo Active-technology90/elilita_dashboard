@@ -15,7 +15,7 @@ export default {
     searchPlaceholder: "በትዕዛዝ መለያ፣ በደንበኛ ስም ወይም በኩባንያ ፈልግ...",
     exportReport: "ሪፖርት አውጣ",
     exports: "አውጣ",
-      "tableService": "የጠረጴዛ አገልግሎት",
+      "tableService": "የኩሽና ትዕዛዝ እይታ",
   "tableServiceOrders": "የጠረጴዛ ትዕዛዞች",
     liveTracking: "ቀጥታ ክትትል",
     tracking: "ክትትል",

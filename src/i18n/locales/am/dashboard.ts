@@ -36,7 +36,7 @@ export default {
   platformFees: "የመድረክ ክፍያዎች",
   allProducts: "ሁሉም ምርቶች",
   payments: "ክፍያዎች",
-  myServices: "የእኔ አገልግሎቶች",
+  myServices: "አገልግሎቶች",
   bookings: "ቀጠሮ",
   recurringContracts: "ተደጋጋሚ ውሎች",
   availability: "የስራ ቀን እና ሰዐት",
