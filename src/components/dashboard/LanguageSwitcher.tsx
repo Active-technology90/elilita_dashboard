@@ -10,7 +10,7 @@ import { storeLanguage } from "../../i18n/storage";
 import {
   Check,
   ChevronDown,
-  Languages,
+  // Languages,
   LanguagesIcon,
   Loader2,
 } from "lucide-react";
