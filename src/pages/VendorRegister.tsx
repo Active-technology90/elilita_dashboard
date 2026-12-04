@@ -20,6 +20,7 @@ import {
   ImageIcon,
   UtensilsCrossed,
   ShoppingCart,
+  Briefcase,
 } from "lucide-react";
 import {
   getCategories,
@@ -166,6 +167,13 @@ const translations = {
     bizTypeDelivery: "Delivery Service",
     bizTypeOther: "Other",
 
+    /* Seller mode */
+    selectSellerType: "What type of business are you registering?",
+    productSeller: "Product Seller",
+    productSellerDesc: "Sell physical goods and products",
+    serviceProvider: "Service Provider",
+    serviceProviderDesc: "Offer services to customers",
+
     /* Tax types */
     taxNone: "No Tax (Exempt or below threshold)",
     taxVat: "VAT (15% - Annual turnover > 2M ETB)",
@@ -188,12 +196,12 @@ const translations = {
     gpsAdded: "GPS coordinates added",
     noCoords: "No coordinates yet",
 
-    /* Step 2 – brand assets (NEW) */
+    /* Step 2 – brand assets */
     logoLabel: "Business logo",
     coverLabel: "Cover image",
     imageFormats: "JPG, PNG · Up to 5 MB",
 
-    /* Step 3 – operations & delivery (NEW) */
+    /* Step 3 – operations & delivery */
     orderSettingsTitle: "Order settings",
     orderSettingsDesc:
       "Configure the minimum and maximum order amounts your business accepts.",
@@ -280,6 +288,7 @@ const translations = {
     referenceLabel: "Your application reference",
     copyTitle: "Copy reference code",
     copyAria: "Copy reference code",
+    copiedLabel: "Copied",
     referenceHintBefore:
       "Keep this code to refer to your application. A confirmation email has been sent to ",
     referenceHintAfter: ".",
@@ -396,6 +405,13 @@ const translations = {
     bizTypeDelivery: "የማድረሻ አገልግሎት",
     bizTypeOther: "ሌላ",
 
+    /* Seller mode */
+    selectSellerType: "ምን አይነት ንግድ ነው የሚመዘግቡት?",
+    productSeller: "ምርት ሻጭ",
+    productSellerDesc: "አካላዊ ምርቶችን ይሽጡ",
+    serviceProvider: "አገልግሎት አቅራቢ",
+    serviceProviderDesc: "ለደንበኞች አገልግሎት ይስጡ",
+
     /* Tax types */
     taxNone: "ታክስ የለም (ከደረጃ በታች ወይም ነፃ)",
     taxVat: "ተእታ (VAT) (15% - ዓመታዊ ገቢ > 2 ሚሊዮን ብር)",
@@ -418,12 +434,12 @@ const translations = {
     gpsAdded: "የጂፒኤስ መጋጠሚያዎች ተጨምረዋል",
     noCoords: "እስካሁን መጋጠሚያ የለም",
 
-    /* Step 2 – brand assets (NEW) */
+    /* Step 2 – brand assets */
     logoLabel: "የንግድ አርማ",
     coverLabel: "የሽፋን ምስል",
     imageFormats: "JPG, PNG · እስከ 5 ሜባ",
 
-    /* Step 3 – operations & delivery (NEW) */
+    /* Step 3 – operations & delivery */
     orderSettingsTitle: "የትዕዛዝ ቅንብሮች",
     orderSettingsDesc: "ንግድዎ የሚቀበላቸውን ዝቅተኛ እና ከፍተኛ የትዕዛዝ መጠኖች ያዘጋጁ።",
     minimumOrderTotal: "ዝቅተኛ የትዕዛዝ ጠቅላላ (ብር)",
@@ -503,6 +519,7 @@ const translations = {
     referenceLabel: "የማመልከቻዎ ማጣቀሻ",
     copyTitle: "የማጣቀሻ ኮድ ቅዳ",
     copyAria: "የማጣቀሻ ኮድ ቅዳ",
+    copiedLabel: "ተቀድቷል",
     referenceHintBefore: "ይህን ኮድ ማመልከቻዎን ለማመልከት ያስቀምጡ። የማረጋገጫ ኢሜይል ወደ ",
     referenceHintAfter: " ተልኳል።",
     nextStepsTitle: "ቀጣይ ምን ይሆናል?",
@@ -610,6 +627,9 @@ export default function VendorRegister(): React.JSX.Element {
     "",
   );
   const [businessType, setBusinessType] = useState("store");
+  const [sellerMode, setSellerMode] = useState<"product" | "service" | null>(
+    null,
+  );
   const [description, setDescription] = useState("");
   const [descriptionAm, setDescriptionAm] = useState("");
 
@@ -620,11 +640,11 @@ export default function VendorRegister(): React.JSX.Element {
   const [longitude, setLongitude] = useState<string>("");
   const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
 
-  /* Step 2 – Brand files (NEW) */
+  /* Step 2 – Brand files */
   const [logo, setLogo] = useState<File | null>(null);
   const [coverImage, setCoverImage] = useState<File | null>(null);
 
-  /* Step 3 – Operations & Delivery (NEW) */
+  /* Step 3 – Operations & Delivery */
   const [minimumOrderTotal, setMinimumOrderTotal] = useState("0.00");
   const [maximumCodTotal, setMaximumCodTotal] = useState("0.00");
   const [deliveryFeePerKm, setDeliveryFeePerKm] = useState("0.00");
@@ -803,6 +823,24 @@ export default function VendorRegister(): React.JSX.Element {
     );
   };
 
+  /* --------------------- Seller mode toggle handler ---------------------- */
+  const handleSellerModeChange = (mode: "product" | "service") => {
+    setSellerMode(mode);
+
+    if (mode === "service") {
+      // Force business type to "service" and clear any prior error
+      setBusinessType("service");
+      setFieldErrors((p) => {
+        const n = { ...p };
+        delete n.businessType;
+        return n;
+      });
+    } else if (mode === "product" && businessType === "service") {
+      // "service" is hidden in product mode — reset to a valid option
+      setBusinessType("store");
+    }
+  };
+
   /* ------------------------------ Validation ------------------------------ */
   const validateStep1 = () => {
     const errs: Record<string, string> = {};
@@ -830,7 +868,6 @@ export default function VendorRegister(): React.JSX.Element {
     return Object.keys(errs).length === 0;
   };
 
-  /* NEW – Step 3 validation */
   const validateStep3 = () => {
     const errs: Record<string, string> = {};
     const minO = parseFloat(minimumOrderTotal || "0");
@@ -847,7 +884,6 @@ export default function VendorRegister(): React.JSX.Element {
     return Object.keys(errs).length === 0;
   };
 
-  /* Step 4 validation (was step 3) */
   const validateStep4 = () => {
     const errs: Record<string, string> = {};
     if (!tinNumber.trim()) errs.tinNumber = t.errTin;
@@ -924,12 +960,10 @@ export default function VendorRegister(): React.JSX.Element {
       if (latitude) formData.append("latitude", latitude);
       if (longitude) formData.append("longitude", longitude);
 
-      /* NEW – brand files */
       if (logo) formData.append("logo", logo, logo.name);
       if (coverImage)
         formData.append("cover_image", coverImage, coverImage.name);
 
-      /* NEW – operations & delivery */
       formData.append("minimum_order_total", minimumOrderTotal || "0.00");
       formData.append("maximum_cod_total", maximumCodTotal || "0.00");
       formData.append("delivery_fee_per_km", deliveryFeePerKm || "0.00");
@@ -960,7 +994,7 @@ export default function VendorRegister(): React.JSX.Element {
 
       const res = await submitVendorRegistration(formData);
       setReferenceCode(res.data.reference_code || "APP-PENDING");
-      setStep(5); // 4 steps + success step
+      setStep(5);
     } catch (err: any) {
       console.error("Submission failed:", err);
       const data = err.response?.data;
@@ -1065,7 +1099,13 @@ export default function VendorRegister(): React.JSX.Element {
     value: String(sc.id),
   }));
 
-  const businessTypeOptions: SelectOption[] = BUSINESS_TYPE_VALUES.map((b) => ({
+  const businessTypeOptions: SelectOption[] = BUSINESS_TYPE_VALUES.filter(
+    (b) => {
+      // In product-seller mode, hide the "service provider" option
+      if (sellerMode === "product" && b.value === "service") return false;
+      return true;
+    },
+  ).map((b) => ({
     label: t[b.labelKey as keyof Dict] as string,
     value: b.value,
   }));
@@ -1099,12 +1139,12 @@ export default function VendorRegister(): React.JSX.Element {
 
   /* ------------------------------- Render --------------------------------- */
   return (
-    <div className="min-h-screen bg-[#EEF4FA] text-gray-900 selection:bg-[#6750A4]/20">
+    <div className="flex min-h-screen w-full flex-col bg-[#EEF4FA] text-gray-900 selection:bg-[#6750A4]/20">
       {step < 5 ? (
         /* =========================== FORM STAGE =========================== */
-        <div className="flex min-h-screen flex-col lg:h-screen lg:flex-row lg:overflow-hidden">
+        <div className="flex min-h-screen w-full flex-col lg:h-screen lg:flex-row lg:overflow-hidden">
           {/* ==================== LEFT SIDEBAR ==================== */}
-          <aside className="relative flex min-h-0 shrink-0 flex-col overflow-hidden bg-[#6750A4] px-4 py-4 text-white sm:px-5 lg:h-full lg:w-[250px] lg:px-4 lg:py-4 xl:w-[270px] xl:px-5">
+          <aside className="relative flex min-h-0 shrink-0 flex-col overflow-y-auto bg-[#6750A4] px-4 py-4 text-white sm:px-5 lg:h-full lg:w-[250px] lg:px-4 lg:py-4 xl:w-[270px] xl:px-5">
             <div className="pointer-events-none absolute -right-24 top-24 h-56 w-56 rounded-full border border-white/[0.08]" />
             <div className="pointer-events-none absolute -left-24 bottom-10 h-52 w-52 rounded-full border border-white/[0.08]" />
             <div className="pointer-events-none absolute -right-12 bottom-[-100px] h-56 w-56 rounded-full border border-white/[0.06]" />
@@ -1230,7 +1270,7 @@ export default function VendorRegister(): React.JSX.Element {
 
           {/* ==================== RIGHT FORM AREA ==================== */}
           <main className="flex min-h-0 min-w-0 flex-1 flex-col bg-white lg:h-full lg:overflow-hidden">
-            <div className="mx-auto flex w-full max-w-full flex-1 flex-col px-3 pb-0 pt-3 sm:px-5 lg:min-h-0 lg:px-6 xl:px-8">
+            <div className="mx-auto flex h-full min-h-0 w-full max-w-full flex-1 flex-col px-3 pb-0 pt-3 sm:px-5 lg:px-6 xl:px-8">
               {/* Top bar */}
               <div className="mb-3 flex shrink-0 items-start justify-between gap-3">
                 <div className="min-w-0">
@@ -1278,7 +1318,7 @@ export default function VendorRegister(): React.JSX.Element {
                         handleNextStep();
                       }
                 }
-                className="flex flex-1 flex-col lg:min-h-0"
+                className="flex min-h-0 flex-1 flex-col"
               >
                 {/* Honeypot */}
                 <input
@@ -1298,10 +1338,118 @@ export default function VendorRegister(): React.JSX.Element {
                 />
 
                 {/* Scrollable content */}
-                <div className="flex-1 pb-5 lg:min-h-0 lg:overflow-y-auto lg:pb-6">
+                <div className="min-h-0 flex-1 overflow-y-auto pb-5 lg:pb-6">
                   {/* ============ STEP 1 – CONTACT & BUSINESS ============ */}
                   {step === 1 && (
                     <div className="space-y-4">
+                      {/* ===== Seller mode selector ===== */}
+
+                      <div>
+                        <label className={labelCls}>{t.selectSellerType}</label>
+
+                        <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+                          {/* PRODUCT SELLER */}
+                          <button
+                            type="button"
+                            onClick={() => handleSellerModeChange("product")}
+                            aria-pressed={sellerMode === "product"}
+                            className={`group relative flex min-w-0 items-center gap-2.5 rounded-xl border-2 p-3 text-left transition-all duration-200 sm:gap-3 sm:p-4 ${
+                              sellerMode === "product"
+                                ? "border-[#6750A4] bg-[#6750A4]/[0.07] shadow-[0_2px_10px_rgba(103,80,164,0.12)] ring-1 ring-[#6750A4]/10"
+                                : "border-gray-200 bg-white hover:border-[#6750A4]/40 hover:bg-gray-50"
+                            }`}
+                          >
+                            {/* Icon */}
+                            <span
+                              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors sm:h-11 sm:w-11 ${
+                                sellerMode === "product"
+                                  ? "bg-[#6750A4] text-white shadow-sm"
+                                  : "bg-gray-100 text-gray-500 group-hover:bg-[#6750A4]/10 group-hover:text-[#6750A4]"
+                              }`}
+                            >
+                              <ShoppingCart className="h-4 w-4 sm:h-5 sm:w-5" />
+                            </span>
+
+                            {/* Content */}
+                            <span className="min-w-0 flex-1">
+                              <span
+                                className={`block text-xs font-bold leading-tight sm:text-sm ${
+                                  sellerMode === "product"
+                                    ? "text-[#6750A4]"
+                                    : "text-gray-800"
+                                }`}
+                              >
+                                {t.productSeller}
+                              </span>
+                              <span className="mt-1 block text-[10px] leading-snug text-gray-500 sm:text-xs">
+                                {t.productSellerDesc}
+                              </span>
+                            </span>
+
+                            {/* Selected Indicator */}
+                            <span
+                              className={`absolute right-2 top-2 flex h-5 w-5 shrink-0 items-center justify-center rounded-full transition-all sm:right-3 sm:top-3 ${
+                                sellerMode === "product"
+                                  ? "scale-100 bg-[#6750A4] text-white"
+                                  : "scale-90 border border-gray-300 bg-white text-transparent"
+                              }`}
+                            >
+                              <CheckCircle2 className="h-3.5 w-3.5" />
+                            </span>
+                          </button>
+
+                          {/* SERVICE PROVIDER */}
+                          <button
+                            type="button"
+                            onClick={() => handleSellerModeChange("service")}
+                            aria-pressed={sellerMode === "service"}
+                            className={`group relative flex min-w-0 items-center gap-2.5 rounded-xl border-2 p-3 text-left transition-all duration-200 sm:gap-3 sm:p-4 ${
+                              sellerMode === "service"
+                                ? "border-[#6750A4] bg-[#6750A4]/[0.07] shadow-[0_2px_10px_rgba(103,80,164,0.12)] ring-1 ring-[#6750A4]/10"
+                                : "border-gray-200 bg-white hover:border-[#6750A4]/40 hover:bg-gray-50"
+                            }`}
+                          >
+                            {/* Icon */}
+                            <span
+                              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors sm:h-11 sm:w-11 ${
+                                sellerMode === "service"
+                                  ? "bg-[#6750A4] text-white shadow-sm"
+                                  : "bg-gray-100 text-gray-500 group-hover:bg-[#6750A4]/10 group-hover:text-[#6750A4]"
+                              }`}
+                            >
+                              <Briefcase className="h-4 w-4 sm:h-5 sm:w-5" />
+                            </span>
+
+                            {/* Content */}
+                            <span className="min-w-0 flex-1">
+                              <span
+                                className={`block text-xs font-bold leading-tight sm:text-sm ${
+                                  sellerMode === "service"
+                                    ? "text-[#6750A4]"
+                                    : "text-gray-800"
+                                }`}
+                              >
+                                {t.serviceProvider}
+                              </span>
+                              <span className="mt-1 block text-[10px] leading-snug text-gray-500 sm:text-xs">
+                                {t.serviceProviderDesc}
+                              </span>
+                            </span>
+
+                            {/* Selected Indicator */}
+                            <span
+                              className={`absolute right-2 top-2 flex h-5 w-5 shrink-0 items-center justify-center rounded-full transition-all sm:right-3 sm:top-3 ${
+                                sellerMode === "service"
+                                  ? "scale-100 bg-[#6750A4] text-white"
+                                  : "scale-90 border border-gray-300 bg-white text-transparent"
+                              }`}
+                            >
+                              <CheckCircle2 className="h-3.5 w-3.5" />
+                            </span>
+                          </button>
+                        </div>
+                      </div>
+
                       <div className="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2 xl:grid-cols-3">
                         {/* Full legal name */}
                         <div>
@@ -1495,17 +1643,29 @@ export default function VendorRegister(): React.JSX.Element {
                             {t.businessType}{" "}
                             <span className="text-red-500">*</span>
                           </label>
-                          <CustomSelect
-                            value={businessType}
-                            onChange={setBusinessType}
-                            options={businessTypeOptions}
-                            placeholder={t.phBusinessType}
-                            ariaLabel={t.ariaBusinessType}
-                            maxHeight={220}
-                            className={customSelectCls(
-                              !!fieldErrors.businessType,
-                            )}
-                          />
+
+                          {sellerMode === "service" ? (
+                            // Service Provider mode → dropdown is hidden, value is fixed
+                            <div className="flex h-10 items-center gap-2 rounded-lg border border-[#6750A4]/30 bg-[#6750A4]/5 px-3.5 text-sm font-medium text-[#6750A4]">
+                              <Briefcase className="h-4 w-4 shrink-0" />
+                              <span className="truncate">
+                                {t.bizTypeService}
+                              </span>
+                            </div>
+                          ) : (
+                            <CustomSelect
+                              value={businessType}
+                              onChange={setBusinessType}
+                              options={businessTypeOptions}
+                              placeholder={t.phBusinessType}
+                              ariaLabel={t.ariaBusinessType}
+                              maxHeight={220}
+                              className={customSelectCls(
+                                !!fieldErrors.businessType,
+                              )}
+                            />
+                          )}
+
                           {fieldErrors.businessType && (
                             <p className={errorCls}>
                               {fieldErrors.businessType}
@@ -1657,7 +1817,7 @@ export default function VendorRegister(): React.JSX.Element {
                         </div>
                       </div>
 
-                      {/* NEW – brand files (logo, cover) */}
+                      {/* Brand files (logo, cover) */}
                       <div className="border-t border-gray-100 pt-3">
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                           {/* Logo */}
@@ -1852,7 +2012,7 @@ export default function VendorRegister(): React.JSX.Element {
                     </div>
                   )}
 
-                  {/* ============ STEP 3 – OPERATIONS & DELIVERY (NEW) ============ */}
+                  {/* ============ STEP 3 – OPERATIONS & DELIVERY ============ */}
                   {step === 3 && (
                     <div className="space-y-4">
                       {/* Order settings */}
@@ -1948,52 +2108,7 @@ export default function VendorRegister(): React.JSX.Element {
                         </div>
                       </section>
 
-                      {/* Delivery settings */}
-                      {/* <section className="rounded-xl border border-gray-200 bg-white p-3 sm:p-4">
-                        <div className="flex items-start gap-3">
-                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#6750A4]/10 text-[#6750A4]">
-                            <Truck className="h-4 w-4" />
-                          </div>
-                          <div>
-                            <h3 className="text-sm font-bold text-gray-900">
-                              {t.deliverySettingsTitle}
-                            </h3>
-                            <p className="mt-0.5 text-xs leading-5 text-gray-500">
-                              {t.deliverySettingsDesc}
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                          <div>
-                            <label className={labelCls}>
-                              {t.deliveryFeePerKm}
-                            </label>
-                            <input
-                              type="number"
-                              min="0"
-                              step="0.01"
-                              value={deliveryFeePerKm}
-                              onChange={(e) =>
-                                setDeliveryFeePerKm(e.target.value)
-                              }
-                              placeholder={t.phDeliveryFee}
-                              className={inputCls(
-                                fieldErrors.deliveryFeePerKm,
-                                "px-3",
-                              )}
-                            />
-                            {fieldErrors.deliveryFeePerKm && (
-                              <p className={errorCls}>
-                                {fieldErrors.deliveryFeePerKm}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                      </section> */}
-
                       {/* Service options */}
-
                       <section className="rounded-xl border border-gray-200 bg-white p-3 sm:p-4">
                         <div className="flex items-start gap-3">
                           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#6750A4]/10 text-[#6750A4]">
@@ -2126,7 +2241,7 @@ export default function VendorRegister(): React.JSX.Element {
                     </div>
                   )}
 
-                  {/* ============ STEP 4 – TAX & LEGAL (was Step 3) ============ */}
+                  {/* ============ STEP 4 – TAX & LEGAL ============ */}
                   {step === 4 && (
                     <div className="space-y-4">
                       {/* Tax information */}
@@ -2209,7 +2324,7 @@ export default function VendorRegister(): React.JSX.Element {
                           )}
                         </div>
 
-                        {/* NEW – show VAT toggle */}
+                        {/* Show VAT toggle */}
                         <div className="max-w-md">
                           <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-gray-200 bg-white px-3 py-2.5 transition hover:border-[#6750A4]/40">
                             <span className="flex items-center gap-2 text-xs font-semibold text-gray-700">
@@ -2549,123 +2664,106 @@ export default function VendorRegister(): React.JSX.Element {
           </main>
         </div>
       ) : (
-        /* =========================== SUCCESS =========================== */
-        <div className="min-h-screen w-full px-4 py-8 sm:px-6 sm:py-12">
-          <div className="mx-auto w-full max-w-6xl overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-              {/* Success header */}
-              <div className="px-5 py-8 text-center sm:px-8 sm:py-10">
-                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50">
-                  <CheckCircle2 className="h-8 w-8 text-emerald-600" />
-                </div>
+        /* =========================== SUCCESS STAGE =========================== */
+        <div className="flex min-h-screen items-center justify-center px-4 py-10">
+          <div className="w-full max-w-lg">
+            <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
+              {/* Badge */}
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+                <CheckCircle2 className="h-3 w-3" />
+                {t.successBadge}
+              </span>
 
-                <div className="mt-4">
-                  <span className="inline-flex rounded-full bg-emerald-50 px-3.5 py-1.5 text-xs font-semibold text-emerald-700">
-                    {t.successBadge}
-                  </span>
+              {/* Title */}
+              <h1 className="mt-4 text-2xl font-bold tracking-tight text-[#6750A4]">
+                {t.successTitle}
+              </h1>
+              <p className="mt-2 text-sm leading-6 text-gray-600">
+                {t.successBody}
+              </p>
 
-                  <h2 className="mt-4 text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl">
-                    {t.successTitle}
-                  </h2>
-
-                  <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-gray-500">
-                    {t.successBody}
+              {/* Reference code */}
+              <div className="mt-5 rounded-xl border border-[#6750A4]/20 bg-[#6750A4]/5 p-4">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#6750A4]/80">
+                  {t.referenceLabel}
+                </p>
+                <div className="mt-2 flex items-center justify-between gap-2">
+                  <p className="truncate font-mono text-base font-bold tracking-wider text-[#6750A4]">
+                    {referenceCode}
                   </p>
+                  <button
+                    type="button"
+                    onClick={handleCopyReferenceCode}
+                    title={t.copyTitle}
+                    aria-label={t.copyAria}
+                    className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-[#6750A4]/30 bg-white px-2.5 text-[11px] font-semibold text-[#6750A4] transition hover:bg-[#6750A4]/10"
+                  >
+                    {copiedCode ? (
+                      <>
+                        <Check className="h-3.5 w-3.5" />
+                        <span>{t.copiedLabel}</span>
+                      </>
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" />
+                    )}
+                  </button>
                 </div>
-
-                {/* Reference code */}
-                <div className="mt-6 rounded-2xl border border-[#6750A4]/15 bg-[#6750A4]/[0.04] p-4 sm:p-5">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">
-                    {t.referenceLabel}
-                  </p>
-
-                  <div className="mt-2.5 flex flex-wrap items-center justify-center gap-3">
-                    <span className="break-all font-mono text-xl font-bold tracking-wider text-[#6750A4] sm:text-2xl">
-                      {referenceCode}
-                    </span>
-
-                    <button
-                      type="button"
-                      onClick={handleCopyReferenceCode}
-                      title={t.copyTitle}
-                      aria-label={t.copyAria}
-                      className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-600 transition hover:border-[#6750A4] hover:text-[#6750A4]"
-                    >
-                      {copiedCode ? (
-                        <Check className="h-4 w-4 text-emerald-600" />
-                      ) : (
-                        <Copy className="h-4 w-4" />
-                      )}
-                    </button>
-                  </div>
-
-                  <p className="mt-3 text-xs leading-5 text-gray-500">
-                    {t.referenceHintBefore}
-                    <strong className="break-all text-gray-800">
-                      {contactEmail}
-                    </strong>
-                    {t.referenceHintAfter}
-                  </p>
-                </div>
+                <p className="mt-2 text-[11px] leading-5 text-gray-500">
+                  {t.referenceHintBefore}
+                  <strong className="text-gray-700">{contactEmail}</strong>
+                  {t.referenceHintAfter}
+                </p>
               </div>
 
               {/* Next steps */}
-              <div className="border-t border-gray-100 bg-gray-50/50 p-5 sm:p-8 lg:border-l lg:border-t-0">
-                <div className="rounded-xl border border-gray-200 bg-white p-5">
-                  <h3 className="flex items-center gap-2 text-sm font-bold text-gray-900">
-                    <Info className="h-4 w-4 text-[#6750A4]" />
-                    {t.nextStepsTitle}
-                  </h3>
+              <div className="mt-6">
+                <h2 className="text-sm font-bold text-gray-900">
+                  {t.nextStepsTitle}
+                </h2>
+                <ol className="mt-3 space-y-3">
+                  {[
+                    { title: t.nextStep1Title, desc: t.nextStep1Desc },
+                    { title: t.nextStep2Title, desc: t.nextStep2Desc },
+                    { title: t.nextStep3Title, desc: t.nextStep3Desc },
+                  ].map((s, i) => (
+                    <li key={i} className="flex gap-3">
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#6750A4] text-[11px] font-bold text-white">
+                        {i + 1}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-gray-900">
+                          {s.title}
+                        </p>
+                        <p className="mt-0.5 text-[11px] leading-5 text-gray-500">
+                          {s.desc}
+                        </p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </div>
 
-                  <div className="relative mt-5">
-                    <div className="absolute bottom-3 left-3 top-3 w-px bg-gray-200" />
+              {/* Go to sign in */}
+              <Link
+                to="/signin"
+                className="mt-6 inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#6750A4] px-5 text-xs font-semibold text-white transition hover:bg-[#554187]"
+              >
+                {t.goToSignIn}
+                <ArrowRight className="h-4 w-4" />
+              </Link>
 
-                    <ol className="space-y-5">
-                      {[
-                        { title: t.nextStep1Title, desc: t.nextStep1Desc },
-                        { title: t.nextStep2Title, desc: t.nextStep2Desc },
-                        { title: t.nextStep3Title, desc: t.nextStep3Desc },
-                      ].map((item, index) => (
-                        <li key={item.title} className="relative flex gap-3">
-                          <span className="relative z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#6750A4]/10 text-xs font-bold text-[#6750A4] ring-4 ring-white">
-                            {index + 1}
-                          </span>
-                          <div>
-                            <p className="text-sm font-semibold text-gray-900">
-                              {item.title}
-                            </p>
-                            <p className="mt-1 text-xs leading-5 text-gray-500">
-                              {item.desc}
-                            </p>
-                          </div>
-                        </li>
-                      ))}
-                    </ol>
-                  </div>
-                </div>
-
-                <div className="mt-6 text-center">
-                  <Link
-                    to="/signin"
-                    className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#6750A4] px-7 text-sm font-semibold text-white transition hover:bg-[#554187]"
-                  >
-                    {t.goToSignIn}
-                    <ArrowRight className="h-4 w-4" />
-                  </Link>
-
-                  <p className="mt-4 flex items-center justify-center gap-2 text-xs text-gray-400">
-                    <ShieldCheck className="h-4 w-4" />
-                    {t.secureFooter}
-                  </p>
-                </div>
+              {/* Footer */}
+              <div className="mt-4 flex items-center justify-center gap-1.5 text-[10px] text-gray-400">
+                <ShieldCheck className="h-3 w-3" />
+                {t.secureFooter}
               </div>
             </div>
           </div>
         </div>
       )}
 
-      {/* Location picker */}
-      {isLocationModalOpen && (
+      {/* Location picker modal */}
+   {isLocationModalOpen && (
         <LocationPickerModal
           isOpen={isLocationModalOpen}
           onClose={() => setIsLocationModalOpen(false)}
