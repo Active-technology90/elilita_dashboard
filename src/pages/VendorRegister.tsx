@@ -32,6 +32,7 @@ import LocationPickerModal from "../components/dashboard/CompanyManagement/Locat
 import TermsAndConditionsModal from "../components/ui/TermsAndConditionsModal";
 import { CustomSelect, type SelectOption } from "../components/ui/CustomSelect";
 import { useTranslation } from "react-i18next";
+import { LanguageSwitcher } from "../components/dashboard/LanguageSwitcher";
 
 /* -------------------------------------------------------------------------- */
 /*                                  TYPES                                     */
@@ -257,6 +258,9 @@ const translations = {
     errEmailRequired: "Email address is required",
     errEmailInvalid: "Please enter a valid email address",
     errPhoneRequired: "Phone number is required",
+    errPhoneInvalid:
+      "Please enter a valid Ethiopian phone number (Ethio Telecom or Safaricom: +2519..., +2517..., 09..., or 07...).",
+    errFanMaxLength: "FAN / Fayda number must be exactly 16 characters.",
     errBusinessName: "Business name is required",
     errCategory: "Please select a primary category",
     errSubCategory: "Please select a sub-category",
@@ -318,7 +322,7 @@ const translations = {
   },
   am: {
     /* Brand */
-    brand: "ኤሊሊታ",
+    brand: "እልልታ",
     brandSub: "የአቅራቢ አጋር አውታረ መረብ",
     languageLabel: "ቋንቋ",
     langEn: "EN",
@@ -332,7 +336,7 @@ const translations = {
     overallProgress: "አጠቃላይ ሂደት",
     stepXofY: (x: number, y: number) => `ደረጃ ${x} ከ ${y}`,
     sidebarSecureNote: "የንግድ መረጃዎ እና ሰነዶችዎ በማረጋገጫ ጊዜ በደህንነት ይያዛሉ።",
-    copyright: (year: number) => `© ${year} ኤሊሊታ። መብቱ በህግ የተጠበቀ ነው።`,
+    copyright: (year: number) => `© ${year} እልልታ። መብቱ በህግ የተጠበቀ ነው።`,
 
     /* Step titles */
     step1Title: "ግንኙነት እና ንግድ",
@@ -483,7 +487,7 @@ const translations = {
     termsPrefix: "እኔ ስልጣን ያለው ህጋዊ ወኪል መሆኔን (",
     termsMiddle:
       ") እና የቀረበው መረጃ እና ሰነዶች ትክክል መሆናቸውን አረጋግጣለሁ። ያነበብኩት እና ተስማምቻለሁ ",
-    termsLink: "የኤሊሊታ ነጋዴ ውሎች እና ሁኔታዎች",
+    termsLink: "የእልልታ ነጋዴ ውሎች እና ሁኔታዎች",
     termsSuffix: "።",
 
     /* Validation messages */
@@ -491,6 +495,9 @@ const translations = {
     errEmailRequired: "የኢሜይል አድራሻ ያስፈልጋል",
     errEmailInvalid: "እባክዎ ትክክለኛ የኢሜይል አድራሻ ያስገቡ",
     errPhoneRequired: "የስልክ ቁጥር ያስፈልጋል",
+    errPhoneInvalid:
+      "እባክዎ ትክክለኛ የኢትዮጵያ ስልክ ቁጥር ያስገቡ (ኢትዮ ቴሌኮም ወይም ሳፋሪኮም፡ +2519..., +2517..., 09..., ወይም 07...)።",
+    errFanMaxLength: "የFAN / ፋይዳ ቁጥር በትክክል 16 ቁምፊዎች መሆን አለበት።",
     errBusinessName: "የንግድ ስም ያስፈልጋል",
     errCategory: "እባክዎ ዋና ምድብ ይምረጡ",
     errSubCategory: "እባክዎ ንዑስ ምድብ ይምረጡ",
@@ -515,7 +522,7 @@ const translations = {
     successBadge: "ማመልከቻ ተቀብለናል",
     successTitle: "አንድ ደረጃ ቀርበዋል!",
     successBody:
-      "ኤሊሊታን ስለመረጡ እናመሰግናለን። የንግድ ምዝገባ ማመልከቻዎ እና ሰነዶችዎ በተሳካ ሁኔታ ገብተዋል እና አሁን ማረጋገጫ በመጠበቅ ላይ ናቸው።",
+      "እልልታን ስለመረጡ እናመሰግናለን። የንግድ ምዝገባ ማመልከቻዎ እና ሰነዶችዎ በተሳካ ሁኔታ ገብተዋል እና አሁን ማረጋገጫ በመጠበቅ ላይ ናቸው።",
     referenceLabel: "የማመልከቻዎ ማጣቀሻ",
     copyTitle: "የማጣቀሻ ኮድ ቅዳ",
     copyAria: "የማጣቀሻ ኮድ ቅዳ",
@@ -544,7 +551,7 @@ const translations = {
     ariaTaxType: "የታክስ ምዝገባ አይነት",
     ariaUploadLogo: "የንግድ አርማ ይስቀሉ",
     ariaUploadCover: "የሽፋን ምስል ይስቀሉ",
-    altLogo: "የኤሊሊታ አርማ",
+    altLogo: "የእልልታ አርማ",
   },
 } as const;
 
@@ -586,6 +593,12 @@ const customSelectCls = (hasError?: boolean, disabled?: boolean) =>
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
+const ETHIOPIAN_PHONE_REGEX = /^(?:\+251|251|0)(?:9|7)\d{8}$/;
+
+const normalizePhone = (value: string) => value.replace(/[\s\-()]/g, "");
+
+const isValidEthiopianPhone = (value: string) =>
+  ETHIOPIAN_PHONE_REGEX.test(normalizePhone(value));
 /* -------------------------------------------------------------------------- */
 /*                                  COMPONENT                                 */
 /* -------------------------------------------------------------------------- */
@@ -628,7 +641,7 @@ export default function VendorRegister(): React.JSX.Element {
   );
   const [businessType, setBusinessType] = useState("store");
   const [sellerMode, setSellerMode] = useState<"product" | "service" | null>(
-    null,
+    "product",
   );
   const [description, setDescription] = useState("");
   const [descriptionAm, setDescriptionAm] = useState("");
@@ -851,7 +864,11 @@ export default function VendorRegister(): React.JSX.Element {
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail.trim())) {
       errs.contactEmail = t.errEmailInvalid;
     }
-    if (!contactPhone.trim()) errs.contactPhone = t.errPhoneRequired;
+    if (!contactPhone.trim()) {
+      errs.contactPhone = t.errPhoneRequired;
+    } else if (!isValidEthiopianPhone(contactPhone)) {
+      errs.contactPhone = t.errPhoneInvalid;
+    }
     /* Business */
     if (!companyName.trim()) errs.companyName = t.errBusinessName;
     if (!selectedCategory) errs.category = t.errCategory;
@@ -886,6 +903,9 @@ export default function VendorRegister(): React.JSX.Element {
 
   const validateStep4 = () => {
     const errs: Record<string, string> = {};
+    if (fanNumber.trim() && fanNumber.trim().length !== 16) {
+      errs.fanNumber = t.errFanMaxLength;
+    }
     if (!tinNumber.trim()) errs.tinNumber = t.errTin;
     if (!licenseFile) {
       errs.licenseFile = t.errLicenseRequired;
@@ -1009,6 +1029,7 @@ export default function VendorRegister(): React.JSX.Element {
             contact_email: "contactEmail",
             contact_phone: "contactPhone",
             name: "companyName",
+            fan_number: "fanNumber",
             category: "category",
             sub_category: "subCategory",
             business_type: "businessType",
@@ -1040,6 +1061,7 @@ export default function VendorRegister(): React.JSX.Element {
             deliveryFeePerKm: 3,
             mealPeriods: 3,
             tinNumber: 4,
+            fanNumber: 4,
             licenseFile: 4,
             moaFile: 4,
             termsAgreed: 4,
@@ -1098,11 +1120,14 @@ export default function VendorRegister(): React.JSX.Element {
     label: sc.name_am ? `${sc.name} (${sc.name_am})` : sc.name,
     value: String(sc.id),
   }));
-
   const businessTypeOptions: SelectOption[] = BUSINESS_TYPE_VALUES.filter(
     (b) => {
-      // In product-seller mode, hide the "service provider" option
+      // Always hide Delivery Service
+      if (b.value === "delivery_service") return false;
+
+      // Hide Service Provider in product mode
       if (sellerMode === "product" && b.value === "service") return false;
+
       return true;
     },
   ).map((b) => ({
@@ -1144,7 +1169,7 @@ export default function VendorRegister(): React.JSX.Element {
         /* =========================== FORM STAGE =========================== */
         <div className="flex min-h-screen w-full flex-col lg:h-screen lg:flex-row lg:overflow-hidden">
           {/* ==================== LEFT SIDEBAR ==================== */}
-          <aside className="relative flex min-h-0 shrink-0 flex-col overflow-y-auto bg-[#6750A4] px-4 py-4 text-white sm:px-5 lg:h-full lg:w-[250px] lg:px-4 lg:py-4 xl:w-[270px] xl:px-5">
+          <aside className="relative flex min-h-0 w-full min-w-0 shrink-0 flex-col overflow-x-hidden overflow-y-auto bg-[#6750A4] px-4 py-4 text-white sm:px-5 lg:h-full lg:w-[250px] lg:px-4 lg:py-4 xl:w-[270px] xl:px-5">
             <div className="pointer-events-none absolute -right-24 top-24 h-56 w-56 rounded-full border border-white/[0.08]" />
             <div className="pointer-events-none absolute -left-24 bottom-10 h-52 w-52 rounded-full border border-white/[0.08]" />
             <div className="pointer-events-none absolute -right-12 bottom-[-100px] h-56 w-56 rounded-full border border-white/[0.06]" />
@@ -1286,6 +1311,7 @@ export default function VendorRegister(): React.JSX.Element {
                 </div>
 
                 <div className="flex shrink-0 items-center gap-2">
+                  <LanguageSwitcher />
                   <span className="hidden text-xs text-gray-500 sm:inline">
                     {t.alreadyRegistered}
                   </span>
@@ -1467,7 +1493,7 @@ export default function VendorRegister(): React.JSX.Element {
                               placeholder={t.phFullName}
                               className={inputCls(
                                 fieldErrors.contactName,
-                                "pl-10",
+                                "pl-8",
                               )}
                             />
                           </div>
@@ -1543,7 +1569,7 @@ export default function VendorRegister(): React.JSX.Element {
                             value={signatoryRole}
                             onChange={(e) => setSignatoryRole(e.target.value)}
                             placeholder={t.phRole}
-                            className={inputCls()}
+                            className={inputCls(undefined, "px-3")}
                           />
                         </div>
 
@@ -1559,7 +1585,10 @@ export default function VendorRegister(): React.JSX.Element {
                             value={companyName}
                             onChange={(e) => setCompanyName(e.target.value)}
                             placeholder={t.phBusinessName}
-                            className={inputCls(fieldErrors.companyName)}
+                            className={inputCls(
+                              fieldErrors.companyName,
+                              "px-3",
+                            )}
                           />
                           {fieldErrors.companyName && (
                             <p className={errorCls}>
@@ -1579,7 +1608,7 @@ export default function VendorRegister(): React.JSX.Element {
                             value={companyNameAm}
                             onChange={(e) => setCompanyNameAm(e.target.value)}
                             placeholder={t.phBusinessNameAm}
-                            className={inputCls()}
+                            className={inputCls(undefined, "px-3")}
                           />
                         </div>
 
@@ -1798,7 +1827,7 @@ export default function VendorRegister(): React.JSX.Element {
                               value={longitude}
                               onChange={(e) => setLongitude(e.target.value)}
                               placeholder={t.phLng}
-                              className={inputCls()}
+                              className={inputCls(undefined, "px-2")}
                             />
                           </div>
                           <div className="flex items-end">
@@ -2255,11 +2284,20 @@ export default function VendorRegister(): React.JSX.Element {
                             </label>
                             <input
                               type="text"
+                              maxLength={16}
                               value={fanNumber}
                               onChange={(e) => setFanNumber(e.target.value)}
                               placeholder={t.phFan}
-                              className={inputCls(undefined, "px-3")}
+                              className={inputCls(
+                                fieldErrors.fanNumber,
+                                "px-3",
+                              )}
                             />
+                            {fieldErrors.fanNumber && (
+                              <p className={errorCls}>
+                                {fieldErrors.fanNumber}
+                              </p>
+                            )}
                           </div>
 
                           {/* TIN */}
@@ -2316,7 +2354,7 @@ export default function VendorRegister(): React.JSX.Element {
                                 value={vatNumber}
                                 onChange={(e) => setVatNumber(e.target.value)}
                                 placeholder={t.phVat}
-                                className={inputCls()}
+                                className={inputCls(undefined, "px-3")}
                               />
                             </div>
                           ) : (
@@ -2742,7 +2780,7 @@ export default function VendorRegister(): React.JSX.Element {
                   ))}
                 </ol>
               </div>
-
+              <LanguageSwitcher />
               {/* Go to sign in */}
               <Link
                 to="/signin"
@@ -2763,7 +2801,7 @@ export default function VendorRegister(): React.JSX.Element {
       )}
 
       {/* Location picker modal */}
-   {isLocationModalOpen && (
+      {isLocationModalOpen && (
         <LocationPickerModal
           isOpen={isLocationModalOpen}
           onClose={() => setIsLocationModalOpen(false)}

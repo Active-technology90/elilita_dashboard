@@ -1,4 +1,5 @@
 export default {
+
   // ─── Common ─────────────────────────────────────────────
   roles: {
     admin: "Admin",
@@ -84,6 +85,22 @@ export default {
 
   // ─── Create User Modal ──────────────────────────────────
   createModal: {
+      deliveryDetailsTitle: "Delivery Vehicle & Identification Details",
+
+plateNumberLabel: "Plate Number",
+plateNumberPlaceholder: "Enter plate number",
+
+insuranceLabel: "Insurance",
+insurancePlaceholder: "Enter insurance details",
+
+licenceLabel: "Driving Licence",
+licencePlaceholder: "Enter driving licence number",
+
+faydaLabel: "Fayda ID",
+faydaPlaceholder: "Enter Fayda ID",
+
+thirdPartyLabel: "Third Party",
+thirdPartyPlaceholder: "Enter third party details",
     createDispatcherTitle: "Create Dispatcher",
     createUserTitle: "Create User",
     createDispatcherSubtitle: "Create and onboard a dispatcher",
