@@ -80,6 +80,11 @@ export function CreateCompanyUserModal({
     confirm_password: "",
     role: "staff" as "admin" | "staff" | "viewer" | "delivery",
     vehicle_type: "" as VehicleType | "",
+      plate_number: "",
+  insurance: "",
+  licence: "",
+  fayda: "",
+  third_party: "",
   });
 
   const [errors, setErrors] = useState<FormErrors>({});
@@ -239,6 +244,11 @@ export function CreateCompanyUserModal({
       password: string;
       role: "admin" | "staff" | "viewer" | "delivery";
       vehicle_type?: VehicleType;
+       plate_number?: string;
+  insurance?: string;
+  licence?: string;
+  fayda?: string;
+  third_party?: string;
     } = {
       first_name: formData.first_name,
       last_name: formData.last_name,
@@ -283,16 +293,16 @@ export function CreateCompanyUserModal({
       >
         <div className="sticky top-0 z-30 px-4 sm:px-6 py-4 sm:py-5 border-b border-gray-100 flex items-start justify-between bg-gradient-to-r from-secondary/5 to-indigo-50 backdrop-blur-sm bg-opacity-95">
           <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-secondary">
-  {!hideRoleSelector && formData.role === "staff"
-    ? t("createModal.createDispatcherTitle")
-    : t("createModal.createUserTitle")}
-</h2>
-<p className="text-xs sm:text-sm text-secondary/60 mt-1">
-  {!hideRoleSelector && formData.role === "staff"
-    ? t("createModal.createDispatcherSubtitle")
-    : t("createModal.createUserSubtitle")}
-</p>
+            <h2 className="text-xl sm:text-2xl font-bold text-secondary">
+              {!hideRoleSelector && formData.role === "staff"
+                ? t("createModal.createDispatcherTitle")
+                : t("createModal.createUserTitle")}
+            </h2>
+            <p className="text-xs sm:text-sm text-secondary/60 mt-1">
+              {!hideRoleSelector && formData.role === "staff"
+                ? t("createModal.createDispatcherSubtitle")
+                : t("createModal.createUserSubtitle")}
+            </p>
           </div>
           <button
             onClick={onClose}
@@ -447,84 +457,182 @@ export function CreateCompanyUserModal({
               )}
             </div>
 
-          {!hideRoleSelector && (
-  <div>
-    <label className="text-xs sm:text-sm font-medium text-gray-700 mb-1.5 block">
-      {t("createModal.roleLabel")}
-    </label>
-    <div className="relative">
-      <CustomSelect
-        value={formData.role}
-        onChange={(value) => handleChange("role", value)}
-        options={
-          isStaffLimitReached
-            ? [
-                {
-                  label: t("roles.delivery"),
-                  value: "delivery",
-                  icon: <Truck className="h-4 w-4 text-secondary" />,
-                },
-              ]
-            : [
-                { label: t("roles.admin"), value: "admin", icon: <Shield className="h-4 w-4 text-secondary" /> },
-                { label: t("roles.staff"), value: "staff", icon: <Users className="h-4 w-4 text-secondary" /> },
-                { label: t("roles.viewer"), value: "viewer", icon: <Eye className="h-4 w-4 text-secondary" /> },
-                { label: t("roles.delivery"), value: "delivery", icon: <Truck className="h-4 w-4 text-secondary" /> },
-              ]
-        }
-        placeholder={t("createModal.rolePlaceholder")}
-        className="w-full"
-      />
-      {isStaffLimitReached && (
-        <p className="mt-1.5 text-[11px] font-medium text-amber-700">
-          {t("page.limitReachedDescription")}
-        </p>
-      )}
-    </div>
-  </div>
-)}
-
-          {!hideRoleSelector && formData.role === "delivery" && (
-
-              <div className="sm:col-span-2">
+            {!hideRoleSelector && (
+              <div>
                 <label className="text-xs sm:text-sm font-medium text-gray-700 mb-1.5 block">
-                  <span className="inline-flex items-center gap-1.5">
-                    <Truck className="h-3.5 w-3.5" />
-                    {t("createModal.vehicleTypeLabel")}{" "}
-                    <span className="text-red-500">*</span>
-                  </span>
+                  {t("createModal.roleLabel")}
                 </label>
-                <CustomSelect
-                  value={formData.vehicle_type}
-                  onChange={(value) => {
-                    handleChange("vehicle_type", value);
-                    setTouched((prev) => ({ ...prev, vehicle_type: true }));
-                  }}
-                  options={[
-                    { value: "", label: t("createModal.vehicleTypePlaceholder") },
-                    ...VEHICLE_CHOICES.map((v) => ({
-                      value: v.value,
-                      label: t(v.labelKey),
-                    })),
-                  ]}
-                  placeholder={t("createModal.vehicleTypePlaceholder")}
-                  className={
-                    getFieldError("vehicle_type") ? "border-red-500" : ""
-                  }
-                />
-                {getFieldError("vehicle_type") ? (
-                  <p className="mt-1.5 text-xs sm:text-sm text-red-500 flex items-center gap-1">
-                    <AlertCircle className="h-3 w-3 sm:h-3.5 sm:w-3.5" />{" "}
-                    {getFieldError("vehicle_type")}
-                  </p>
-                ) : (
-                  <p className="mt-1 text-[10px] sm:text-xs text-gray-400">
-                    {t("createModal.vehicleTypeHint")}
-                  </p>
-                )}
+                <div className="relative">
+                  <CustomSelect
+                    value={formData.role}
+                    onChange={(value) => handleChange("role", value)}
+                    options={
+                      isStaffLimitReached
+                        ? [
+                            {
+                              label: t("roles.delivery"),
+                              value: "delivery",
+                              icon: (
+                                <Truck className="h-4 w-4 text-secondary" />
+                              ),
+                            },
+                          ]
+                        : [
+                            {
+                              label: t("roles.admin"),
+                              value: "admin",
+                              icon: (
+                                <Shield className="h-4 w-4 text-secondary" />
+                              ),
+                            },
+                            {
+                              label: t("roles.staff"),
+                              value: "staff",
+                              icon: (
+                                <Users className="h-4 w-4 text-secondary" />
+                              ),
+                            },
+                            {
+                              label: t("roles.viewer"),
+                              value: "viewer",
+                              icon: <Eye className="h-4 w-4 text-secondary" />,
+                            },
+                            {
+                              label: t("roles.delivery"),
+                              value: "delivery",
+                              icon: (
+                                <Truck className="h-4 w-4 text-secondary" />
+                              ),
+                            },
+                          ]
+                    }
+                    placeholder={t("createModal.rolePlaceholder")}
+                    className="w-full"
+                  />
+                  {isStaffLimitReached && (
+                    <p className="mt-1.5 text-[11px] font-medium text-amber-700">
+                      {t("page.limitReachedDescription")}
+                    </p>
+                  )}
+                </div>
               </div>
             )}
 
+       {!hideRoleSelector && formData.role === "delivery" && (
+  <div className="sm:col-span-2">
+    <h3 className="text-sm font-semibold text-gray-800 mb-3">
+      {t("createModal.deliveryDetailsTitle")}
+    </h3>
+
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+      {/* Vehicle Type - Left */}
+      <div>
+        <label className="text-xs sm:text-sm font-medium text-gray-700 mb-1.5 block">
+          <span className="inline-flex items-center gap-1.5">
+            <Truck className="h-3.5 w-3.5" />
+            {t("createModal.vehicleTypeLabel")}
+            <span className="text-red-500">*</span>
+          </span>
+        </label>
+
+        <CustomSelect
+          value={formData.vehicle_type}
+          onChange={(value) => handleChange("vehicle_type", value)}
+          options={[
+            {
+              value: "",
+              label: t("createModal.vehicleTypePlaceholder"),
+            },
+            ...VEHICLE_CHOICES.map((v) => ({
+              value: v.value,
+              label: t(v.labelKey),
+            })),
+          ]}
+          placeholder={t("createModal.vehicleTypePlaceholder")}
+          className={
+            getFieldError("vehicle_type") ? "border-red-500" : ""
+          }
+        />
+
+        {getFieldError("vehicle_type") && (
+          <p className="mt-1.5 text-xs text-red-500">
+            {getFieldError("vehicle_type")}
+          </p>
+        )}
+      </div>
+
+      {/* Plate Number */}
+      <div>
+        <label className="text-xs sm:text-sm font-medium text-gray-700 mb-1.5 block">
+          {t("createModal.plateNumberLabel")}
+        </label>
+        <input
+          type="text"
+          value={formData.plate_number}
+          onChange={(e) => handleChange("plate_number", e.target.value)}
+          placeholder={t("createModal.plateNumberPlaceholder")}
+          className="w-full px-3 py-2.5 text-sm rounded-xl border border-gray-200 bg-white outline-none transition-all focus:ring-4 focus:ring-secondary/10 focus:border-secondary"
+        />
+      </div>
+
+      {/* Insurance */}
+      <div>
+        <label className="text-xs sm:text-sm font-medium text-gray-700 mb-1.5 block">
+          {t("createModal.insuranceLabel")}
+        </label>
+        <input
+          type="text"
+          value={formData.insurance}
+          onChange={(e) => handleChange("insurance", e.target.value)}
+          placeholder={t("createModal.insurancePlaceholder")}
+          className="w-full px-3 py-2.5 text-sm rounded-xl border border-gray-200 bg-white outline-none transition-all focus:ring-4 focus:ring-secondary/10 focus:border-secondary"
+        />
+      </div>
+
+      {/* Driving Licence */}
+      <div>
+        <label className="text-xs sm:text-sm font-medium text-gray-700 mb-1.5 block">
+          {t("createModal.licenceLabel")}
+        </label>
+        <input
+          type="text"
+          value={formData.licence}
+          onChange={(e) => handleChange("licence", e.target.value)}
+          placeholder={t("createModal.licencePlaceholder")}
+          className="w-full px-3 py-2.5 text-sm rounded-xl border border-gray-200 bg-white outline-none transition-all focus:ring-4 focus:ring-secondary/10 focus:border-secondary"
+        />
+      </div>
+
+      {/* Fayda */}
+      <div>
+        <label className="text-xs sm:text-sm font-medium text-gray-700 mb-1.5 block">
+          {t("createModal.faydaLabel")}
+        </label>
+        <input
+          type="text"
+          value={formData.fayda}
+          onChange={(e) => handleChange("fayda", e.target.value)}
+          placeholder={t("createModal.faydaPlaceholder")}
+          className="w-full px-3 py-2.5 text-sm rounded-xl border border-gray-200 bg-white outline-none transition-all focus:ring-4 focus:ring-secondary/10 focus:border-secondary"
+        />
+      </div>
+
+      {/* Third Party - Right */}
+      <div>
+        <label className="text-xs sm:text-sm font-medium text-gray-700 mb-1.5 block">
+          {t("createModal.thirdPartyLabel")}
+        </label>
+        <input
+          type="text"
+          value={formData.third_party}
+          onChange={(e) => handleChange("third_party", e.target.value)}
+          placeholder={t("createModal.thirdPartyPlaceholder")}
+          className="w-full px-3 py-2.5 text-sm rounded-xl border border-gray-200 bg-white outline-none transition-all focus:ring-4 focus:ring-secondary/10 focus:border-secondary"
+        />
+      </div>
+    </div>
+  </div>
+)}
             <div>
               <label className="text-xs sm:text-sm font-medium text-gray-700 mb-1.5 block">
                 {t("createModal.passwordLabel")}{" "}
@@ -647,19 +755,19 @@ export function CreateCompanyUserModal({
             disabled={loading}
             className="flex-1 px-4 sm:px-5 py-2 sm:py-3 rounded-xl bg-secondary hover:bg-secondary/80 text-white transition shadow-sm font-medium flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed text-sm sm:text-base"
           >
-     {loading ? (
-  <>
-    <Loader2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 animate-spin" />
-    {t("actions.creating")}
-  </>
-) : (
-  <>
-    <UserPlus className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-    {!hideRoleSelector && formData.role === "staff"
-      ? t("createModal.submitCreateDispatcher")
-      : t("createModal.submitCreateUser")}
-  </>
-)}
+            {loading ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 animate-spin" />
+                {t("actions.creating")}
+              </>
+            ) : (
+              <>
+                <UserPlus className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                {!hideRoleSelector && formData.role === "staff"
+                  ? t("createModal.submitCreateDispatcher")
+                  : t("createModal.submitCreateUser")}
+              </>
+            )}
           </button>
         </div>
       </div>

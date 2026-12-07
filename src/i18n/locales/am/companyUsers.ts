@@ -113,6 +113,22 @@ export default  {
   },
 
   createModal: {
+    deliveryDetailsTitle: "የመላኪያ ተሽከርካሪ እና መለያ ዝርዝሮች",
+
+plateNumberLabel: "የታርጋ ቁጥር",
+plateNumberPlaceholder: "የታርጋ ቁጥር ያስገቡ",
+
+insuranceLabel: "የኢንሹራንስ መረጃ",
+insurancePlaceholder: "የኢንሹራንስ ዝርዝር ያስገቡ",
+
+licenceLabel: "የመንጃ ፈቃድ",
+licencePlaceholder: "የመንጃ ፈቃድ ቁጥር ያስገቡ",
+
+faydaLabel: "የፋይዳ መለያ ቁጥር",
+faydaPlaceholder: "የፋይዳ መለያ ቁጥር ያስገቡ",
+
+thirdPartyLabel: "የሶስተኛ ወገን መረጃ",
+thirdPartyPlaceholder: "የሶስተኛ ወገን ዝርዝር ያስገቡ",
     createDispatcherTitle: "ስምሪት ፍጠር",
     createUserTitle: "ተጠቃሚ ፍጠር",
     createDispatcherSubtitle: "ስምሪት ይፍጠሩ እና ያስገቡ",

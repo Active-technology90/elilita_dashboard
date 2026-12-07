@@ -5,7 +5,7 @@ export default {
     secureBusinessPlatform: "Secure Business Platform",
   },
   registration: {
-    title: "Want to sell on Elilita?",
+    title: "Want to sell / provide on Elilita?",
     description: "Register your business and start selling.",
     button: "Register",
     ariaLabel: "Register your business on Elilita",
