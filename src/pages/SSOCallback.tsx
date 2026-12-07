@@ -79,7 +79,7 @@ export default function SSOCallback(): React.JSX.Element {
         {/* Brand Logo */}
         <div className="w-16 h-16 rounded-full shadow-md mx-auto mb-4 overflow-hidden flex items-center justify-center bg-purple-50">
           <img
-            src="/elilta1.jpg"
+            src="/elilitaadminpanellogo.png"
             alt="Elilita"
             className="w-full h-full object-cover"
             onError={(e) => {

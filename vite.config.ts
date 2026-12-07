@@ -51,7 +51,11 @@ export default defineConfig({
         globPatterns: [
           'index.html',
           'assets/**/*.{js,css,woff2,svg,png}',
+          'elilitaadminpanellogo.png',
           'icons/apple-touch-icon.png',
+          'icons/badge-96x96.png',
+          'icons/pwa-192x192.png',
+          'icons/pwa-512x512.png',
         ],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       },

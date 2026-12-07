@@ -119,7 +119,7 @@ onBackgroundMessage(messaging, (payload) => {
   void self.registration.showNotification(title, {
     body,
     icon: "/icons/pwa-192x192.png",
-    badge: "/icons/pwa-192x192.png",
+    badge: "/icons/badge-96x96.png",
     tag,
     data,
   });
