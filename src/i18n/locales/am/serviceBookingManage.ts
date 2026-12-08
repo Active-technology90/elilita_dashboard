@@ -21,6 +21,19 @@ export default {
     bookings_other: "{{count}} ቦታ ማስያዣዎች",
     view: "ይመልከቱ",
   },
+  reschedule: {
+  title: "የቀጠሮ ጊዜን ያስተካክሉ",
+  reopenAndReschedule: "ቀጠሮውን እንደገና ክፈት እና ጊዜ ቀይር",
+  paidNoShowNotice:
+    "ደንበኛው ክፍያውን አስቀድሞ ፈጽሟል። የቀጠሮ ጊዜውን ሲቀይሩ ክፍያው እንደተጠበቀ ይቆያል፤ ቀጠሮውም ወደ ተረጋገጠ ሁኔታ ይመለሳል።",
+  noShowNotice:
+    "ይህን ቀጠሮ እንደገና ወደ ተረጋገጠ ሁኔታ ለመመለስ አዲስ ቀን እና ሰዓት ይምረጡ።",
+  date: "አዲስ ቀን",
+  time: "አዲስ ሰዓት",
+  rescheduleAndConfirm: "ጊዜ ቀይር እና አረጋግጥ",
+  updateSchedule: "የቀጠሮ ጊዜን አዘምን",
+  previousSchedules: "የቀድሞ የቀጠሮ ታሪክ",
+},
   status: {
     pending: "በመጠባበቅ ላይ",
     pendingDescription: "ማረጋገጫ በመጠባበቅ ላይ",
@@ -126,6 +139,8 @@ export default {
     quotedPrice: "የተጠቀሰ ዋጋ",
     finalPrice: "የመጨረሻ ዋጋ",
     setFinalQuoteAndNotes: "የመጨረሻ የዋጋ ጥቅስ እና ማስታወሻዎችን ያዘጋጁ",
+      pendingQuote: "ዋጋ በመጠባበቅ ላይ",
+       awaitingQuote: "የዋጋ ጥቅስ በመጠባበቅ ላይ",
 providerNotes: "የአገልግሎት ሰጪ ማስታወሻዎች",
 enterFinalPrice: "የመጨረሻውን የዋጋ ጥቅስ ያስገቡ...",
 customerWillBeNotifiedOfFinalPrice:

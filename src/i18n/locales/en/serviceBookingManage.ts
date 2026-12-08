@@ -125,8 +125,23 @@ export default {
   service: {
     durationMinutes: "{{minutes}} min",
   },
+  reschedule: {
+  title: "Reschedule Appointment",
+  reopenAndReschedule: "Reschedule & Restart Booking",
+  paidNoShowNotice:
+    "The customer has already paid. Rescheduling will preserve the payment and reopen this booking as Confirmed.",
+  noShowNotice:
+    "Select a new date and time to reopen this no-show booking as Confirmed.",
+  date: "New Date",
+  time: "New Time",
+  rescheduleAndConfirm: "Reschedule & Confirm",
+  updateSchedule: "Update Schedule",
+  previousSchedules: "Previous Schedule History",
+},
   price: {
     quotedPrice: "Quoted Price",
+      awaitingQuote: "Awaiting Quote",
+     pendingQuote: "Pending Quote",
     finalPrice: "Final Price",
     setFinalQuoteAndNotes: "Set Final Quote & Notes",
   providerNotes: "Provider Notes",

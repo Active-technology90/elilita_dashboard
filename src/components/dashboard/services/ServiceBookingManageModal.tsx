@@ -154,12 +154,7 @@ const StatusBadge = ({
   );
 };
 
-const Card = ({
-  children,
-  title,
-  icon: Icon,
-  className = "",
-}: any) => (
+const Card = ({ children, title, icon: Icon, className = "" }: any) => (
   <motion.div
     variants={itemVariants}
     className={`bg-white/80 backdrop-blur-sm rounded-2xl border border-purple-100/20 p-4 md:p-5 shadow-md hover:shadow-lg transition-shadow duration-300 ${className}`}
@@ -418,7 +413,11 @@ const ReceiptReviewCard = ({
                     })}
               </p>
               {paymentMethod === "chapa" && (
-                <img src="/chapa.png" alt="Chapa" className="h-8 object-contain" />
+                <img
+                  src="/chapa.png"
+                  alt="Chapa"
+                  className="h-8 object-contain"
+                />
               )}
             </div>
             <p className="text-xs text-emerald-700 font-semibold mt-1">
@@ -546,7 +545,8 @@ const ReceiptReviewCard = ({
             } catch (err: any) {
               showToast(
                 "error",
-                err.response?.data?.detail || t("payment.codConfirmationFailed"),
+                err.response?.data?.detail ||
+                  t("payment.codConfirmationFailed"),
               );
             } finally {
               setCodConfirming(false);
@@ -915,7 +915,8 @@ export function ServiceBookingManageModal({
           key: gKey,
           title: groupTitle,
           title_am: field?.group_am,
-          order: typeof field?.group_order === "number" ? field.group_order : idx,
+          order:
+            typeof field?.group_order === "number" ? field.group_order : idx,
           items: [],
         });
       }
@@ -951,14 +952,14 @@ export function ServiceBookingManageModal({
       typeof item === "object"
         ? item.url || item.uri
         : typeof item === "string"
-        ? item
-        : "";
+          ? item
+          : "";
     const fileName =
       typeof item === "object"
         ? item.name || `Attachment ${index + 1}`
         : typeof item === "string"
-        ? item.split("/").pop() || item
-        : `Attachment ${index + 1}`;
+          ? item.split("/").pop() || item
+          : `Attachment ${index + 1}`;
     const fileSize = typeof item === "object" ? item.size : undefined;
     const isImg = isImageFile(item);
 
@@ -1156,13 +1157,9 @@ export function ServiceBookingManageModal({
     ? initialBooking.service_address_text
     : (company as any)?.address;
 
-  const lat = isAtHome
-    ? initialBooking.latitude
-    : (company as any)?.latitude;
+  const lat = isAtHome ? initialBooking.latitude : (company as any)?.latitude;
 
-  const lng = isAtHome
-    ? initialBooking.longitude
-    : (company as any)?.longitude;
+  const lng = isAtHome ? initialBooking.longitude : (company as any)?.longitude;
 
   const hasCoordinates =
     lat != null &&
@@ -1325,7 +1322,8 @@ export function ServiceBookingManageModal({
   ]);
 
   const [rescheduleDate, setRescheduleDate] = useState(
-    () => initialBooking.scheduled_date || new Date().toISOString().split("T")[0],
+    () =>
+      initialBooking.scheduled_date || new Date().toISOString().split("T")[0],
   );
   const [rescheduleTime, setRescheduleTime] = useState(() =>
     initialBooking.scheduled_time
@@ -1343,7 +1341,11 @@ export function ServiceBookingManageModal({
         ? String(initialBooking.scheduled_time).slice(0, 5)
         : "09:00",
     );
-  }, [initialBooking.id, initialBooking.scheduled_date, initialBooking.scheduled_time]);
+  }, [
+    initialBooking.id,
+    initialBooking.scheduled_date,
+    initialBooking.scheduled_time,
+  ]);
 
   const handleRescheduleBooking = useCallback(async () => {
     if (!company?.slug) return;
@@ -1363,7 +1365,9 @@ export function ServiceBookingManageModal({
       const targetStatus: "pending" | "confirmed" =
         initialBooking.status === "pending"
           ? "pending"
-          : initialBooking.status === "no_show" && isInquiryMode && !hasFinalPrice
+          : initialBooking.status === "no_show" &&
+              isInquiryMode &&
+              !hasFinalPrice
             ? "pending"
             : "confirmed";
 
@@ -1857,7 +1861,8 @@ export function ServiceBookingManageModal({
 
                         <div className="divide-y divide-gray-100">
                           {group.items.map(({ key, value, field }) => {
-                            const label = field?.label || key.replace(/_/g, " ");
+                            const label =
+                              field?.label || key.replace(/_/g, " ");
                             const labelAm = field?.label_am;
                             const isComplex =
                               field?.type === "file" ||
@@ -1885,7 +1890,11 @@ export function ServiceBookingManageModal({
                                   )}
                                 </div>
 
-                                <div className={isComplex ? "w-full" : "text-right"}>
+                                <div
+                                  className={
+                                    isComplex ? "w-full" : "text-right"
+                                  }
+                                >
                                   {renderIntakeValue(value, field)}
                                 </div>
                               </div>
@@ -1983,14 +1992,16 @@ export function ServiceBookingManageModal({
                   </div>
 
                   <div className="text-right">
-                    {(initialBooking.offering as any)?.booking_mode === "direct" ? (
+                    {(initialBooking.offering as any)?.booking_mode ===
+                    "direct" ? (
                       <>
                         <p className="text-[10px] font-black uppercase tracking-[0.2em] opacity-60">
                           {t("price.finalPrice")}
                         </p>
                         <h3 className="text-2xl font-black">
                           {formatCurrency(
-                            initialBooking.final_price || initialBooking.quoted_price,
+                            initialBooking.final_price ||
+                              initialBooking.quoted_price,
                           )}{" "}
                           {initialBooking.currency}
                         </h3>
@@ -2003,25 +2014,30 @@ export function ServiceBookingManageModal({
                         <h3 className="text-2xl font-black">
                           {Number(initialBooking.quoted_price || 0) > 0
                             ? `${formatCurrency(initialBooking.quoted_price)} ${initialBooking.currency}`
-                            : "Pending Quote"}
+                            : t("price.pendingQuote", {
+                                defaultValue: "Pending Quote",
+                              })}
                         </h3>
                       </>
                     )}
                   </div>
                 </div>
 
-                {(initialBooking.offering as any)?.booking_mode !== "direct" && (
+                {(initialBooking.offering as any)?.booking_mode !==
+                  "direct" && (
                   <div className="space-y-2 pt-3 border-t border-white/10">
                     <div className="flex justify-between text-xs font-bold">
                       <span className="opacity-60">
                         {t("price.finalPrice")}
                       </span>
-
-                      <span>
-                        {initialBooking.final_price && Number(initialBooking.final_price) > 0
-                          ? `${formatCurrency(initialBooking.final_price)} ${initialBooking.currency}`
-                          : "Awaiting Quote"}
-                      </span>
+<span>
+  {initialBooking.final_price &&
+  Number(initialBooking.final_price) > 0
+    ? `${formatCurrency(initialBooking.final_price)} ${initialBooking.currency}`
+    : t("price.awaitingQuote", {
+        defaultValue: "Awaiting Quote",
+      })}
+</span>
                     </div>
                   </div>
                 )}
@@ -2146,46 +2162,47 @@ export function ServiceBookingManageModal({
                       paymentStatus !== "paid" &&
                       (initialBooking.status === "pending" ||
                         !(Number(initialBooking.final_price || 0) > 0)) && (
-
-                      <>
-                        <button
-                          type="button"
-                          onClick={handlePriceConfirm}
-                          disabled={
-                            priceConfirming || actionLoading || !canConfirmPrice
-                          }
-                          className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-secondary text-white text-sm font-bold shadow-md hover:bg-[#5B46A0] hover:shadow-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
-                          title={
-                            requiresPrice && !canConfirmPrice
-                              ? t("price.enterPriceToConfirm", {
-                                  defaultValue:
-                                    "Enter a final price before confirming.",
-                                })
-                              : undefined
-                          }
-                        >
-                          {priceConfirming ? (
-                            <>
-                              <Loader2 className="h-4 w-4 animate-spin" />
-                              {t("common.processing")}
-                            </>
-                          ) : (
-                            <>
-                              <CheckCircle className="h-4 w-4" />
-                              {t("price.confirmFinalPriceAndBooking", {
-                                defaultValue: "Confirm Final Price",
-                              })}
-                            </>
-                          )}
-                        </button>
-                        <p className="text-[11px] text-gray-400 text-center">
-                          {t("price.confirmSavesAndConfirms", {
-                            defaultValue:
-                              "Saves the price & notes, then moves this booking to Confirmed.",
-                          })}
-                        </p>
-                      </>
-                    )}
+                        <>
+                          <button
+                            type="button"
+                            onClick={handlePriceConfirm}
+                            disabled={
+                              priceConfirming ||
+                              actionLoading ||
+                              !canConfirmPrice
+                            }
+                            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-secondary text-white text-sm font-bold shadow-md hover:bg-[#5B46A0] hover:shadow-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
+                            title={
+                              requiresPrice && !canConfirmPrice
+                                ? t("price.enterPriceToConfirm", {
+                                    defaultValue:
+                                      "Enter a final price before confirming.",
+                                  })
+                                : undefined
+                            }
+                          >
+                            {priceConfirming ? (
+                              <>
+                                <Loader2 className="h-4 w-4 animate-spin" />
+                                {t("common.processing")}
+                              </>
+                            ) : (
+                              <>
+                                <CheckCircle className="h-4 w-4" />
+                                {t("price.confirmFinalPriceAndBooking", {
+                                  defaultValue: "Confirm Final Price",
+                                })}
+                              </>
+                            )}
+                          </button>
+                          <p className="text-[11px] text-gray-400 text-center">
+                            {t("price.confirmSavesAndConfirms", {
+                              defaultValue:
+                                "Saves the price & notes, then moves this booking to Confirmed.",
+                            })}
+                          </p>
+                        </>
+                      )}
                   </div>
                 </Card>
               )}
@@ -2316,61 +2333,57 @@ export function ServiceBookingManageModal({
               paymentStatus === "paid" ||
               Number(initialBooking.final_price || 0) > 0) &&
               allowedActions.length > 0 && (
-            <Card title={t("sections.updateStatus")} icon={AlertCircle}>
-              <div className="flex flex-wrap gap-2">
-                {allowedActions.map((action) => (
-                  <motion.button
-                    key={action}
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                    onClick={() => handleAction(action)}
-                    disabled={actionLoading}
-                    className={`inline-flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-semibold transition disabled:opacity-50 ${
-                      ["cancel", "no_show"].includes(action)
-                        ? "bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100"
-                        : action === "complete"
-                          ? "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100"
-                          : "bg-purple-50 text-secondary border border-purple-200 hover:bg-purple-100"
-                    }`}
-                  >
-                    {action === "confirm" && (
-                      <CheckCircle className="h-4 w-4" />
+                <Card title={t("sections.updateStatus")} icon={AlertCircle}>
+                  <div className="flex flex-wrap gap-2">
+                    {allowedActions.map((action) => (
+                      <motion.button
+                        key={action}
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.98 }}
+                        onClick={() => handleAction(action)}
+                        disabled={actionLoading}
+                        className={`inline-flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-semibold transition disabled:opacity-50 ${
+                          ["cancel", "no_show"].includes(action)
+                            ? "bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100"
+                            : action === "complete"
+                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100"
+                              : "bg-purple-50 text-secondary border border-purple-200 hover:bg-purple-100"
+                        }`}
+                      >
+                        {action === "confirm" && (
+                          <CheckCircle className="h-4 w-4" />
+                        )}
+
+                        {action === "start" && <Loader2 className="h-4 w-4" />}
+
+                        {action === "complete" && (
+                          <CheckCircle className="h-4 w-4" />
+                        )}
+
+                        {action === "cancel" && <XCircle className="h-4 w-4" />}
+
+                        {action === "no_show" && (
+                          <AlertCircle className="h-4 w-4" />
+                        )}
+
+                        <span className="capitalize whitespace-nowrap">
+                          {t(`actions.${action}`)}
+                        </span>
+                      </motion.button>
+                    ))}
+
+                    {allowedActions.length === 0 && (
+                      <p className="text-sm text-gray-400">
+                        {t("actions.noActionsAvailable")}
+                      </p>
                     )}
+                  </div>
 
-                    {action === "start" && (
-                      <Loader2 className="h-4 w-4" />
-                    )}
-
-                    {action === "complete" && (
-                      <CheckCircle className="h-4 w-4" />
-                    )}
-
-                    {action === "cancel" && (
-                      <XCircle className="h-4 w-4" />
-                    )}
-
-                    {action === "no_show" && (
-                      <AlertCircle className="h-4 w-4" />
-                    )}
-
-                    <span className="capitalize whitespace-nowrap">
-                      {t(`actions.${action}`)}
-                    </span>
-                  </motion.button>
-                ))}
-
-                {allowedActions.length === 0 && (
-                  <p className="text-sm text-gray-400">
-                    {t("actions.noActionsAvailable")}
-                  </p>
-                )}
-              </div>
-
-              {actionLoading && (
-                <Loader2 className="h-5 w-5 animate-spin mx-auto mt-3 text-secondary" />
+                  {actionLoading && (
+                    <Loader2 className="h-5 w-5 animate-spin mx-auto mt-3 text-secondary" />
+                  )}
+                </Card>
               )}
-            </Card>
-            )}
           </div>
         </div>
       </motion.div>

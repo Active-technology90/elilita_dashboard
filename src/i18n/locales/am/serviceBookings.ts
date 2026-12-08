@@ -1,5 +1,7 @@
 
 export default {
+
+  pendingQuoteBadge: "ዋጋ በመጠባበቅ ላይ",
   page: {
     title: "የአገልግሎት ቦታ ማስያዣዎች",
     description:

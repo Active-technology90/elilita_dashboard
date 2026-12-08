@@ -1,5 +1,6 @@
 
 export default {
+    pendingQuoteBadge: "Pending Quote",
   page: {
     title: "Service Bookings",
     description: "Review, manage, and track incoming customer appointments.",
