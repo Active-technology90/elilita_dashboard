@@ -1408,11 +1408,37 @@ export const updateServiceBookingStatus = (
     status: ServiceBooking["status"];
     company_notes?: string;
     final_price?: string | number;
+    scheduled_date?: string;
+    scheduled_time?: string;
   },
 ) =>
   api.patch<ServiceBooking>(
     `/services/manage/${companySlug}/bookings/${bookingId}/status/`,
     data,
+  );
+
+export const rescheduleManageServiceBooking = (
+  companySlug: string,
+  bookingId: number,
+  data: {
+    scheduled_date: string;
+    scheduled_time: string;
+    staff_id?: number | null;
+    company_notes?: string;
+    status?: "pending" | "confirmed";
+  },
+) =>
+  api.post<ServiceBooking>(
+    `/services/manage/${companySlug}/bookings/${bookingId}/reschedule/`,
+    data,
+  );
+
+export const verifyManageServiceBookingPayment = (
+  companySlug: string,
+  bookingId: number,
+) =>
+  api.post<ServiceBooking>(
+    `/services/manage/${companySlug}/bookings/${bookingId}/verify-payment/`,
   );
 
 export const confirmServiceBookingCOD = (

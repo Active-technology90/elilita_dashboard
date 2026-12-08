@@ -36,6 +36,8 @@ import type { ServiceBooking, BookingAction } from "../../../types";
 import {
   reviewReceipt,
   confirmCODServiceBookingPayment,
+  rescheduleManageServiceBooking,
+  verifyManageServiceBookingPayment,
 } from "../../../services/api";
 import { useToast } from "../../../hooks/useToast";
 import { ConfirmationModal } from "../../ui/confimationModal";
@@ -89,7 +91,7 @@ const ALLOWED_TRANSITIONS: Record<string, ServiceBooking["status"][]> = {
   in_progress: ["completed", "cancelled", "no_show"],
   completed: [],
   cancelled: [],
-  no_show: [],
+  no_show: ["confirmed", "cancelled"],
 };
 
 // ─── Animation Variants ────────────────────────────────────
@@ -198,6 +200,20 @@ const CopyButton = ({ text }: { text?: string | null }) => {
   );
 };
 
+// ─── Time Formatter (12h AM/PM) ──────────────────────────
+const formatTime12h = (value?: string | null): string => {
+  if (!value) return "";
+  const raw = String(value);
+  const match = raw.match(/(\d{1,2}):(\d{2})/);
+  if (!match) return raw;
+  const hour24 = Number(match[1]);
+  const minute = match[2];
+  if (!Number.isFinite(hour24) || hour24 < 0 || hour24 > 23) return raw;
+  const period = hour24 >= 12 ? "PM" : "AM";
+  const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
+  return `${hour12}:${minute} ${period}`;
+};
+
 // ─── Booking Timeline Builder ─────────────────────────────
 const buildBookingTimeline = (
   booking: ServiceBooking,
@@ -271,6 +287,25 @@ const buildBookingTimeline = (
     });
   }
 
+  if (Array.isArray(booking.reschedule_history)) {
+    booking.reschedule_history.forEach((entry, idx) => {
+      const prevTime = formatTime12h(entry.previous_time);
+      const nextTime = formatTime12h(entry.new_time);
+      events.push({
+        id: `rescheduled-${idx}`,
+        label: `${t("reschedule.rescheduled") || "Rescheduled"}: ${entry.previous_date || "—"} ${prevTime} → ${entry.new_date || "—"} ${nextTime}`,
+        icon: "🔄",
+        time: entry.rescheduled_at || booking.updated_at || booking.created_at,
+        actor:
+          entry.rescheduled_by_name ||
+          (entry.rescheduled_by_role === "admin"
+            ? t("common.admin")
+            : t("common.customer")),
+        status: "completed",
+      });
+    });
+  }
+
   events.sort(
     (a, b) => new Date(a.time).getTime() - new Date(b.time).getTime(),
   );
@@ -314,26 +349,126 @@ const ReceiptReviewCard = ({
   >(null);
   const [showCODConfirm, setShowCODConfirm] = useState(false);
   const [codConfirming, setCodConfirming] = useState(false);
+  const [verifyingPayment, setVerifyingPayment] = useState(false);
   const { showToast } = useToast();
 
-  // ─── Chapa ────────────────────────────────────────────
-  if (paymentMethod === "chapa") {
+  // ─── Online Gateways (Chapa / ArifPay / Telebirr) ─────
+  if (["chapa", "arifpay", "telebirr"].includes(paymentMethod)) {
+    const isGatewayPaid = paymentStatus === "paid";
+    const gatewayLabel =
+      paymentMethod === "arifpay"
+        ? "ArifPay"
+        : paymentMethod === "telebirr"
+          ? "Telebirr"
+          : "Chapa";
+
+    const handleVerifyGatewayPayment = async () => {
+      if (!companySlug || verifyingPayment) return;
+      setVerifyingPayment(true);
+      try {
+        const res = await verifyManageServiceBookingPayment(
+          companySlug,
+          Number(bookingId),
+        );
+        const updatedStatus = String(
+          (res.data as any)?.payment_status || "",
+        ).toLowerCase();
+        if (updatedStatus === "paid") {
+          showToast(
+            "success",
+            t("payment.gatewayVerifiedPaid", {
+              defaultValue: `${gatewayLabel} payment confirmed as Paid.`,
+            }),
+          );
+        } else {
+          showToast(
+            "info",
+            t("payment.gatewayStillPending", {
+              defaultValue: `Payment is still ${updatedStatus || "pending"} on ${gatewayLabel}.`,
+            }),
+          );
+        }
+        await onUpdate();
+      } catch (err: any) {
+        showToast(
+          "error",
+          err?.response?.data?.detail ||
+            t("payment.verifyFailed", {
+              defaultValue: "Unable to verify payment status.",
+            }),
+        );
+      } finally {
+        setVerifyingPayment(false);
+      }
+    };
+
     return (
       <Card title={t("payment.information")} icon={CreditCard}>
-        <div className="flex flex-col items-center">
-          <div className="flex items-center gap-2 bg-white px-4">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-100 to-purple-100 flex items-center justify-center mb-2 shadow-inner">
-              <ShieldCheck className="h-8 w-8 text-indigo-600" />
+        {isGatewayPaid ? (
+          <div className="flex flex-col items-center">
+            <div className="flex items-center gap-2 bg-white px-4">
+              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-100 to-green-100 flex items-center justify-center mb-2 shadow-inner">
+                <ShieldCheck className="h-8 w-8 text-emerald-600" />
+              </div>
+              <p className="text-sm font-semibold text-gray-700">
+                {paymentMethod === "chapa"
+                  ? t("payment.verifiedBy")
+                  : t("payment.verifiedByGateway", {
+                      defaultValue: `Verified by ${gatewayLabel}`,
+                    })}
+              </p>
+              {paymentMethod === "chapa" && (
+                <img src="/chapa.png" alt="Chapa" className="h-8 object-contain" />
+              )}
             </div>
-            <p className="text-sm font-semibold text-gray-700">
-              {t("payment.verifiedBy")}
+            <p className="text-xs text-emerald-700 font-semibold mt-1">
+              {paymentMethod === "chapa"
+                ? t("payment.automaticallyConfirmedByChapa")
+                : t("payment.paymentConfirmed", {
+                    defaultValue: "Payment confirmed and paid.",
+                  })}
             </p>
-            <img src="/chapa.png" alt="Chapa" className="h-8 object-contain" />
           </div>
-          <p className="text-xs text-gray-500 mt-2">
-            {t("payment.automaticallyConfirmedByChapa")}
-          </p>
-        </div>
+        ) : (
+          <div className="flex flex-col items-center text-center space-y-3">
+            <div className="w-11 h-11 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center">
+              <AlertCircle className="h-6 w-6 text-amber-600" />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-amber-800">
+                {t("payment.gatewayPendingTitle", {
+                  defaultValue: `${gatewayLabel} Payment Pending`,
+                })}
+              </p>
+              <p className="text-xs text-gray-500 mt-1 max-w-xs leading-relaxed">
+                {t("payment.gatewayPendingDesc", {
+                  defaultValue:
+                    "Customer has not completed payment yet, or gateway verification has not synced.",
+                })}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleVerifyGatewayPayment}
+              disabled={verifyingPayment}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition disabled:opacity-50"
+            >
+              {verifyingPayment ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  {t("common.processing")}
+                </>
+              ) : (
+                <>
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  {t("payment.verifyNow", {
+                    defaultValue: "Re-check Payment Status",
+                  })}
+                </>
+              )}
+            </button>
+          </div>
+        )}
       </Card>
     );
   }
@@ -1189,6 +1324,94 @@ export function ServiceBookingManageModal({
     t,
   ]);
 
+  const [rescheduleDate, setRescheduleDate] = useState(
+    () => initialBooking.scheduled_date || new Date().toISOString().split("T")[0],
+  );
+  const [rescheduleTime, setRescheduleTime] = useState(() =>
+    initialBooking.scheduled_time
+      ? String(initialBooking.scheduled_time).slice(0, 5)
+      : "09:00",
+  );
+  const [rescheduleLoading, setRescheduleLoading] = useState(false);
+
+  useEffect(() => {
+    setRescheduleDate(
+      initialBooking.scheduled_date || new Date().toISOString().split("T")[0],
+    );
+    setRescheduleTime(
+      initialBooking.scheduled_time
+        ? String(initialBooking.scheduled_time).slice(0, 5)
+        : "09:00",
+    );
+  }, [initialBooking.id, initialBooking.scheduled_date, initialBooking.scheduled_time]);
+
+  const handleRescheduleBooking = useCallback(async () => {
+    if (!company?.slug) return;
+    if (!rescheduleDate || !rescheduleTime) {
+      showToast(
+        "error",
+        t("reschedule.selectDateAndTime", {
+          defaultValue: "Please select both date and time.",
+        }),
+      );
+      return;
+    }
+
+    setRescheduleLoading(true);
+    try {
+      const hasFinalPrice = Number(initialBooking.final_price || 0) > 0;
+      const targetStatus: "pending" | "confirmed" =
+        initialBooking.status === "pending"
+          ? "pending"
+          : initialBooking.status === "no_show" && isInquiryMode && !hasFinalPrice
+            ? "pending"
+            : "confirmed";
+
+      await rescheduleManageServiceBooking(company.slug, initialBooking.id, {
+        scheduled_date: rescheduleDate,
+        scheduled_time: rescheduleTime,
+        status: targetStatus,
+        ...(companyNotes ? { company_notes: companyNotes } : {}),
+      });
+      showToast(
+        "success",
+        targetStatus === "pending"
+          ? t("reschedule.scheduleUpdated", {
+              defaultValue: "Schedule updated.",
+            })
+          : t("reschedule.success", {
+              defaultValue: "Booking rescheduled and confirmed.",
+            }),
+      );
+      if (onRefresh) await onRefresh();
+    } catch (err: any) {
+      const errData = err?.response?.data;
+      const msg =
+        errData?.detail ||
+        errData?.scheduled_date ||
+        errData?.scheduled_time ||
+        errData?.staff_id ||
+        t("common.somethingWentWrong", {
+          defaultValue: "Failed to reschedule booking.",
+        });
+      showToast("error", Array.isArray(msg) ? msg[0] : String(msg));
+    } finally {
+      setRescheduleLoading(false);
+    }
+  }, [
+    company?.slug,
+    initialBooking.id,
+    initialBooking.status,
+    initialBooking.final_price,
+    isInquiryMode,
+    rescheduleDate,
+    rescheduleTime,
+    companyNotes,
+    onRefresh,
+    showToast,
+    t,
+  ]);
+
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -1246,7 +1469,7 @@ export function ServiceBookingManageModal({
                   <span className="font-mono text-[10px] sm:text-[12px] font-semibold text-gray-700">
                     {initialBooking.scheduled_date}{" "}
                     <span className="text-secondary mx-0.5">•</span>{" "}
-                    {String(initialBooking.scheduled_time).slice(0, 5)}
+                    {formatTime12h(initialBooking.scheduled_time)}
                   </span>
                 </span>
 
@@ -1850,12 +2073,17 @@ export function ServiceBookingManageModal({
             )}
 
             {/* Quote / Final Price & Provider Notes — with inline Confirm */}
-            {!["completed", "cancelled", "no_show","confirmed"].includes(initialBooking.status) &&
+            {!["completed", "cancelled", "no_show"].includes(
+              initialBooking.status,
+            ) &&
+              paymentStatus !== "paid" &&
+              (initialBooking.status === "pending" ||
+                (isInquiryMode &&
+                  !(Number(initialBooking.final_price || 0) > 0))) &&
               (setFinalPrice || setCompanyNotes) && (
                 <Card
                   title={
-
-                    initialBooking.offering?.booking_mode === "inquiry"
+                    isInquiryMode
                       ? t("price.setFinalQuoteAndNotes", {
                           defaultValue: "Set Final Quote & Notes",
                         })
@@ -1866,8 +2094,9 @@ export function ServiceBookingManageModal({
                   icon={Tag}
                 >
                   <div className="space-y-3">
-                    {initialBooking.offering?.booking_mode === "inquiry" &&
-                      setFinalPrice && (
+                    {isInquiryMode &&
+                      setFinalPrice &&
+                      paymentStatus !== "paid" && (
                         <div>
                           <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">
                             {t("price.finalPrice")} (
@@ -1913,7 +2142,10 @@ export function ServiceBookingManageModal({
                     )}
 
                     {/* ✅ Inline Confirm Final Price & Booking */}
-                {initialBooking.status === "pending" && isInquiryMode && (
+                    {isInquiryMode &&
+                      paymentStatus !== "paid" &&
+                      (initialBooking.status === "pending" ||
+                        !(Number(initialBooking.final_price || 0) > 0)) && (
 
                       <>
                         <button
@@ -1958,8 +2190,132 @@ export function ServiceBookingManageModal({
                 </Card>
               )}
 
+            {/* Reschedule & Restart (for no_show, pending, confirmed) */}
+            {["no_show", "pending", "confirmed"].includes(
+              initialBooking.status,
+            ) && (
+              <Card
+                title={
+                  initialBooking.status === "no_show"
+                    ? t("reschedule.reopenAndReschedule", {
+                        defaultValue: "Reschedule & Restart Booking",
+                      })
+                    : t("reschedule.title", {
+                        defaultValue: "Reschedule Appointment",
+                      })
+                }
+                icon={Calendar}
+              >
+                <div className="space-y-3">
+                  {initialBooking.status === "no_show" && (
+                    <div className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-800">
+                      {paymentStatus === "paid"
+                        ? t("reschedule.paidNoShowNotice", {
+                            defaultValue:
+                              "Customer has already paid. Rescheduling will preserve the payment and reopen this booking as Confirmed.",
+                          })
+                        : t("reschedule.noShowNotice", {
+                            defaultValue:
+                              "Pick a new date and time to reopen this no-show booking as Confirmed.",
+                          })}
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-1">
+                        {t("reschedule.date", { defaultValue: "New Date" })}
+                      </label>
+                      <input
+                        type="date"
+                        min={new Date().toISOString().split("T")[0]}
+                        value={rescheduleDate}
+                        onChange={(e) => setRescheduleDate(e.target.value)}
+                        className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-secondary"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-1">
+                        {t("reschedule.time", { defaultValue: "New Time" })}
+                      </label>
+                      <input
+                        type="time"
+                        value={rescheduleTime}
+                        onChange={(e) => setRescheduleTime(e.target.value)}
+                        className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-secondary"
+                      />
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleRescheduleBooking}
+                    disabled={rescheduleLoading || actionLoading}
+                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-secondary text-white text-sm font-bold shadow-md hover:bg-[#5B46A0] transition disabled:opacity-50"
+                  >
+                    {rescheduleLoading ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        {t("common.processing")}
+                      </>
+                    ) : (
+                      <>
+                        <RefreshCw className="h-4 w-4" />
+                        {initialBooking.status === "no_show"
+                          ? t("reschedule.rescheduleAndConfirm", {
+                              defaultValue: "Reschedule & Confirm",
+                            })
+                          : t("reschedule.updateSchedule", {
+                              defaultValue: "Update Schedule",
+                            })}
+                      </>
+                    )}
+                  </button>
+
+                  {Array.isArray(initialBooking.reschedule_history) &&
+                    initialBooking.reschedule_history.length > 0 && (
+                      <div className="pt-2 border-t border-gray-100 space-y-1.5">
+                        <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">
+                          {t("reschedule.previousSchedules", {
+                            defaultValue: "Previous Schedule History",
+                          })}
+                        </p>
+                        {initialBooking.reschedule_history
+                          .slice()
+                          .reverse()
+                          .map((entry, idx) => (
+                            <div
+                              key={`${entry.rescheduled_at || idx}-${idx}`}
+                              className="text-xs bg-gray-50 border border-gray-100 rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2"
+                            >
+                              <span className="font-medium text-gray-700">
+                                {entry.previous_date || "—"}{" "}
+                                {formatTime12h(entry.previous_time)} →{" "}
+                                {entry.new_date || "—"}{" "}
+                                {formatTime12h(entry.new_time)}
+                              </span>
+                              <span className="text-[10px] text-gray-400 shrink-0">
+                                {entry.rescheduled_by_role === "admin"
+                                  ? t("common.admin")
+                                  : t("common.customer")}
+                                {entry.rescheduled_by_name
+                                  ? ` (${entry.rescheduled_by_name})`
+                                  : ""}
+                              </span>
+                            </div>
+                          ))}
+                      </div>
+                    )}
+                </div>
+              </Card>
+            )}
+
             {/* Status Update */}
-            {initialBooking.status !== "pending"  && (
+            {(initialBooking.status !== "pending" ||
+              !isInquiryMode ||
+              paymentStatus === "paid" ||
+              Number(initialBooking.final_price || 0) > 0) &&
+              allowedActions.length > 0 && (
             <Card title={t("sections.updateStatus")} icon={AlertCircle}>
               <div className="flex flex-wrap gap-2">
                 {allowedActions.map((action) => (

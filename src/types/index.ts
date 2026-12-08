@@ -637,6 +637,20 @@ export interface ServiceBooking {
   customer_notes?: string;
   status: "pending" | "confirmed" | "in_progress" | "completed" | "cancelled" | "no_show";
   company_notes?: string;
+  reschedule_count?: number;
+  last_rescheduled_at?: string | null;
+  reschedule_history?: {
+    previous_date: string | null;
+    previous_time: string | null;
+    new_date: string | null;
+    new_time: string | null;
+    previous_status?: string;
+    new_status?: string;
+    rescheduled_by_id?: number | null;
+    rescheduled_by_name?: string;
+    rescheduled_by_role?: "admin" | "customer";
+    rescheduled_at?: string;
+  }[];
   master_order?: number | null;
   created_at?: string;
   updated_at?: string;
