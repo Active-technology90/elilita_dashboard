@@ -572,6 +572,11 @@ export default function CompanyUsers() {
     username: string;
     role: string;
     vehicle_type?: string;
+    plate_number?: string | null;
+    insurance?: string | null;
+    licence?: string | null;
+    fayda?: string | null;
+    third_party?: string | null;
   }) => {
     console.group("📤 [CompanyUsers] handleEditUser");
     console.log("Payload from modal:", updatedUser);
@@ -632,6 +637,19 @@ export default function CompanyUsers() {
         companySlug,
         Number(resolvedUserId),
         updatedUser.role as UserRole,
+        {
+          first_name: updatedUser.first_name,
+          last_name: updatedUser.last_name,
+          ...(updatedUser.role === "delivery"
+            ? {
+                plate_number: updatedUser.plate_number ?? null,
+                insurance: updatedUser.insurance ?? null,
+                licence: updatedUser.licence ?? null,
+                fayda: updatedUser.fayda ?? null,
+                third_party: updatedUser.third_party ?? null,
+              }
+            : {}),
+        },
       );
 
       console.log("✅ [CompanyUsers] Role updated successfully");

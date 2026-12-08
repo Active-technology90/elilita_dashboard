@@ -298,6 +298,68 @@ const UserStatsCard: React.FC<{ user: ExtendedUser }> = ({ user }) => {
   );
 };
 
+const DeliveryDetailsSection: React.FC<{ user: ExtendedUser }> = ({ user }) => {
+  const { t } = useTranslation(["users", "companyUsers"]);
+  const isDelivery =
+    user.role === "delivery" ||
+    user.memberships?.some((m) => m.role === "delivery") ||
+    Boolean(
+      user.plate_number ||
+        user.insurance ||
+        user.licence ||
+        user.fayda ||
+        user.third_party,
+    );
+
+  if (!isDelivery) return null;
+
+  const fields = [
+    {
+      label: t("companyUsers:createModal.plateNumberLabel"),
+      value: user.plate_number,
+    },
+    {
+      label: t("companyUsers:createModal.insuranceLabel"),
+      value: user.insurance,
+    },
+    {
+      label: t("companyUsers:createModal.licenceLabel"),
+      value: user.licence,
+    },
+    {
+      label: t("companyUsers:createModal.faydaLabel"),
+      value: user.fayda,
+    },
+    {
+      label: t("companyUsers:createModal.thirdPartyLabel"),
+      value: user.third_party,
+    },
+  ];
+
+  return (
+    <div className="bg-white rounded-xl border border-gray-100 p-3 xs:p-4 sm:p-5 shadow-sm">
+      <h3 className="text-xs xs:text-sm font-semibold text-gray-400 uppercase tracking-wider mb-3 xs:mb-4">
+        {t("companyUsers:createModal.deliveryDetailsTitle")}
+      </h3>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 xs:gap-4">
+        {fields.map((item) => (
+          <div
+            key={item.label}
+            className="p-2.5 xs:p-3 rounded-xl bg-gray-50/70 border border-gray-100"
+          >
+            <p className="text-[10px] xs:text-xs font-medium text-gray-400 uppercase tracking-wider">
+              {item.label}
+            </p>
+            <p className="text-xs xs:text-sm font-medium text-gray-900 mt-1 break-words">
+              {item.value || "—"}
+            </p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
 const MembershipsSection: React.FC<{ memberships: Membership[] }> = ({
   memberships,
 }) => {
@@ -493,6 +555,7 @@ const ViewUserModal: React.FC<ViewUserModalProps> = ({
             <div className="flex-1 overflow-y-auto px-4 xs:px-5 sm:px-6 py-4 xs:py-5 space-y-4 xs:space-y-5 sm:space-y-6">
               <UserProfileHeader user={user} />
               <UserInfoCard user={user} />
+              <DeliveryDetailsSection user={user} />
               <UserStatsCard user={user} />
               <MembershipsSection memberships={user.memberships} />
             </div>

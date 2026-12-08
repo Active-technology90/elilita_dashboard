@@ -20,11 +20,11 @@ import { useTranslation } from "react-i18next";
 import { CustomSelect } from "../../ui/CustomSelect";
 
 const VEHICLE_CHOICES = [
-  { value: "motorcycle", labelKey: "companyUsers.vehicles.motorcycle" },
-  { value: "car", labelKey: "companyUsers.vehicles.car" },
-  { value: "bicycle", labelKey: "companyUsers.vehicles.bicycle" },
-  { value: "van", labelKey: "companyUsers.vehicles.van" },
-  { value: "foot", labelKey: "companyUsers.vehicles.foot" },
+  { value: "motorcycle", labelKey: "vehicles.motorcycle" },
+  { value: "car", labelKey: "vehicles.car" },
+  { value: "bicycle", labelKey: "vehicles.bicycle" },
+  { value: "van", labelKey: "vehicles.van" },
+  { value: "foot", labelKey: "vehicles.foot" },
 ] as const;
 
 export type VehicleType = (typeof VEHICLE_CHOICES)[number]["value"];
@@ -103,11 +103,19 @@ export function CreateCompanyUserModal({
   }, [isOpen, isStaffLimitReached, formData.role]);
 
   useEffect(() => {
-    if (formData.role !== "delivery" && formData.vehicle_type) {
-      setFormData((prev) => ({ ...prev, vehicle_type: "" }));
+    if (formData.role !== "delivery" && (formData.vehicle_type || formData.plate_number || formData.insurance || formData.licence || formData.fayda || formData.third_party)) {
+      setFormData((prev) => ({
+        ...prev,
+        vehicle_type: "",
+        plate_number: "",
+        insurance: "",
+        licence: "",
+        fayda: "",
+        third_party: "",
+      }));
       setErrors((prev) => ({ ...prev, vehicle_type: undefined }));
     }
-  }, [formData.role, formData.vehicle_type]);
+  }, [formData.role, formData.vehicle_type, formData.plate_number, formData.insurance, formData.licence, formData.fayda, formData.third_party]);
 
   const normalizedServerErrors = useMemo(() => {
     const map: Record<string, string> = {};
@@ -259,8 +267,15 @@ export function CreateCompanyUserModal({
       role: formData.role,
     };
 
-    if (formData.role === "delivery" && formData.vehicle_type) {
-      payload.vehicle_type = formData.vehicle_type as VehicleType;
+    if (formData.role === "delivery") {
+      if (formData.vehicle_type) {
+        payload.vehicle_type = formData.vehicle_type as VehicleType;
+      }
+      if (formData.plate_number.trim()) payload.plate_number = formData.plate_number.trim();
+      if (formData.insurance.trim()) payload.insurance = formData.insurance.trim();
+      if (formData.licence.trim()) payload.licence = formData.licence.trim();
+      if (formData.fayda.trim()) payload.fayda = formData.fayda.trim();
+      if (formData.third_party.trim()) payload.third_party = formData.third_party.trim();
     }
 
     onSubmit(payload);

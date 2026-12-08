@@ -1136,6 +1136,11 @@ const SuperAdminUsers: React.FC = () => {
     password: string;
     role: "admin" | "staff" | "viewer" | "delivery";
     vehicle_type?: VehicleType;
+    plate_number?: string;
+    insurance?: string;
+    licence?: string;
+    fayda?: string;
+    third_party?: string;
   }) => {
     setCreatingUser(true);
     setCreateUserServerErrors({});
@@ -1151,8 +1156,13 @@ const SuperAdminUsers: React.FC = () => {
         role: data.role,
       };
 
-      if (data.role === "delivery" && data.vehicle_type) {
-        payload.vehicle_type = data.vehicle_type;
+      if (data.role === "delivery") {
+        if (data.vehicle_type) payload.vehicle_type = data.vehicle_type;
+        if (data.plate_number?.trim()) payload.plate_number = data.plate_number.trim();
+        if (data.insurance?.trim()) payload.insurance = data.insurance.trim();
+        if (data.licence?.trim()) payload.licence = data.licence.trim();
+        if (data.fayda?.trim()) payload.fayda = data.fayda.trim();
+        if (data.third_party?.trim()) payload.third_party = data.third_party.trim();
       }
 
       await registerUser(payload as any);

@@ -19,11 +19,11 @@ import { CustomSelect } from "../../ui/CustomSelect";
 /* -------------------------------------------------------------------------- */
 
 const VEHICLE_CHOICES = [
-  { value: "motorcycle", labelKey: "companyUsers.vehicles.motorcycle" },
-  { value: "car", labelKey: "companyUsers.vehicles.car" },
-  { value: "bicycle", labelKey: "companyUsers.vehicles.bicycle" },
-  { value: "van", labelKey: "companyUsers.vehicles.van" },
-  { value: "foot", labelKey: "companyUsers.vehicles.foot" },
+  { value: "motorcycle", labelKey: "vehicles.motorcycle" },
+  { value: "car", labelKey: "vehicles.car" },
+  { value: "bicycle", labelKey: "vehicles.bicycle" },
+  { value: "van", labelKey: "vehicles.van" },
+  { value: "foot", labelKey: "vehicles.foot" },
 ] as const;
 
 export type VehicleType = (typeof VEHICLE_CHOICES)[number]["value"];
@@ -109,6 +109,11 @@ interface EditUserModalProps {
     role: "admin" | "staff" | "viewer" | "delivery";
     profile_image?: string;
     vehicle_type?: VehicleType | "";
+    plate_number?: string | null;
+    insurance?: string | null;
+    licence?: string | null;
+    fayda?: string | null;
+    third_party?: string | null;
   };
   onClose: () => void;
   onSave: (updatedUser: {
@@ -119,6 +124,11 @@ interface EditUserModalProps {
     username: string;
     role: string;
     vehicle_type?: VehicleType;
+    plate_number?: string | null;
+    insurance?: string | null;
+    licence?: string | null;
+    fayda?: string | null;
+    third_party?: string | null;
   }) => void;
   updating: boolean;
   serverErrors?: Record<string, string | string[]>;
@@ -170,6 +180,11 @@ export function EditUserModal({
     username: user?.username || "",
     role: user?.role || "staff",
     vehicle_type: (user?.vehicle_type || "") as VehicleType | "",
+    plate_number: user?.plate_number || "",
+    insurance: user?.insurance || "",
+    licence: user?.licence || "",
+    fayda: user?.fayda || "",
+    third_party: user?.third_party || "",
   });
 
   const [localErrors, setLocalErrors] = useState<{
@@ -225,6 +240,11 @@ export function EditUserModal({
         username: user.username,
         role: user.role,
         vehicle_type: (user.vehicle_type || "") as VehicleType | "",
+        plate_number: user.plate_number || "",
+        insurance: user.insurance || "",
+        licence: user.licence || "",
+        fayda: user.fayda || "",
+        third_party: user.third_party || "",
       });
       setLocalErrors({});
       setTouched({});
@@ -350,6 +370,11 @@ export function EditUserModal({
       username: string;
       role: string;
       vehicle_type?: VehicleType;
+      plate_number?: string | null;
+      insurance?: string | null;
+      licence?: string | null;
+      fayda?: string | null;
+      third_party?: string | null;
     } = {
       id: resolvedId,
       first_name: formData.first_name.trim(),
@@ -359,8 +384,15 @@ export function EditUserModal({
       role: formData.role,
     };
 
-    if (formData.role === "delivery" && formData.vehicle_type) {
-      payload.vehicle_type = formData.vehicle_type as VehicleType;
+    if (formData.role === "delivery") {
+      if (formData.vehicle_type) {
+        payload.vehicle_type = formData.vehicle_type as VehicleType;
+      }
+      payload.plate_number = formData.plate_number.trim() || null;
+      payload.insurance = formData.insurance.trim() || null;
+      payload.licence = formData.licence.trim() || null;
+      payload.fayda = formData.fayda.trim() || null;
+      payload.third_party = formData.third_party.trim() || null;
     }
 
     console.log("📦 [EditUserModal] Payload sent to parent:", payload);
@@ -587,42 +619,117 @@ export function EditUserModal({
             </div>
 
             {formData.role === "delivery" && (
-              <div className="sm:col-span-2">
-                <label className="text-xs sm:text-sm font-medium text-gray-700 mb-1.5 block">
-                  <span className="inline-flex items-center gap-1.5">
-                    <Truck className="h-3.5 w-3.5" />
-                    {t("editModal.vehicleTypeLabel")}{" "}
-                    <span className="text-red-500">{t("editModal.requiredMark")}</span>
-                  </span>
-                </label>
-                <CustomSelect
-                  value={formData.vehicle_type}
-                  onChange={(value) => {
-                    handleInputChange("vehicle_type", value);
-                    setTouched((prev) => ({ ...prev, vehicle_type: true }));
-                  }}
-                  options={[
-                    { value: "", label: t("editModal.vehicleTypePlaceholder") },
-                    ...VEHICLE_CHOICES.map((v) => ({
-                      value: v.value,
-                      label: t(v.labelKey),
-                    })),
-                  ]}
-                  placeholder={t("editModal.vehicleTypePlaceholder")}
-                  className={
-                    getFieldError("vehicle_type") ? "border-red-500" : ""
-                  }
-                />
-                {getFieldError("vehicle_type") ? (
-                  <p className="mt-1.5 text-xs sm:text-sm text-red-500 flex items-center gap-1">
-                    <AlertCircle className="h-3 w-3 sm:h-3.5 sm:w-3.5" />{" "}
-                    {getFieldError("vehicle_type")}
-                  </p>
-                ) : (
-                  <p className="mt-1 text-[10px] sm:text-xs text-gray-400">
-                    {t("editModal.vehicleTypeHint")}
-                  </p>
-                )}
+              <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 pt-2 border-t border-gray-100">
+                <div>
+                  <label className="text-xs sm:text-sm font-medium text-gray-700 mb-1.5 block">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Truck className="h-3.5 w-3.5" />
+                      {t("editModal.vehicleTypeLabel")}{" "}
+                      <span className="text-red-500">{t("editModal.requiredMark")}</span>
+                    </span>
+                  </label>
+                  <CustomSelect
+                    value={formData.vehicle_type}
+                    onChange={(value) => {
+                      handleInputChange("vehicle_type", value);
+                      setTouched((prev) => ({ ...prev, vehicle_type: true }));
+                    }}
+                    options={[
+                      { value: "", label: t("editModal.vehicleTypePlaceholder") },
+                      ...VEHICLE_CHOICES.map((v) => ({
+                        value: v.value,
+                        label: t(v.labelKey),
+                      })),
+                    ]}
+                    placeholder={t("editModal.vehicleTypePlaceholder")}
+                    className={
+                      getFieldError("vehicle_type") ? "border-red-500" : ""
+                    }
+                  />
+                  {getFieldError("vehicle_type") ? (
+                    <p className="mt-1.5 text-xs sm:text-sm text-red-500 flex items-center gap-1">
+                      <AlertCircle className="h-3 w-3 sm:h-3.5 sm:w-3.5" />{" "}
+                      {getFieldError("vehicle_type")}
+                    </p>
+                  ) : (
+                    <p className="mt-1 text-[10px] sm:text-xs text-gray-400">
+                      {t("editModal.vehicleTypeHint")}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label className="text-xs sm:text-sm font-medium text-gray-700 mb-1.5 block">
+                    {t("createModal.plateNumberLabel")}
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.plate_number}
+                    onChange={(e) =>
+                      handleInputChange("plate_number", e.target.value)
+                    }
+                    placeholder={t("createModal.plateNumberPlaceholder")}
+                    className="w-full px-3 sm:px-4 py-2 sm:py-2.5 text-sm rounded-xl border border-gray-200 bg-white outline-none transition focus:ring-2 focus:ring-secondary/20 focus:border-secondary"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs sm:text-sm font-medium text-gray-700 mb-1.5 block">
+                    {t("createModal.insuranceLabel")}
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.insurance}
+                    onChange={(e) =>
+                      handleInputChange("insurance", e.target.value)
+                    }
+                    placeholder={t("createModal.insurancePlaceholder")}
+                    className="w-full px-3 sm:px-4 py-2 sm:py-2.5 text-sm rounded-xl border border-gray-200 bg-white outline-none transition focus:ring-2 focus:ring-secondary/20 focus:border-secondary"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs sm:text-sm font-medium text-gray-700 mb-1.5 block">
+                    {t("createModal.licenceLabel")}
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.licence}
+                    onChange={(e) =>
+                      handleInputChange("licence", e.target.value)
+                    }
+                    placeholder={t("createModal.licencePlaceholder")}
+                    className="w-full px-3 sm:px-4 py-2 sm:py-2.5 text-sm rounded-xl border border-gray-200 bg-white outline-none transition focus:ring-2 focus:ring-secondary/20 focus:border-secondary"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs sm:text-sm font-medium text-gray-700 mb-1.5 block">
+                    {t("createModal.faydaLabel")}
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.fayda}
+                    onChange={(e) => handleInputChange("fayda", e.target.value)}
+                    placeholder={t("createModal.faydaPlaceholder")}
+                    className="w-full px-3 sm:px-4 py-2 sm:py-2.5 text-sm rounded-xl border border-gray-200 bg-white outline-none transition focus:ring-2 focus:ring-secondary/20 focus:border-secondary"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs sm:text-sm font-medium text-gray-700 mb-1.5 block">
+                    {t("createModal.thirdPartyLabel")}
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.third_party}
+                    onChange={(e) =>
+                      handleInputChange("third_party", e.target.value)
+                    }
+                    placeholder={t("createModal.thirdPartyPlaceholder")}
+                    className="w-full px-3 sm:px-4 py-2 sm:py-2.5 text-sm rounded-xl border border-gray-200 bg-white outline-none transition focus:ring-2 focus:ring-secondary/20 focus:border-secondary"
+                  />
+                </div>
               </div>
             )}
           </div>

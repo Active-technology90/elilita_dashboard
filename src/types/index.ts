@@ -28,6 +28,11 @@ export interface User {
   is_marketing?: boolean;
   daily_target?: number;
   weekly_target?: number;
+  plate_number?: string | null;
+  insurance?: string | null;
+  licence?: string | null;
+  fayda?: string | null;
+  third_party?: string | null;
 }
 
 export interface UsersResponse {

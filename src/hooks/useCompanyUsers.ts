@@ -28,6 +28,13 @@ export function useCompanyUsers(companySlug: string | null) {
         is_active: item.is_active,
         average_rating: item.user?.average_rating ?? null,
         total_reviews: item.user?.total_reviews ?? 0,
+        phone_number: item.user?.phone_number ?? '',
+        vehicle_type: item.vehicle_type ?? '',
+        plate_number: item.user?.plate_number ?? '',
+        insurance: item.user?.insurance ?? '',
+        licence: item.user?.licence ?? '',
+        fayda: item.user?.fayda ?? '',
+        third_party: item.user?.third_party ?? '',
       }));
       setUsers(flattened);
       setError(null);

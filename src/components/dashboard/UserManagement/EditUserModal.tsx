@@ -88,7 +88,7 @@ const UserAvatar = ({
 
 export const EditUserModal: React.FC<EditUserModalProps> = React.memo(
   ({ isOpen, onClose, user, onSave }) => {
-    const { t } = useTranslation("users");
+    const { t } = useTranslation(["users", "companyUsers"]);
 
     const VEHICLE_CHOICES = [
       { value: "motorcycle", label: t("vehicleMotorcycle") },
@@ -129,6 +129,11 @@ export const EditUserModal: React.FC<EditUserModalProps> = React.memo(
       phone_number: "",
       role: "staff",
       vehicle_type: "" as string,
+      plate_number: "",
+      insurance: "",
+      licence: "",
+      fayda: "",
+      third_party: "",
       is_active: true,
       is_marketing: false,
       daily_target: 0,
@@ -148,8 +153,17 @@ export const EditUserModal: React.FC<EditUserModalProps> = React.memo(
           email: user.email || "",
           username: user.username || "",
           phone_number: user.phone_number || "",
-          role: user.role || "staff",
+          role:
+            user.role ||
+            (user.memberships?.some((m: any) => m.role === "delivery")
+              ? "delivery"
+              : "staff"),
           vehicle_type: user.vehicle_type || "",
+          plate_number: user.plate_number || "",
+          insurance: user.insurance || "",
+          licence: user.licence || "",
+          fayda: user.fayda || "",
+          third_party: user.third_party || "",
           is_active: user.is_active !== false,
           is_marketing: Boolean(user.is_marketing),
           daily_target: user.daily_target || 0,
@@ -232,6 +246,11 @@ export const EditUserModal: React.FC<EditUserModalProps> = React.memo(
           username: formData.username.trim(),
           vehicle_type:
             formData.role === "delivery" ? formData.vehicle_type : undefined,
+          plate_number: formData.plate_number.trim() || null,
+          insurance: formData.insurance.trim() || null,
+          licence: formData.licence.trim() || null,
+          fayda: formData.fayda.trim() || null,
+          third_party: formData.third_party.trim() || null,
         };
         await onSave(updateData);
         onClose();
@@ -501,6 +520,103 @@ export const EditUserModal: React.FC<EditUserModalProps> = React.memo(
                           {t("vehicleTypeHint")}
                         </p>
                       )}
+                    </div>
+                  )}
+                  {(formData.role === "delivery" ||
+                    user.memberships?.some((m: any) => m.role === "delivery") ||
+                    Boolean(
+                      formData.plate_number ||
+                        formData.insurance ||
+                        formData.licence ||
+                        formData.fayda ||
+                        formData.third_party,
+                    )) && (
+                    <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 pt-2 border-t border-gray-100">
+                      <div className="sm:col-span-2">
+                        <p className="text-xs sm:text-sm font-semibold text-gray-800">
+                          {t("companyUsers:createModal.deliveryDetailsTitle")}
+                        </p>
+                      </div>
+                      <div>
+                        <label className="text-xs sm:text-sm font-medium text-gray-700 mb-1.5 block">
+                          {t("companyUsers:createModal.plateNumberLabel")}
+                        </label>
+                        <input
+                          type="text"
+                          value={formData.plate_number}
+                          onChange={(e) =>
+                            handleInputChange("plate_number", e.target.value)
+                          }
+                          placeholder={t(
+                            "companyUsers:createModal.plateNumberPlaceholder",
+                          )}
+                          className="w-full px-3 sm:px-4 py-2 sm:py-2.5 text-sm rounded-xl border border-gray-200 bg-white outline-none transition focus:ring-2 focus:ring-secondary/20 focus:border-secondary"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-xs sm:text-sm font-medium text-gray-700 mb-1.5 block">
+                          {t("companyUsers:createModal.insuranceLabel")}
+                        </label>
+                        <input
+                          type="text"
+                          value={formData.insurance}
+                          onChange={(e) =>
+                            handleInputChange("insurance", e.target.value)
+                          }
+                          placeholder={t(
+                            "companyUsers:createModal.insurancePlaceholder",
+                          )}
+                          className="w-full px-3 sm:px-4 py-2 sm:py-2.5 text-sm rounded-xl border border-gray-200 bg-white outline-none transition focus:ring-2 focus:ring-secondary/20 focus:border-secondary"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-xs sm:text-sm font-medium text-gray-700 mb-1.5 block">
+                          {t("companyUsers:createModal.licenceLabel")}
+                        </label>
+                        <input
+                          type="text"
+                          value={formData.licence}
+                          onChange={(e) =>
+                            handleInputChange("licence", e.target.value)
+                          }
+                          placeholder={t(
+                            "companyUsers:createModal.licencePlaceholder",
+                          )}
+                          className="w-full px-3 sm:px-4 py-2 sm:py-2.5 text-sm rounded-xl border border-gray-200 bg-white outline-none transition focus:ring-2 focus:ring-secondary/20 focus:border-secondary"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-xs sm:text-sm font-medium text-gray-700 mb-1.5 block">
+                          {t("companyUsers:createModal.faydaLabel")}
+                        </label>
+                        <input
+                          type="text"
+                          value={formData.fayda}
+                          onChange={(e) =>
+                            handleInputChange("fayda", e.target.value)
+                          }
+                          placeholder={t(
+                            "companyUsers:createModal.faydaPlaceholder",
+                          )}
+                          className="w-full px-3 sm:px-4 py-2 sm:py-2.5 text-sm rounded-xl border border-gray-200 bg-white outline-none transition focus:ring-2 focus:ring-secondary/20 focus:border-secondary"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-xs sm:text-sm font-medium text-gray-700 mb-1.5 block">
+                          {t("companyUsers:createModal.thirdPartyLabel")}
+                        </label>
+                        <input
+                          type="text"
+                          value={formData.third_party}
+                          onChange={(e) =>
+                            handleInputChange("third_party", e.target.value)
+                          }
+                          placeholder={t(
+                            "companyUsers:createModal.thirdPartyPlaceholder",
+                          )}
+                          className="w-full px-3 sm:px-4 py-2 sm:py-2.5 text-sm rounded-xl border border-gray-200 bg-white outline-none transition focus:ring-2 focus:ring-secondary/20 focus:border-secondary"
+                        />
+                      </div>
                     </div>
                   )}
                 </div>

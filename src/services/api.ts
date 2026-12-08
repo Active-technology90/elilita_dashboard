@@ -216,6 +216,11 @@ export const registerUser = async (data: {
   last_name?: string;
   role?: string;
   vehicle_type?: string | null;
+  plate_number?: string | null;
+  insurance?: string | null;
+  licence?: string | null;
+  fayda?: string | null;
+  third_party?: string | null;
   [key: string]: any;
 }) => api.post("/auth/users/", data);
 
@@ -354,11 +359,19 @@ export const updateUserCompanyRole = async (
   companySlug: string,
   userId: number,
   role: UserRole,
+  profileData?: {
+    first_name?: string;
+    last_name?: string;
+    plate_number?: string | null;
+    insurance?: string | null;
+    licence?: string | null;
+    fayda?: string | null;
+    third_party?: string | null;
+  },
 ) => {
-  console.log({ companySlug, userId, role });
   return api.put(
     `/users/admin/companies/${companySlug}/staff/${userId}/profile/`,
-    { role },
+    { role, ...profileData },
   );
 };
 
