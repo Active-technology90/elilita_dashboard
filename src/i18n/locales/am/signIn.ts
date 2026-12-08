@@ -5,10 +5,10 @@ export default {
     secureBusinessPlatform: "ደህንነቱ የተጠበቀ የንግድ መድረክ",
   },
   registration: {
-    title: "በኤሊሊታ ላይ መሸጥ ይፈልጋሉ?",
-    description: "ንግድዎን ያስመዝግቡና መሸጥ ይጀምሩ።",
+    title: "በእልልታ ላይ መሸጥ ይፈልጋሉ?",
+    description: "በእልልታ ላይ መሸጥ /አገልግሎት ማቅረብ ይፈልጋሉ?",
     button: "ይመዝገቡ",
-    ariaLabel: "ንግድዎን በኤሊሊታ ላይ ያስመዝግቡ",
+    ariaLabel: "ንግድዎን በእልልታ ላይ ያስመዝግቡ",
   },
   logoAlt: "የእልልታ አርማ",
   companyName: "እልልታ",

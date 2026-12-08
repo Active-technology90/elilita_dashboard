@@ -107,7 +107,7 @@ const DICT: Record<Lang, Record<string, string>> = {
   },
   am: {
     // header / brand
-    "brand.appName": "ኤሊሊታ ሱፐር አፕ",
+    "brand.appName": "እልልታ ሱፐር አፕ",
     "brand.receiptTitle": "ኦፊሴላዊ የአቅራቢ ክፍያ ደረሰኝ",
     "receiptTitle": "የክፍያ ደረሰኝ",
     "officialReceipt": "ኦፊሴላዊ የአቅራቢ ክፍያ ደረሰኝ",
@@ -135,7 +135,7 @@ const DICT: Record<Lang, Record<string, string>> = {
     // parties
     "disbursedBy": "የከፈለው",
     "beneficiaryVendor": "ተጠቃሚ አቅራቢ",
-    "elilitaMarketplace": "ኤሊሊታ ገበያ",
+    "elilitaMarketplace": "እልልታ ገበያ",
     "settlementGateway": "የቀጥታ ክፍያ መተላለፊያ",
 
     // payment / settlement box
@@ -173,9 +173,9 @@ const DICT: Record<Lang, Record<string, string>> = {
     // footer
     "generated": "የተፈጠረበት ጊዜ",
     "generatedReceipt":
-      "ይህ በኤሊሊታ ሱፐር አፕ የተፈጠረ በዲጂታል የተረጋገጠ የክፍያ ደረሰኝ ነው።",
+      "ይህ በእልልታ ሱፐር አፕ የተፈጠረ በዲጂታል የተረጋገጠ የክፍያ ደረሰኝ ነው።",
     "auditPolicy":
-      "ሁሉም ክፍያዎች በኤሊሊታ ማልቲ-ቬንደር የንግድ ፖሊሲ መሠረት ተመርምረው ይከፈላሉ።",
+      "ሁሉም ክፍያዎች በእልልታ ማልቲ-ቬንደር የንግድ ፖሊሲ መሠረት ተመርምረው ይከፈላሉ።",
     "notAvailable": "የለም",
 
     // currency
