@@ -6,7 +6,7 @@ export default {
   },
   registration: {
     title: "በእልልታ ላይ መሸጥ ይፈልጋሉ?",
-    description: "ንግድዎን ያስመዝግቡና መሸጥ ይጀምሩ።",
+    description: "በእልልታ ላይ መሸጥ /አገልግሎት ማቅረብ ይፈልጋሉ?",
     button: "ይመዝገቡ",
     ariaLabel: "ንግድዎን በእልልታ ላይ ያስመዝግቡ",
   },
