@@ -409,7 +409,8 @@ const ReceiptReviewCard = ({
                 {paymentMethod === "chapa"
                   ? t("payment.verifiedBy")
                   : t("payment.verifiedByGateway", {
-                      defaultValue: `Verified by ${gatewayLabel}`,
+                     defaultValue: "Verified by {{gateway}}",
+gateway: gatewayLabel,
                     })}
               </p>
               {paymentMethod === "chapa" && (
@@ -436,7 +437,8 @@ const ReceiptReviewCard = ({
             <div>
               <p className="text-sm font-bold text-amber-800">
                 {t("payment.gatewayPendingTitle", {
-                  defaultValue: `${gatewayLabel} Payment Pending`,
+                 defaultValue: "{{gateway}} Payment Pending",
+gateway: gatewayLabel,
                 })}
               </p>
               <p className="text-xs text-gray-500 mt-1 max-w-xs leading-relaxed">

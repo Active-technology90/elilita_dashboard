@@ -55,6 +55,12 @@ export default {
     waitingForAdmin: "የአስተዳዳሪ ማረጋገጫ በመጠባበቅ ላይ",
   },
   payment: {
+    verifiedByGateway: "በ{{gateway}} ተረጋግጧል",
+paymentConfirmed: "ክፍያው በተሳካ ሁኔታ ተፈጽሟል።",
+gatewayPendingTitle: "የ{{gateway}} ክፍያ በመጠባበቅ ላይ",
+gatewayPendingDesc:
+  "ደንበኛው ክፍያውን ገና አልፈጸመም ወይም የክፍያ ማረጋገጫው ከሲስተሙ ጋር ገና አልተመሳሰለም።",
+verifyNow: "የክፍያ ሁኔታን እንደገና አረጋግጥ",
     information: "የክፍያ መረጃ",
     verifiedBy: "የተረጋገጠው በ",
     automaticallyConfirmedByChapa: "ክፍያው በChapa በራስ-ሰር ተረጋግጧል",

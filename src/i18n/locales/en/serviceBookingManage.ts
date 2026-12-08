@@ -41,6 +41,12 @@ export default {
     waitingForAdmin: "Waiting for admin",
   },
   payment: {
+    verifiedByGateway: "Verified by {{gateway}}",
+paymentConfirmed: "Payment confirmed and paid.",
+gatewayPendingTitle: "{{gateway}} Payment Pending",
+gatewayPendingDesc:
+  "Customer has not completed payment yet, or gateway verification has not synced.",
+verifyNow: "Re-check Payment Status",
     information: "Payment Information",
     verifiedBy: "Verified by",
     automaticallyConfirmedByChapa: "Payment automatically confirmed via Chapa",
