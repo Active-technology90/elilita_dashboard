@@ -94,6 +94,7 @@ export function ProductModal({
   const { t } = useTranslation("product");
 
   // Zod schema rebuilt via useMemo so validation messages are translated
+  // Zod schema rebuilt via useMemo so validation messages are translated
   const productSchema = useMemo(
     () =>
       z
@@ -105,7 +106,11 @@ export function ProductModal({
           description_am: z.string().optional(),
           currency: z.string().optional(),
           price: z.number().min(0).optional().nullable(),
-          stock: z.number().int().min(0, t("productModal.fields.stockRequired")).optional(),
+          stock: z
+            .number()
+            .int()
+            .min(0, t("productModal.fields.stockRequired"))
+            .optional(),
           low_stock_threshold: z.number().int().min(0).optional(),
           unit: z.string().min(1, t("productModal.fields.unitRequired")),
           meal_periods: z.array(z.string()).optional(),
@@ -126,7 +131,6 @@ export function ProductModal({
         }),
     [t],
   );
-
   const [step, setStep] = useState<"details" | "gallery">("details");
   const [selectedMealPeriods, setSelectedMealPeriods] = useState<string[]>([]);
   const [companyMealPeriods, setCompanyMealPeriods] = useState<
@@ -788,7 +792,7 @@ export function ProductModal({
                         <span className="text-red-500">*</span>
                       ) : (
                         <span className="text-xs text-amber-600 font-normal ml-1">
-                          (Disabled for PoR)
+                          {t("productModal.pricing.disabledForPor")}
                         </span>
                       )}
                     </label>
@@ -807,10 +811,12 @@ export function ProductModal({
                       }`}
                       placeholder={
                         isPriceOnRequest
-                          ? "Custom quoted per request"
+                          ? t("productModal.pricing.customQuotedPlaceholder")
                           : t("productModal.fields.pricePlaceholder")
                       }
-                      disabled={isSubmitting || isPricingDisabled || isPriceOnRequest}
+                      disabled={
+                        isSubmitting || isPricingDisabled || isPriceOnRequest
+                      }
                     />
                     {errors.price && (
                       <p className="text-red-500 text-sm mt-1">
@@ -825,7 +831,7 @@ export function ProductModal({
                         <span className="text-red-500">*</span>
                       ) : (
                         <span className="text-xs text-purple-600 font-normal ml-1">
-                          (Made-to-Order)
+                          {t("productModal.pricing.madeToOrderIndicator")}
                         </span>
                       )}
                     </label>
@@ -843,10 +849,12 @@ export function ProductModal({
                       }`}
                       placeholder={
                         isMadeToOrder
-                          ? "0 (No shelf inventory)"
+                          ? t("productModal.pricing.noShelfInventory")
                           : t("productModal.fields.stockPlaceholder")
                       }
-                      disabled={isSubmitting || isPricingDisabled || isMadeToOrder}
+                      disabled={
+                        isSubmitting || isPricingDisabled || isMadeToOrder
+                      }
                     />
                     {errors.stock && (
                       <p className="text-red-500 text-sm mt-1">
@@ -857,22 +865,26 @@ export function ProductModal({
 
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1.5">
-                      Low Stock Alert Threshold{" "}
+                      {t("productModal.fields.lowStockThreshold")}{" "}
                       <span className="text-xs text-gray-400 font-normal">
-                        (0 = disabled)
+                        {t("productModal.fields.zeroDisablesAlert")}
                       </span>
                     </label>
                     <input
                       type="number"
                       min={0}
-                      {...register("low_stock_threshold", { valueAsNumber: true })}
+                      {...register("low_stock_threshold", {
+                        valueAsNumber: true,
+                      })}
                       className={`w-full px-3 sm:px-4 py-1.5 sm:py-2 text-sm sm:text-base rounded-lg border border-gray-200 focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-all outline-none ${
                         isPricingDisabled || isMadeToOrder
                           ? "bg-gray-100 text-gray-500 cursor-not-allowed"
                           : ""
                       }`}
                       placeholder="5"
-                      disabled={isSubmitting || isPricingDisabled || isMadeToOrder}
+                      disabled={
+                        isSubmitting || isPricingDisabled || isMadeToOrder
+                      }
                     />
                   </div>
                 </div>
@@ -894,12 +906,16 @@ export function ProductModal({
                       }}
                       className="mt-0.5 h-4 w-4 rounded border-gray-300 text-secondary focus:ring-secondary/20"
                     />
-                    <label htmlFor="por-checkbox" className="text-xs sm:text-sm cursor-pointer select-none">
+                    <label
+                      htmlFor="por-checkbox"
+                      className="text-xs sm:text-sm cursor-pointer select-none"
+                    >
                       <span className="font-semibold text-gray-800">
-                        Price on Request (ዋጋ በጥያቄ)
+                        {t("priceOnRequest.title")}
                       </span>
+
                       <p className="text-gray-500 text-[11px] sm:text-xs mt-0.5">
-                        Product does not have a fixed shelf price. Customers submit specification inquiries, and your store issues a proforma quote.
+                        {t("priceOnRequest.description")}
                       </p>
                     </label>
                   </div>
@@ -918,12 +934,17 @@ export function ProductModal({
                       }}
                       className="mt-0.5 h-4 w-4 rounded border-gray-300 text-secondary focus:ring-secondary/20"
                     />
-                    <label htmlFor="mto-checkbox" className="text-xs sm:text-sm cursor-pointer select-none">
+
+                    <label
+                      htmlFor="mto-checkbox"
+                      className="text-xs sm:text-sm cursor-pointer select-none"
+                    >
                       <span className="font-semibold text-gray-800">
-                        Made to Order / Custom Manufacturing
+                        {t("madeToOrder.title")}
                       </span>
+
                       <p className="text-gray-500 text-[11px] sm:text-xs mt-0.5">
-                        Item is manufactured upon order placement. Shelf inventory is bypassed and order cancellations will never add phantom stock.
+                        {t("madeToOrder.description")}
                       </p>
                     </label>
                   </div>
@@ -931,18 +952,20 @@ export function ProductModal({
                   {isMadeToOrder && (
                     <div className="pt-2 border-t border-gray-100 ml-6">
                       <label className="block text-xs font-semibold text-gray-700 mb-1">
-                        Production Lead Time (Days)
+                        {t("madeToOrder.leadTimeLabel")}
                       </label>
+
                       <input
                         type="number"
                         min="0"
                         {...register("lead_time_days", { valueAsNumber: true })}
                         className="w-36 px-3 py-1.5 text-sm rounded-lg border border-gray-200 focus:border-secondary focus:ring-2 focus:ring-secondary/20 outline-none"
-                        placeholder="e.g. 5"
+                        placeholder={t("madeToOrder.leadTimePlaceholder")}
                         disabled={isSubmitting || isPricingDisabled}
                       />
+
                       <p className="text-[11px] text-gray-400 mt-0.5">
-                        Typical manufacturing time in days to craft and ready the item.
+                        {t("madeToOrder.leadTimeDescription")}
                       </p>
                     </div>
                   )}
@@ -1054,9 +1077,7 @@ export function ProductModal({
                               ? t(
                                   "productModal.mealAvailability.periodSingular",
                                 )
-                              : t(
-                                  "productModal.mealAvailability.periodPlural",
-                                ),
+                              : t("productModal.mealAvailability.periodPlural"),
                         })}
                       </p>
                     )}
@@ -1228,9 +1249,7 @@ export function ProductModal({
                                 </>
                               ) : (
                                 <span className="text-2xl font-bold text-gray-400">
-                                  {t(
-                                    "productModal.statistics.notAvailable",
-                                  )}
+                                  {t("productModal.statistics.notAvailable")}
                                 </span>
                               )}
                             </div>

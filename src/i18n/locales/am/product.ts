@@ -1,4 +1,17 @@
 export default {
+  madeToOrder: {
+    title: "በትዕዛዝ ላይ የሚመረት / ብጁ ማምረት",
+    description:
+      "ምርቱ ትዕዛዝ ከተሰጠ በኋላ ይመረታል። በመጋዘን ያለው የእቃ ብዛት አይቀነስም፤ ትዕዛዝ ሲሰረዝም በስህተት የእቃ ብዛት አይጨምርም።",
+    leadTimeLabel: "የምርት ዝግጅት ጊዜ (ቀናት)",
+    leadTimePlaceholder: "ለምሳሌ፡ 5",
+    leadTimeDescription: "ምርቱን ለማምረትና ዝግጁ ለማድረግ የሚያስፈልገው ግምታዊ ጊዜ በቀናት።",
+  },
+  priceOnRequest: {
+    title: "ዋጋ በጥያቄ",
+    description:
+      "ምርቱ ቋሚ የሽያጭ ዋጋ የለውም። ደንበኞች የሚፈልጉትን ዝርዝር መረጃ በመጠየቅ ያቀርባሉ፤ መደብሩም በጥያቄው መሠረት የዋጋ ግምት ያዘጋጃል።",
+  },
   common: {
     actions: {
       close: "ዝጋ",
@@ -62,8 +75,7 @@ export default {
     title: "ሁሉም ምርቶች",
     eyebrow: "{{companyName}}",
     description: {
-      active:
-        "የኩባንያዎን ምርቶች፣ ዋጋ፣ ክምችት እና የስራ ሰዐት ያስተዳድሩ።",
+      active: "የኩባንያዎን ምርቶች፣ ዋጋ፣ ክምችት እና የስራ ሰዐት ያስተዳድሩ።",
       inactive:
         "የዚህን ኩባንያ ምርቶች ያስሱ እና ይፈልጉ። ኩባንያው እንቅስቃሴ-አልባ ስለሆነ ማርትዕ ተሰናክሏል።",
     },
@@ -99,24 +111,21 @@ export default {
       empty: "ምርቶች አልተገኙም",
     },
     messages: {
-      noCompanySelected:
-        "ኩባንያ አልተመረጠም። እባክዎ ምርቶችን ለማስተዳደር አንዱን ይምረጡ።",
+      noCompanySelected: "ኩባንያ አልተመረጠም። እባክዎ ምርቶችን ለማስተዳደር አንዱን ይምረጡ።",
       deleted: "ምርት ተጠፍቷል",
       deleteFailed: "ማጥፋት አልተሳካም",
       updated: "ተዘምኗል",
       created: "ተፈጥሯል",
       saveFailed: "ማስቀመጥ አልተሳካም",
       noPermission: "ፈቃድ የለም",
-      inactiveViewOnly:
-        "ይህ ኩባንያ እንቅስቃሴ-አልባ ነው። ምርቶች ለእይታ ብቻ ናቸው።",
+      inactiveViewOnly: "ይህ ኩባንያ እንቅስቃሴ-አልባ ነው። ምርቶች ለእይታ ብቻ ናቸው።",
     },
   },
 
   companySelector: {
     title: "ሁሉም ምርቶች",
     titleDefault: "ኩባንያ ይምረጡ",
-    subtitle:
-      "ኩባንያ ይምረጡ። እንቅስቃሴ-አልባ ኩባንያዎች ለእይታ-ብቻ ሁነታ ይገኛሉ።",
+    subtitle: "ኩባንያ ይምረጡ። እንቅስቃሴ-አልባ ኩባንያዎች ለእይታ-ብቻ ሁነታ ይገኛሉ።",
     subtitleDefault: "ምርቶቹን ለማስተዳደር ኩባንያ ይምረጡ",
     searchPlaceholder: "ምርቶችንና ኩባንያዎችን በስም ፈልግ...",
     searchPlaceholderDefault: "በስም ወይም በዓይነት ፈልግ...",
@@ -201,6 +210,14 @@ export default {
   },
 
   productModal: {
+    pricing: {
+      disabledForPor: "(በዋጋ ጥያቄ ላይ ስለሆነ የተዘጋ)",
+      customQuotedPlaceholder: "ዋጋው በጥያቄ መሠረት ይወሰናል",
+      madeToOrderIndicator: "(በትዕዛዝ ላይ የሚመረት)",
+      noShelfInventory: "0 (በመጋዘን የሚገኝ እቃ የለም)",
+      productFallback: "ምርት",
+    },
+
     title: {
       edit: "የምርት ዝርዝሮች",
       create: "አዲስ ምርት",
@@ -218,7 +235,7 @@ export default {
       images: "ምስሎች",
     },
     fields: {
-      title: "ርዕስ (እንግሊዝኛ)", 
+      title: "ርዕስ (እንግሊዝኛ)",
       titleRequired: "ርዕስ ያስፈልጋል",
       titlePlaceholder: "የምርት ስም",
       titleAm: "ርዕስ",
@@ -232,6 +249,8 @@ export default {
       currencyUsd: "ዶላር (የአሜሪካ ዶላር)",
       currencyEur: "ዩሮ (ዩሮ)",
       price: "ዋጋ (ብር)",
+      lowStockThreshold: "ዝቅተኛ የእቃ ብዛት ማስጠንቀቂያ",
+      zeroDisablesAlert: "(0 = ማስጠንቀቂያው ይጠፋል)",
       priceRequired: "ዋጋ አዎንታዊ መሆን አለበት",
       pricePlaceholder: "0.00",
       stock: "ክምችት",

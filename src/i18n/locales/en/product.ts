@@ -1,4 +1,18 @@
 export default {
+  priceOnRequest: {
+    title: "Price on Request",
+    description:
+      "Product does not have a fixed shelf price. Customers submit specification inquiries, and your store issues a proforma quote.",
+  },
+  madeToOrder: {
+    title: "Made to Order / Custom Manufacturing",
+    description:
+      "Item is manufactured upon order placement. Shelf inventory is bypassed and order cancellations will never add phantom stock.",
+    leadTimeLabel: "Production Lead Time (Days)",
+    leadTimePlaceholder: "e.g. 5",
+    leadTimeDescription:
+      "Typical manufacturing time in days to craft and ready the item.",
+  },
   common: {
     actions: {
       close: "Close",
@@ -200,6 +214,13 @@ export default {
   },
 
   productModal: {
+    pricing: {
+      disabledForPor: "(Disabled for Price on Request)",
+      customQuotedPlaceholder: "Custom quoted per request",
+      madeToOrderIndicator: "(Made-to-Order)",
+      noShelfInventory: "0 (No shelf inventory)",
+      productFallback: "Product",
+    },
     title: {
       edit: "Product Details",
       create: "New Product",
@@ -237,6 +258,8 @@ export default {
       stockRequired: "Stock cannot be negative",
       stockPlaceholder: "0",
       unit: "Unit",
+      lowStockThreshold: "Low Stock Alert Threshold",
+      zeroDisablesAlert: "(0 = disabled)",
       unitRequired: "Unit is required",
       unitPcs: "Pieces (pcs)",
       unitKg: "Kilogram (kg)",
