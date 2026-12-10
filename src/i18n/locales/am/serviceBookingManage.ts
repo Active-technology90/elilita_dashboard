@@ -63,7 +63,7 @@ gatewayPendingDesc:
 verifyNow: "የክፍያ ሁኔታን እንደገና አረጋግጥ",
     information: "የክፍያ መረጃ",
     verifiedBy: "የተረጋገጠው በ",
-    automaticallyConfirmedByChapa: "ክፍያው በChapa በራስ-ሰር ተረጋግጧል",
+    automaticallyConfirmedByChapa: "ክፍያው በChapa ተረጋግጧል",
     cashOnDelivery: "በሚደርስበት ጊዜ በጥሬ ገንዘብ",
     paymentCollected: "ክፍያው ተሰብስቧል",
     collectCashNow: "አሁን ከደንበኛው የጥሬ ገንዘብ ክፍያውን ይቀበሉ።",
