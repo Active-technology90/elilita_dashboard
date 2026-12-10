@@ -17,6 +17,7 @@ import { ServiceBookingManageModal } from "./ServiceBookingManageModal";
 import { extractErrorMessage } from "../../../utils/extractErrorMessage";
 import type { ServiceBooking } from "../../../types";
 import { formatDate, formatTime } from "../../../utils/dateFormatter";
+import { formatCurrency } from "../../../utils/currency";
 
 /* -------------------- constants -------------------- */
 const STATUS_COLORS: Record<string, string> = {
@@ -427,42 +428,42 @@ export default function ServiceBookings() {
       key: "price",
       header: t("table.price"),
       textMode: "nowrap",
-      render: (booking) => {
-        const isInquiry = (booking.offering as any)?.booking_mode === "inquiry";
-        const finalNum = Number(booking.final_price || 0);
-        const quotedNum = Number(booking.quoted_price || 0);
+    render: (booking) => {
+  const isInquiry = (booking.offering as any)?.booking_mode === "inquiry";
+  const finalNum = Number(booking.final_price || 0);
+  const quotedNum = Number(booking.quoted_price || 0);
 
-        if (isInquiry) {
-          if (finalNum > 0) {
-            return (
-              <span className="font-semibold text-gray-900">
-                {finalNum.toLocaleString()} {booking.currency}
-              </span>
-            );
-          }
-          if (quotedNum > 0) {
-            return (
-              <span className="font-medium text-gray-600">
-                Est. {quotedNum.toLocaleString()} {booking.currency}
-              </span>
-            );
-          }
-          return (
-        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200">
-  {t("pendingQuoteBadge", {
-    defaultValue: "Pending Quote",
-  })}
-</span>
-          );
-        }
+  if (isInquiry) {
+    if (finalNum > 0) {
+      return (
+        <span className="font-semibold text-gray-900">
+          {formatCurrency(finalNum, { currency: booking.currency })}
+        </span>
+      );
+    }
+    if (quotedNum > 0) {
+      return (
+        <span className="font-medium text-gray-600">
+          Est. {formatCurrency(quotedNum, { currency: booking.currency })}
+        </span>
+      );
+    }
+    return (
+      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200">
+        {t("pendingQuoteBadge", {
+          defaultValue: "Pending Quote",
+        })}
+      </span>
+    );
+  }
 
-        const effective = finalNum > 0 ? finalNum : quotedNum;
-        return (
-          <span className="font-medium text-gray-800">
-            {effective.toLocaleString()} {booking.currency}
-          </span>
-        );
-      },
+  const effective = finalNum > 0 ? finalNum : quotedNum;
+  return (
+    <span className="font-medium text-gray-800">
+      {formatCurrency(effective, { currency: booking.currency })}
+    </span>
+  );
+},
     },
     {
       key: "status",

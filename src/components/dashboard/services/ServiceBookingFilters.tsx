@@ -53,6 +53,7 @@ export function ServiceBookingAdvancedFilters({
     { value: "cod", label: t("paymentMethod.cod") },
     { value: "bank_transfer", label: t("paymentMethod.bankTransfer") },
     { value: "chapa", label: t("paymentMethod.chapa") },
+    
     // add any other methods your API uses
   ];
 
