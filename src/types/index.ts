@@ -264,6 +264,7 @@ export interface CompanyProduct {
   compare_at_price?: string | null;
   currency: string;
   stock: number;
+  low_stock_threshold?: number;
   unit?: string;
   attributes?: Record<string, any>;
   meal_periods?: string[];
@@ -297,6 +298,7 @@ export interface CompanyProductListItem {
   compare_at_price?: string | null;
   currency: string;
   stock: number;
+  low_stock_threshold?: number;
   unit?: string;
   meal_periods?: string[];
   is_active: boolean;

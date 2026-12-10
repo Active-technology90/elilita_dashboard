@@ -76,6 +76,12 @@ export function getNotificationRoute(
     case "subscription.expired":
       return "/dashboard/subscription";
 
+    // ---------- Inventory ----------
+    case "inventory.low_stock":
+      return data.product_id
+        ? `/dashboard/products?product_id=${data.product_id}`
+        : "/dashboard/products";
+
     // ---------- Ads ----------
     case "ad.approved":
     case "ad.rejected":

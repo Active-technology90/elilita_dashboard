@@ -40,6 +40,7 @@ import {
   verifyManageServiceBookingPayment,
 } from "../../../services/api";
 import { useToast } from "../../../hooks/useToast";
+import { extractErrorMessage } from "../../../utils/extractErrorMessage";
 import { ConfirmationModal } from "../../ui/confimationModal";
 
 // ─── Status Configuration ──────────────────────────────────
@@ -885,6 +886,7 @@ export function ServiceBookingManageModal({
   onStatusUpdate: (
     booking: ServiceBooking,
     status: ServiceBooking["status"],
+    extra?: { scheduled_date?: string; scheduled_time?: string },
   ) => Promise<void>;
   companyNotes?: string;
   setCompanyNotes?: (val: string) => void;
@@ -1362,6 +1364,61 @@ const renderIntakeValue = (value: any, field?: any) => {
   const canConfirmPrice =
     !requiresPrice || (!!finalPrice && Number(finalPrice) > 0);
 
+  const [rescheduleDate, setRescheduleDate] = useState(() =>
+    toDateInputValue(initialBooking.scheduled_date),
+  );
+  const [rescheduleTime, setRescheduleTime] = useState(() =>
+    toTimeInputValue(initialBooking.scheduled_time),
+  );
+  const [rescheduleLoading, setRescheduleLoading] = useState(false);
+  const [rescheduleError, setRescheduleError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setRescheduleDate(toDateInputValue(initialBooking.scheduled_date));
+    setRescheduleTime(toTimeInputValue(initialBooking.scheduled_time));
+    setRescheduleError(null);
+  }, [
+    initialBooking.id,
+    initialBooking.scheduled_date,
+    initialBooking.scheduled_time,
+  ]);
+
+  const validateFutureSchedule = useCallback(
+    (dateStr: string, timeStr: string): boolean => {
+      if (!dateStr || !timeStr) {
+        const msg = t("reschedule.selectDateAndTime", {
+          defaultValue: "Please select both date and time.",
+        });
+        setRescheduleError(msg);
+        showToast("error", msg);
+        return false;
+      }
+      const now = new Date();
+      const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+      const currentHHMM = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+
+      if (dateStr < todayStr) {
+        const msg = t("reschedule.pastDateError", {
+          defaultValue: "Scheduled date cannot be in the past.",
+        });
+        setRescheduleError(msg);
+        showToast("error", msg);
+        return false;
+      }
+      if (dateStr === todayStr && timeStr.slice(0, 5) <= currentHHMM) {
+        const msg = t("reschedule.pastTimeError", {
+          defaultValue: "Scheduled time must be in the future from now onwards.",
+        });
+        setRescheduleError(msg);
+        showToast("error", msg);
+        return false;
+      }
+      setRescheduleError(null);
+      return true;
+    },
+    [showToast, t],
+  );
+
   const handlePriceConfirm = useCallback(async () => {
     if (!canConfirmPrice) {
       showToast(
@@ -1375,19 +1432,42 @@ const renderIntakeValue = (value: any, field?: any) => {
 
     if (actionLoading || priceConfirming) return;
 
+    const origDate = toDateInputValue(initialBooking.scheduled_date);
+    const origTime = toTimeInputValue(initialBooking.scheduled_time);
+    const scheduleModified =
+      rescheduleDate !== origDate || rescheduleTime !== origTime;
+
+    if (scheduleModified && !validateFutureSchedule(rescheduleDate, rescheduleTime)) {
+      return;
+    }
+
     setPriceConfirming(true);
     try {
-      // Same flow as Update Status → Confirm.
-      // Parent is expected to persist finalPrice / companyNotes alongside the status change.
-      await onStatusUpdate(initialBooking, "confirmed");
-    } catch (err: any) {
-      showToast(
-        "error",
-        err?.response?.data?.detail ||
-          t("common.somethingWentWrong", {
-            defaultValue: "Something went wrong. Please try again.",
-          }),
+      await onStatusUpdate(
+        initialBooking,
+        "confirmed",
+        scheduleModified
+          ? {
+              scheduled_date: rescheduleDate,
+              scheduled_time: toApiTime(rescheduleTime),
+            }
+          : undefined,
       );
+      if (scheduleModified) {
+        setCurrentSchedule({
+          date: rescheduleDate,
+          time: toApiTime(rescheduleTime),
+        });
+      }
+    } catch (err: any) {
+      const msg = extractErrorMessage(
+        err,
+        t("common.somethingWentWrong", {
+          defaultValue: "Something went wrong. Please try again.",
+        }),
+      );
+      setRescheduleError(msg);
+      showToast("error", msg);
     } finally {
       setPriceConfirming(false);
     }
@@ -1397,35 +1477,16 @@ const renderIntakeValue = (value: any, field?: any) => {
     priceConfirming,
     onStatusUpdate,
     initialBooking,
+    rescheduleDate,
+    rescheduleTime,
+    validateFutureSchedule,
     showToast,
     t,
   ]);
 
- const [rescheduleDate, setRescheduleDate] = useState(() =>
-  toDateInputValue(initialBooking.scheduled_date),
-);
-const [rescheduleTime, setRescheduleTime] = useState(() =>
-  toTimeInputValue(initialBooking.scheduled_time),
-);
-  const [rescheduleLoading, setRescheduleLoading] = useState(false);
-useEffect(() => {
-  setRescheduleDate(toDateInputValue(initialBooking.scheduled_date));
-  setRescheduleTime(toTimeInputValue(initialBooking.scheduled_time));
-}, [
-  initialBooking.id,
-  initialBooking.scheduled_date,
-  initialBooking.scheduled_time,
-]);
-
   const handleRescheduleBooking = useCallback(async () => {
     if (!company?.slug) return;
-    if (!rescheduleDate || !rescheduleTime) {
-      showToast(
-        "error",
-        t("reschedule.selectDateAndTime", {
-          defaultValue: "Please select both date and time.",
-        }),
-      );
+    if (!validateFutureSchedule(rescheduleDate, rescheduleTime)) {
       return;
     }
 
@@ -1448,11 +1509,10 @@ useEffect(() => {
         ...(companyNotes ? { company_notes: companyNotes } : {}),
       });
       setCurrentSchedule({
-  date: rescheduleDate,
-  time: toApiTime(rescheduleTime),
-});
-
-
+        date: rescheduleDate,
+        time: toApiTime(rescheduleTime),
+      });
+      setRescheduleError(null);
 
       showToast(
         "success",
@@ -1464,22 +1524,16 @@ useEffect(() => {
               defaultValue: "Booking rescheduled and confirmed.",
             }),
       );
-      setCurrentSchedule({
-  date: rescheduleDate,
-  time: toApiTime(rescheduleTime),
-});
       if (onRefresh) await onRefresh();
     } catch (err: any) {
-      const errData = err?.response?.data;
-      const msg =
-        errData?.detail ||
-        errData?.scheduled_date ||
-        errData?.scheduled_time ||
-        errData?.staff_id ||
+      const msg = extractErrorMessage(
+        err,
         t("common.somethingWentWrong", {
           defaultValue: "Failed to reschedule booking.",
-        });
-      showToast("error", Array.isArray(msg) ? msg[0] : String(msg));
+        }),
+      );
+      setRescheduleError(msg);
+      showToast("error", msg);
     } finally {
       setRescheduleLoading(false);
     }
@@ -1492,6 +1546,7 @@ useEffect(() => {
     rescheduleDate,
     rescheduleTime,
     companyNotes,
+    validateFutureSchedule,
     onRefresh,
     showToast,
     t,
@@ -2283,7 +2338,10 @@ useEffect(() => {
                 type="date"
                 min={new Date().toISOString().split("T")[0]}
                 value={rescheduleDate}
-                onChange={(e) => setRescheduleDate(e.target.value)}
+                onChange={(e) => {
+                  setRescheduleDate(e.target.value);
+                  setRescheduleError(null);
+                }}
                 className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-secondary"
               />
             </div>
@@ -2295,36 +2353,27 @@ useEffect(() => {
               <input
                 type="time"
                 value={rescheduleTime}
-                onChange={(e) => setRescheduleTime(e.target.value)}
+                onChange={(e) => {
+                  setRescheduleTime(e.target.value);
+                  setRescheduleError(null);
+                }}
                 className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-secondary"
               />
             </div>
           </div>
 
-                {rescheduleDate && rescheduleTime && (
-          <p className="text-[11px] text-secondary font-medium mt-2">
-            {t("reschedule.newSchedule", { defaultValue: "New schedule" })}: {rescheduleDate} · {formatTime12h(rescheduleTime)}
-          </p>
-        )}
-
-        <button
-          type="button"
-          onClick={handleRescheduleBooking}
-          disabled={rescheduleLoading || actionLoading}
-          className="w-full mt-2 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-secondary text-white text-xs font-bold shadow-sm hover:bg-[#5B46A0] transition disabled:opacity-50"
-        >
-          {rescheduleLoading ? (
-            <>
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              {t("common.processing")}
-            </>
-          ) : (
-            <>
-              <RefreshCw className="h-3.5 w-3.5" />
-              {t("reschedule.updateSchedule", { defaultValue: "Update Schedule" })}
-            </>
+          {rescheduleDate && rescheduleTime && (
+            <p className="text-[11px] text-secondary font-medium mt-2">
+              {t("reschedule.newSchedule", { defaultValue: "New schedule" })}: {rescheduleDate} · {formatTime12h(rescheduleTime)}
+            </p>
           )}
-        </button>
+
+          {rescheduleError && (
+            <div className="mt-2 rounded-lg bg-rose-50 border border-rose-200 px-3 py-2 text-xs font-medium text-rose-700 flex items-center gap-1.5">
+              <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+              <span>{rescheduleError}</span>
+            </div>
+          )}
       </div>
 
         {/* Final Price */}
@@ -2520,7 +2569,10 @@ useEffect(() => {
               type="date"
               min={new Date().toISOString().split("T")[0]}
               value={rescheduleDate}
-              onChange={(e) => setRescheduleDate(e.target.value)}
+              onChange={(e) => {
+                setRescheduleDate(e.target.value);
+                setRescheduleError(null);
+              }}
               className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-secondary"
             />
           </div>
@@ -2532,11 +2584,21 @@ useEffect(() => {
             <input
               type="time"
               value={rescheduleTime}
-              onChange={(e) => setRescheduleTime(e.target.value)}
+              onChange={(e) => {
+                setRescheduleTime(e.target.value);
+                setRescheduleError(null);
+              }}
               className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-secondary"
             />
           </div>
         </div>
+
+        {rescheduleError && (
+          <div className="mt-2 rounded-lg bg-rose-50 border border-rose-200 px-3 py-2 text-xs font-medium text-rose-700 flex items-center gap-1.5">
+            <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+            <span>{rescheduleError}</span>
+          </div>
+        )}
       </div>
 
       {/* Action */}

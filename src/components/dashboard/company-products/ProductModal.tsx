@@ -33,6 +33,7 @@ interface ProductFormData {
   currency?: string;
   price?: number | null;
   stock?: number;
+  low_stock_threshold?: number;
   unit: string;
   meal_periods?: string[];
   is_featured?: boolean;
@@ -54,6 +55,7 @@ interface ProductModalProps {
     currency?: string;
     price?: number | null;
     stock: number;
+    low_stock_threshold?: number;
     unit: string;
     meal_periods?: string[];
     is_featured?: boolean;
@@ -104,6 +106,7 @@ export function ProductModal({
           currency: z.string().optional(),
           price: z.number().min(0).optional().nullable(),
           stock: z.number().int().min(0, t("productModal.fields.stockRequired")).optional(),
+          low_stock_threshold: z.number().int().min(0).optional(),
           unit: z.string().min(1, t("productModal.fields.unitRequired")),
           meal_periods: z.array(z.string()).optional(),
           is_featured: z.boolean().optional(),
@@ -260,6 +263,7 @@ export function ProductModal({
       currency: "ETB",
       price: 0,
       stock: 0,
+      low_stock_threshold: 5,
       unit: "pcs",
       is_featured: false,
       is_active: true,
@@ -324,6 +328,7 @@ export function ProductModal({
         currency: editingProduct.currency || "ETB",
         price: editingProduct.price ?? null,
         stock: editingProduct.stock,
+        low_stock_threshold: editingProduct.low_stock_threshold ?? 5,
         unit: editingProduct.unit,
         meal_periods: initialMeals,
         is_featured: initialFeatured,
@@ -513,6 +518,9 @@ export function ProductModal({
         is_made_to_order: Boolean(data.is_made_to_order),
         lead_time_days: data.lead_time_days || 0,
         stock: data.is_made_to_order ? 0 : (data.stock ?? 0),
+        low_stock_threshold: data.is_made_to_order
+          ? 0
+          : (data.low_stock_threshold ?? 5),
         price: Boolean(data.is_price_on_request) ? null : data.price,
       };
 
@@ -845,6 +853,27 @@ export function ProductModal({
                         {errors.stock.message}
                       </p>
                     )}
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1.5">
+                      Low Stock Alert Threshold{" "}
+                      <span className="text-xs text-gray-400 font-normal">
+                        (0 = disabled)
+                      </span>
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      {...register("low_stock_threshold", { valueAsNumber: true })}
+                      className={`w-full px-3 sm:px-4 py-1.5 sm:py-2 text-sm sm:text-base rounded-lg border border-gray-200 focus:border-secondary focus:ring-2 focus:ring-secondary/20 transition-all outline-none ${
+                        isPricingDisabled || isMadeToOrder
+                          ? "bg-gray-100 text-gray-500 cursor-not-allowed"
+                          : ""
+                      }`}
+                      placeholder="5"
+                      disabled={isSubmitting || isPricingDisabled || isMadeToOrder}
+                    />
                   </div>
                 </div>
 

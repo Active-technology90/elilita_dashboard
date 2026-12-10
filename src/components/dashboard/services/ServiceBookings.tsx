@@ -316,12 +316,14 @@ export default function ServiceBookings() {
   const handleStatusUpdate = async (
     booking: ServiceBooking,
     status: ServiceBooking["status"],
+    extra?: { scheduled_date?: string; scheduled_time?: string },
   ) => {
     try {
       await updateStatus(booking.id, {
         status,
         company_notes: companyNotes || undefined,
         final_price: finalPrice || undefined,
+        ...(extra || {}),
       });
 
       showToast(
