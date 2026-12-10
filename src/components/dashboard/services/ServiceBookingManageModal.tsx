@@ -154,20 +154,38 @@ const StatusBadge = ({
   );
 };
 
-const Card = ({ children, title, icon: Icon, className = "" }: any) => (
+
+const Card = ({
+  children,
+  title,
+  icon: Icon,
+  action,
+  className = "",
+}: any) => (
   <motion.div
     variants={itemVariants}
     className={`bg-white/80 backdrop-blur-sm rounded-2xl border border-purple-100/20 p-4 md:p-5 shadow-md hover:shadow-lg transition-shadow duration-300 ${className}`}
   >
-    <div className="flex items-center gap-2 mb-3 pb-2 relative">
-      <div className="p-1.5 bg-gradient-to-br from-purple-100 to-purple-200 rounded-lg shadow-inner">
-        <Icon className="h-4 w-4 text-secondary" />
+    <div className="flex items-center justify-between gap-3 mb-3 pb-2 relative">
+      <div className="flex items-center gap-2 min-w-0">
+        <div className="p-1.5 bg-gradient-to-br from-purple-100 to-purple-200 rounded-lg shadow-inner">
+          <Icon className="h-4 w-4 text-secondary" />
+        </div>
+
+        <h4 className="text-sm font-bold bg-gradient-to-r from-secondary to-secondary bg-clip-text text-transparent">
+          {title}
+        </h4>
       </div>
-      <h4 className="text-sm font-bold bg-gradient-to-r from-secondary to-secondary bg-clip-text text-transparent">
-        {title}
-      </h4>
+
+      {action && (
+        <div className="relative z-10 shrink-0">
+          {action}
+        </div>
+      )}
+
       <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-gradient-to-r from-secondary via-secondary to-transparent rounded-full" />
     </div>
+
     {children}
   </motion.div>
 );
@@ -207,6 +225,27 @@ const formatTime12h = (value?: string | null): string => {
   const period = hour24 >= 12 ? "PM" : "AM";
   const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
   return `${hour12}:${minute} ${period}`;
+};
+// ─── Robust input-value parsers ──────────────────────────
+const toTimeInputValue = (value?: string | null): string => {
+  if (!value) return "09:00";
+  const raw = String(value);
+  const match = raw.match(/(\d{1,2}):(\d{2})/);
+  if (!match) return "09:00";
+  const hour = Number(match[1]);
+  if (!Number.isFinite(hour) || hour < 0 || hour > 23) return "09:00";
+  return `${String(hour).padStart(2, "0")}:${match[2]}`;
+};
+
+const toDateInputValue = (value?: string | null): string => {
+  const s = value ? String(value) : "";
+  const m = s.match(/(\d{4})-(\d{2})-(\d{2})/);
+  return m ? m[0] : new Date().toISOString().split("T")[0];
+};
+
+const toApiTime = (value: string): string => {
+  if (!value) return value;
+  return value.split(":").length === 2 ? `${value}:00` : value;
 };
 
 // ─── Booking Timeline Builder ─────────────────────────────
@@ -874,7 +913,23 @@ export function ServiceBookingManageModal({
   const intakeData = initialBooking.intake_data || {};
   const receipt = initialBooking.receipt;
   const receiptHistory = initialBooking.receipt_history || [];
+console.log("initialBooking", initialBooking);
+// Local mirror of the booking's current schedule (updates instantly after reschedule)
+const [currentSchedule, setCurrentSchedule] = useState({
+  date: initialBooking.scheduled_date,
+  time: initialBooking.scheduled_time,
+});
 
+useEffect(() => {
+  setCurrentSchedule({
+    date: initialBooking.scheduled_date,
+    time: initialBooking.scheduled_time,
+  });
+}, [
+  initialBooking.id,
+  initialBooking.scheduled_date,
+  initialBooking.scheduled_time,
+]);
   const schemaFieldsMap = useMemo(() => {
     const map = new Map<string, any>();
     const schema = (offering as any)?.intake_form_schema;
@@ -1063,93 +1118,116 @@ export function ServiceBookingManageModal({
     );
   };
 
-  const renderIntakeValue = (value: any, field?: any) => {
-    const isFileType =
-      field?.type === "file" ||
-      (typeof value === "object" &&
-        value !== null &&
-        !Array.isArray(value) &&
-        (value.url || value.uri || value.name)) ||
-      (Array.isArray(value) &&
-        value.length > 0 &&
-        typeof value[0] === "object" &&
-        value[0] !== null &&
-        (value[0].url || value[0].uri || value[0].name));
+const renderIntakeValue = (value: any, field?: any) => {
+  const isFileType =
+    field?.type === "file" ||
+    (typeof value === "object" &&
+      value !== null &&
+      !Array.isArray(value) &&
+      (value.url || value.uri || value.name)) ||
+    (Array.isArray(value) &&
+      value.length > 0 &&
+      typeof value[0] === "object" &&
+      value[0] !== null &&
+      (value[0].url || value[0].uri || value[0].name));
 
-    if (isFileType) {
-      const filesArray = Array.isArray(value) ? value : [value];
+  // File / Image Responses
+  if (isFileType) {
+    const filesArray = Array.isArray(value) ? value : [value];
+
+    return (
+      <div className="mt-2 grid w-full grid-cols-2 gap-2 sm:gap-3">
+        {filesArray.map((fileItem, idx) => (
+          <div
+            key={idx}
+            className="min-w-0 overflow-hidden rounded-lg border border-gray-200 bg-gray-50/70 p-1.5 transition-colors hover:border-purple-200"
+          >
+            {renderFileItem(fileItem, idx)}
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  // Array Responses
+  if (Array.isArray(value)) {
+    if (value.length === 0) {
       return (
-        <div className="space-y-2 mt-1 w-full">
-          {filesArray.map((fileItem, idx) => renderFileItem(fileItem, idx))}
-        </div>
-      );
-    }
-
-    if (Array.isArray(value)) {
-      if (value.length === 0)
-        return <span className="text-gray-400 italic text-xs">None</span>;
-      return (
-        <div className="flex flex-wrap gap-1.5 mt-1">
-          {value.map((opt, i) => (
-            <span
-              key={i}
-              className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-purple-50 text-secondary border border-purple-200/60"
-            >
-              {String(opt)}
-            </span>
-          ))}
-        </div>
-      );
-    }
-
-    if (typeof value === "boolean") {
-      return value ? (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-          <CheckCircle className="h-3.5 w-3.5" />
-          {t("common.yes", { defaultValue: "Yes" })}
+        <span className="text-xs italic text-gray-400">
+          None
         </span>
-      ) : (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-600 border border-gray-200">
-          <XCircle className="h-3.5 w-3.5" />
-          {t("common.no", { defaultValue: "No" })}
-        </span>
-      );
-    }
-
-    if (
-      typeof value === "string" &&
-      (value.startsWith("http://") || value.startsWith("https://"))
-    ) {
-      return (
-        <a
-          href={value}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-xs font-semibold text-secondary hover:underline break-all"
-        >
-          <span>{value}</span>
-          <ExternalLink className="h-3 w-3 shrink-0" />
-        </a>
-      );
-    }
-
-    if (typeof value === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
-      return (
-        <a
-          href={`mailto:${value}`}
-          className="text-xs font-semibold text-secondary hover:underline"
-        >
-          {value}
-        </a>
       );
     }
 
     return (
-      <span className="font-medium text-gray-800 text-sm whitespace-pre-wrap break-words">
-        {String(value ?? "—")}
+      <div className="mt-1 flex flex-wrap gap-1.5">
+        {value.map((opt, i) => (
+          <span
+            key={i}
+            className="inline-flex max-w-full items-center rounded-md border border-purple-100 bg-purple-50 px-2 py-1 text-[11px] font-semibold text-secondary break-words"
+          >
+            {String(opt)}
+          </span>
+        ))}
+      </div>
+    );
+  }
+
+  // Boolean Responses
+  if (typeof value === "boolean") {
+    return value ? (
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-100 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
+        <CheckCircle className="h-3.5 w-3.5 shrink-0" />
+        {t("common.yes", { defaultValue: "Yes" })}
+      </span>
+    ) : (
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-gray-50 px-2.5 py-1 text-[11px] font-semibold text-gray-500">
+        <XCircle className="h-3.5 w-3.5 shrink-0" />
+        {t("common.no", { defaultValue: "No" })}
       </span>
     );
-  };
+  }
+
+  // URL Responses
+  if (
+    typeof value === "string" &&
+    (value.startsWith("http://") || value.startsWith("https://"))
+  ) {
+    return (
+      <a
+        href={value}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex max-w-full items-start gap-1.5 text-xs font-semibold text-secondary hover:underline"
+      >
+        <span className="min-w-0 break-all">{value}</span>
+        <ExternalLink className="mt-0.5 h-3 w-3 shrink-0" />
+      </a>
+    );
+  }
+
+  // Email Responses
+  if (
+    typeof value === "string" &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
+  ) {
+    return (
+      <a
+        href={`mailto:${value}`}
+        className="break-all text-xs font-semibold text-secondary hover:underline"
+      >
+        {value}
+      </a>
+    );
+  }
+
+  // Default Text Responses
+  return (
+    <span className="block whitespace-pre-wrap break-words text-xs font-medium leading-relaxed text-gray-800">
+      {String(value ?? "—")}
+    </span>
+  );
+};
 
   const isAtHome = initialBooking.location_type === "customer_location";
 
@@ -1321,31 +1399,21 @@ export function ServiceBookingManageModal({
     t,
   ]);
 
-  const [rescheduleDate, setRescheduleDate] = useState(
-    () =>
-      initialBooking.scheduled_date || new Date().toISOString().split("T")[0],
-  );
-  const [rescheduleTime, setRescheduleTime] = useState(() =>
-    initialBooking.scheduled_time
-      ? String(initialBooking.scheduled_time).slice(0, 5)
-      : "09:00",
-  );
+ const [rescheduleDate, setRescheduleDate] = useState(() =>
+  toDateInputValue(initialBooking.scheduled_date),
+);
+const [rescheduleTime, setRescheduleTime] = useState(() =>
+  toTimeInputValue(initialBooking.scheduled_time),
+);
   const [rescheduleLoading, setRescheduleLoading] = useState(false);
-
-  useEffect(() => {
-    setRescheduleDate(
-      initialBooking.scheduled_date || new Date().toISOString().split("T")[0],
-    );
-    setRescheduleTime(
-      initialBooking.scheduled_time
-        ? String(initialBooking.scheduled_time).slice(0, 5)
-        : "09:00",
-    );
-  }, [
-    initialBooking.id,
-    initialBooking.scheduled_date,
-    initialBooking.scheduled_time,
-  ]);
+useEffect(() => {
+  setRescheduleDate(toDateInputValue(initialBooking.scheduled_date));
+  setRescheduleTime(toTimeInputValue(initialBooking.scheduled_time));
+}, [
+  initialBooking.id,
+  initialBooking.scheduled_date,
+  initialBooking.scheduled_time,
+]);
 
   const handleRescheduleBooking = useCallback(async () => {
     if (!company?.slug) return;
@@ -1373,10 +1441,17 @@ export function ServiceBookingManageModal({
 
       await rescheduleManageServiceBooking(company.slug, initialBooking.id, {
         scheduled_date: rescheduleDate,
-        scheduled_time: rescheduleTime,
+        scheduled_time: toApiTime(rescheduleTime),
         status: targetStatus,
         ...(companyNotes ? { company_notes: companyNotes } : {}),
       });
+      setCurrentSchedule({
+  date: rescheduleDate,
+  time: toApiTime(rescheduleTime),
+});
+
+
+
       showToast(
         "success",
         targetStatus === "pending"
@@ -1387,6 +1462,10 @@ export function ServiceBookingManageModal({
               defaultValue: "Booking rescheduled and confirmed.",
             }),
       );
+      setCurrentSchedule({
+  date: rescheduleDate,
+  time: toApiTime(rescheduleTime),
+});
       if (onRefresh) await onRefresh();
     } catch (err: any) {
       const errData = err?.response?.data;
@@ -1471,9 +1550,9 @@ export function ServiceBookingManageModal({
                 <span className="flex items-center gap-1.5 sm:gap-2 bg-secondary/10 px-2 sm:px-4 py-1 sm:py-1.5 rounded-full border border-secondary/20 shadow-sm">
                   <Calendar className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-secondary" />
                   <span className="font-mono text-[10px] sm:text-[12px] font-semibold text-gray-700">
-                    {initialBooking.scheduled_date}{" "}
-                    <span className="text-secondary mx-0.5">•</span>{" "}
-                    {formatTime12h(initialBooking.scheduled_time)}
+                  {currentSchedule.date}{" "}
+<span className="text-secondary mx-0.5">•</span>{" "}
+{formatTime12h(currentSchedule.time)}
                   </span>
                 </span>
 
@@ -1568,7 +1647,7 @@ export function ServiceBookingManageModal({
                 </div>
               </Card>
 
-              <Card title={t("sections.company")} icon={Building}>
+              {/* <Card title={t("sections.company")} icon={Building}>
                 <div className="flex items-center gap-3">
                   {company?.logo && (
                     <img
@@ -1589,10 +1668,8 @@ export function ServiceBookingManageModal({
                     )}
                   </div>
                 </div>
-              </Card>
-            </div>
-
-            {offering && (
+              </Card> */}
+                {offering && (
               <Card title={t("sections.service")} icon={Briefcase}>
                 <div className="flex gap-4">
                   {offering.primary_image && (
@@ -1623,141 +1700,265 @@ export function ServiceBookingManageModal({
                 </div>
               </Card>
             )}
+            </div>
+
+          
 
             {/* Service Location Card */}
-            <Card
-              title={
-                isAtHome
-                  ? t("location.serviceLocationAtCustomerHome")
-                  : t("location.serviceLocationInShop")
-              }
-              icon={MapPin}
-            >
-              <div className="space-y-3">
-                <div
-                  className={`flex items-center justify-between p-3 rounded-xl border ${
-                    isAtHome
-                      ? "bg-gradient-to-r from-amber-50/80 to-orange-50/80 border-amber-200 text-amber-950"
-                      : "bg-gradient-to-r from-emerald-50/80 to-teal-50/80 border-emerald-200 text-emerald-950"
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div
-                      className={`p-2 rounded-lg shrink-0 ${
-                        isAtHome
-                          ? "bg-amber-100 text-amber-700"
-                          : "bg-emerald-100 text-emerald-700"
-                      }`}
-                    >
-                      {isAtHome ? (
-                        <Home className="h-4 w-4" />
-                      ) : (
-                        <Store className="h-4 w-4" />
+       
+<Card
+  title={
+    isAtHome
+      ? t("location.serviceLocationAtCustomerHome")
+      : t("location.serviceLocationInShop")
+  }
+  icon={MapPin}
+  action={
+    mapsUrl ? (
+      <a
+        href={mapsUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-700 shadow-sm transition hover:border-secondary/40 hover:bg-gray-50 hover:text-secondary"
+      >
+        <Navigation className="h-3.5 w-3.5 text-secondary" />
+        <span className="hidden sm:inline">
+          {t("location.openShopLocationInMaps")}
+        </span>
+    
+        <ExternalLink className="h-3 w-3 text-gray-400" />
+      </a>
+    ) : null
+  }
+>
+  <div className="space-y-3">
+
+    {/* Main information: service type + address */}
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+
+      {/* LEFT: Service location */}
+      <div
+        className={`flex items-start gap-3 rounded-xl border p-3 ${
+          isAtHome
+            ? "bg-amber-50/70 border-amber-200"
+            : "bg-emerald-50/70 border-emerald-200"
+        }`}
+      >
+        <div
+          className={`shrink-0 rounded-lg p-2 ${
+            isAtHome
+              ? "bg-amber-100 text-amber-700"
+              : "bg-emerald-100 text-emerald-700"
+          }`}
+        >
+          {isAtHome ? (
+            <Home className="h-4 w-4" />
+          ) : (
+            <Store className="h-4 w-4" />
+          )}
+        </div>
+
+        <div className="min-w-0 flex-1">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500">
+            {t("location.serviceLocation")}
+          </p>
+
+          <p className="mt-1 text-sm font-bold text-gray-900">
+            {isAtHome
+              ? t("location.customerLocationAtHome")
+              : t("location.inShopProviderStudio")}
+          </p>
+
+          <p className="mt-0.5 text-xs text-gray-600">
+            {isAtHome
+              ? t("location.specialistTravelsToCustomer")
+              : t("location.customerVisitsCompany")}
+          </p>
+
+          <span
+            className={`inline-flex mt-2 rounded-full border px-2 py-0.5 text-[10px] font-bold ${
+              isAtHome
+                ? "bg-amber-100 text-amber-800 border-amber-200"
+                : "bg-emerald-100 text-emerald-800 border-emerald-200"
+            }`}
+          >
+            {isAtHome
+              ? t("location.homeDispatch")
+              : t("location.inShopVisit")}
+          </span>
+        </div>
+      </div>
+
+      {/* RIGHT: Provider / customer address */}
+      <div className="rounded-xl border border-gray-200 bg-gray-50/70 p-3">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            <div className="mb-1.5 flex items-center gap-1.5">
+              <MapPin className="h-3.5 w-3.5 text-secondary" />
+
+              <p className="text-[10px] font-bold uppercase tracking-wider text-gray-500">
+                {isAtHome
+                  ? t("location.serviceDeliveryAddress")
+                  : t("location.providerStudioAddress")}
+              </p>
+            </div>
+
+            <p className="break-words text-sm font-semibold leading-relaxed text-gray-900">
+              {addressText ||
+                (isAtHome
+                  ? t("location.noStreetAddress")
+                  : t("location.shopAddressNotSpecified"))}
+            </p>
+          </div>
+
+          {addressText && (
+            <div className="shrink-0">
+              <CopyButton text={addressText} />
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+
+    {/* GPS coordinates */}
+    {hasCoordinates && (
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gray-100 bg-white px-3 py-2">
+        <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
+       {t("location.gpsCoordinates", { defaultValue: "GPS Coordinates" })}
+        </span>
+
+        <span className="font-mono text-xs text-gray-600">
+          {lat}, {lng}
+        </span>
+      </div>
+    )}
+
+    {/* Customer notes */}
+    {initialBooking.customer_notes && (
+      <div className="flex items-start gap-2 rounded-lg border border-purple-100 bg-purple-50/50 p-3">
+        <MessageSquare className="mt-0.5 h-4 w-4 shrink-0 text-secondary" />
+
+        <div className="min-w-0">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-secondary">
+            {t("location.customerArrivalNotes")}
+          </p>
+
+          <p className="mt-1 text-xs italic leading-relaxed text-gray-700">
+            "{initialBooking.customer_notes}"
+          </p>
+        </div>
+      </div>
+    )}
+
+  </div>
+</Card>
+
+
+
+{groupedIntakeResponses.length > 0 && (
+  <Card title={t("sections.intakeResponses")} icon={FileText}>
+    <div className="space-y-3">
+      {groupedIntakeResponses.map((group) => {
+        const isDefault = !group.title;
+
+        return (
+          <section
+            key={group.key}
+            className="overflow-hidden rounded-xl border border-gray-200/80 bg-white shadow-sm"
+          >
+            {/* Group Header */}
+            {!isDefault && (
+              <div className="flex min-h-9 items-center justify-between gap-3 border-b border-gray-100 bg-gray-50/80 px-3 py-2">
+                <div className="flex min-w-0 items-center gap-2">
+                  <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-purple-50">
+                    <Layers className="h-3.5 w-3.5 text-secondary" />
+                  </div>
+
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-1.5">
+                    <h4 className="text-[11px] font-bold uppercase tracking-wide text-gray-700">
+                      {group.title}
+                    </h4>
+
+                    {group.title_am && (
+                      <span className="text-[10px] text-gray-400">
+                        ({group.title_am})
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-md bg-purple-100 px-1.5 text-[10px] font-bold tabular-nums text-secondary">
+                  {group.items.length}
+                </span>
+              </div>
+            )}
+
+            {/* Response Fields */}
+            <div className="grid grid-cols-1 gap-x-4 px-3 sm:grid-cols-2 sm:px-4">
+              {group.items.map(({ key, value, field }) => {
+                const label = field?.label || key.replace(/_/g, " ");
+                const labelAm = field?.label_am;
+
+                const isFileType =
+                  field?.type === "file" ||
+                  (typeof value === "object" &&
+                    value !== null &&
+                    !Array.isArray(value) &&
+                    (value.url || value.uri || value.name)) ||
+                  (Array.isArray(value) &&
+                    value.length > 0 &&
+                    typeof value[0] === "object" &&
+                    value[0] !== null &&
+                    (value[0].url || value[0].uri || value[0].name));
+
+                const isLongText =
+                  !isFileType &&
+                  typeof value === "string" &&
+                  value.length > 40;
+
+                const isWide =
+                  isFileType ||
+                  isLongText ||
+                  (typeof value === "object" &&
+                    value !== null &&
+                    !Array.isArray(value));
+
+                return (
+                  <div
+                    key={key}
+                   className={`group min-w-0 border-b border-gray-100 py-2.5 last:border-b-0 ${
+                      isWide ? "sm:col-span-2" : ""
+                    }`}
+                  >
+                    {/* Field Label */}
+                    <div className="mb-1 flex min-w-0 flex-wrap items-center gap-x-1.5">
+                      <span className="text-[9px] font-bold uppercase tracking-[0.08em] text-gray-400">
+                        {label}
+                      </span>
+
+                      {labelAm && (
+                        <span className="text-[9px] text-gray-400">
+                          ({labelAm})
+                        </span>
                       )}
                     </div>
 
-                    <div className="min-w-0">
-                      <p className="text-xs font-black uppercase tracking-wider">
-                        {isAtHome
-                          ? t("location.customerLocationAtHome")
-                          : t("location.inShopProviderStudio")}
-                      </p>
-
-                      <p className="text-xs text-gray-600 truncate">
-                        {isAtHome
-                          ? t("location.specialistTravelsToCustomer")
-                          : t("location.customerVisitsCompany")}
-                      </p>
+                    {/* Field Value */}
+                    <div className="min-w-0 text-xs leading-relaxed text-gray-800">
+                      {renderIntakeValue(value, field)}
                     </div>
                   </div>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })}
+    </div>
+  </Card>
+)}
 
-                  <span
-                    className={`text-[10px] font-bold uppercase px-2.5 py-1 rounded-full border shrink-0 ${
-                      isAtHome
-                        ? "bg-amber-100/80 text-amber-800 border-amber-300"
-                        : "bg-emerald-100/80 text-emerald-800 border-emerald-300"
-                    }`}
-                  >
-                    {isAtHome
-                      ? t("location.homeDispatch")
-                      : t("location.inShopVisit")}
-                  </span>
-                </div>
 
-                <div className="bg-gray-50/80 rounded-xl p-3.5 border border-gray-100 space-y-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5 mb-1 text-[11px] font-bold text-gray-400 uppercase tracking-wider">
-                        <MapPin className="h-3 w-3 text-secondary" />
-                        <span>
-                          {isAtHome
-                            ? t("location.serviceDeliveryAddress")
-                            : t("location.providerStudioAddress")}
-                        </span>
-                      </div>
-
-                      <p className="text-sm font-semibold text-gray-900 break-words leading-relaxed">
-                        {addressText ||
-                          (isAtHome
-                            ? t("location.noStreetAddress")
-                            : t("location.shopAddressNotSpecified"))}
-                      </p>
-                    </div>
-
-                    {addressText && <CopyButton text={addressText} />}
-                  </div>
-
-                  {hasCoordinates && (
-                    <div className="flex items-center gap-2 pt-2 border-t border-gray-200/60 text-xs text-gray-600 font-mono">
-                      <span className="text-[11px] font-semibold text-gray-400 font-sans">
-                        {t("location.gpsCoordinates")}:
-                      </span>
-
-                      <span className="bg-white px-2 py-0.5 rounded border border-gray-200 text-gray-700">
-                        {lat}, {lng}
-                      </span>
-                    </div>
-                  )}
-                </div>
-
-                {initialBooking.customer_notes && (
-                  <div className="flex items-start gap-2 bg-purple-50/50 rounded-xl p-3 border border-purple-100">
-                    <MessageSquare className="h-4 w-4 text-secondary shrink-0 mt-0.5" />
-
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[10px] font-bold text-secondary uppercase tracking-wider">
-                        {t("location.customerArrivalNotes")}
-                      </p>
-
-                      <p className="text-xs text-gray-700 mt-0.5 italic">
-                        "{initialBooking.customer_notes}"
-                      </p>
-                    </div>
-                  </div>
-                )}
-
-                {mapsUrl && (
-                  <div className="pt-1">
-                    <a
-                      href={mapsUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center justify-center gap-2 w-full sm:w-auto px-4 py-2 rounded-xl bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 hover:border-secondary/40 hover:text-secondary text-xs font-semibold shadow-sm transition group"
-                    >
-                      <Navigation className="h-3.5 w-3.5 text-secondary group-hover:scale-110 transition-transform" />
-
-                      <span>
-                        {isAtHome
-                          ? t("location.openCustomerDestinationInMaps")
-                          : t("location.openShopLocationInMaps")}
-                      </span>
-
-                      <ExternalLink className="h-3 w-3 text-gray-400 group-hover:text-secondary ml-1" />
-                    </a>
-                  </div>
-                )}
-              </div>
-            </Card>
 
             {/* Timeline */}
             {timeline.length > 0 && (
@@ -1830,84 +2031,7 @@ export function ServiceBookingManageModal({
               </motion.div>
             )}
 
-            {/* Intake Responses */}
-            {groupedIntakeResponses.length > 0 && (
-              <Card title={t("sections.intakeResponses")} icon={FileText}>
-                <div className="space-y-4">
-                  {groupedIntakeResponses.map((group) => {
-                    const isDefault = !group.title;
-                    return (
-                      <div
-                        key={group.key}
-                        className={
-                          !isDefault
-                            ? "rounded-2xl border border-purple-100 bg-purple-50/20 p-4 space-y-3"
-                            : "space-y-3"
-                        }
-                      >
-                        {!isDefault && (
-                          <div className="flex items-center gap-2 pb-2 border-b border-purple-100">
-                            <Layers className="h-4 w-4 text-secondary" />
-                            <h4 className="text-xs font-bold text-gray-900 uppercase tracking-wider">
-                              {group.title}
-                            </h4>
-                            {group.title_am && (
-                              <span className="text-xs text-gray-500 font-medium">
-                                ({group.title_am})
-                              </span>
-                            )}
-                          </div>
-                        )}
-
-                        <div className="divide-y divide-gray-100">
-                          {group.items.map(({ key, value, field }) => {
-                            const label =
-                              field?.label || key.replace(/_/g, " ");
-                            const labelAm = field?.label_am;
-                            const isComplex =
-                              field?.type === "file" ||
-                              Array.isArray(value) ||
-                              (typeof value === "object" && value !== null) ||
-                              (typeof value === "string" && value.length > 40);
-
-                            return (
-                              <div
-                                key={key}
-                                className={`py-2.5 text-sm ${
-                                  isComplex
-                                    ? "flex flex-col gap-1.5"
-                                    : "flex justify-between items-center gap-4"
-                                }`}
-                              >
-                                <div className="flex items-center gap-1.5 flex-wrap">
-                                  <span className="text-xs font-medium text-gray-600 capitalize">
-                                    {label}
-                                  </span>
-                                  {labelAm && (
-                                    <span className="text-[11px] text-gray-400">
-                                      ({labelAm})
-                                    </span>
-                                  )}
-                                </div>
-
-                                <div
-                                  className={
-                                    isComplex ? "w-full" : "text-right"
-                                  }
-                                >
-                                  {renderIntakeValue(value, field)}
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </Card>
-            )}
-
+       
             {/* Booking History */}
             {previousBookings.length > 0 && (
               <motion.div
@@ -2089,243 +2213,396 @@ export function ServiceBookingManageModal({
             )}
 
             {/* Quote / Final Price & Provider Notes — with inline Confirm */}
-            {!["completed", "cancelled", "no_show"].includes(
-              initialBooking.status,
-            ) &&
-              paymentStatus !== "paid" &&
-              (initialBooking.status === "pending" ||
-                (isInquiryMode &&
-                  !(Number(initialBooking.final_price || 0) > 0))) &&
-              (setFinalPrice || setCompanyNotes) && (
-                <Card
-                  title={
-                    isInquiryMode
-                      ? t("price.setFinalQuoteAndNotes", {
-                          defaultValue: "Set Final Quote & Notes",
-                        })
-                      : t("price.providerNotes", {
-                          defaultValue: "Provider Notes",
-                        })
-                  }
-                  icon={Tag}
-                >
-                  <div className="space-y-3">
-                    {isInquiryMode &&
-                      setFinalPrice &&
-                      paymentStatus !== "paid" && (
-                        <div>
-                          <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">
-                            {t("price.finalPrice")} (
-                            {initialBooking.currency || "ETB"})
-                          </label>
-                          <input
-                            type="number"
-                            min="0"
-                            step="0.01"
-                            value={finalPrice ?? ""}
-                            onChange={(e) => setFinalPrice(e.target.value)}
-                            placeholder={t("price.enterFinalPrice", {
-                              defaultValue: "Enter final quoted price...",
-                            })}
-                            className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-secondary"
-                          />
-                          <p className="text-[11px] text-gray-400 mt-1">
-                            {t("price.customerWillBeNotifiedOfFinalPrice", {
-                              defaultValue:
-                                "The customer will be notified of this final price and can pay from their booking details.",
-                            })}
-                          </p>
-                        </div>
-                      )}
-                    {setCompanyNotes && (
-                      <div>
-                        <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">
-                          {t("price.notesToCustomer", {
-                            defaultValue: "Notes to Customer",
-                          })}
-                        </label>
-                        <textarea
-                          rows={2}
-                          value={companyNotes ?? ""}
-                          onChange={(e) => setCompanyNotes(e.target.value)}
-                          placeholder={t("price.notesToCustomerPlaceholder", {
-                            defaultValue:
-                              "Instructions, breakdown, or quote details...",
-                          })}
-                          className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-secondary resize-none"
-                        />
-                      </div>
-                    )}
+  
+{!["completed", "cancelled", "no_show"].includes(
+  initialBooking.status,
+) &&
+  paymentStatus !== "paid" &&
+  (initialBooking.status === "pending" ||
+    (isInquiryMode &&
+      !(Number(initialBooking.final_price || 0) > 0))) &&
+  (setFinalPrice || setCompanyNotes) && (
+    <Card
+      title={
+        isInquiryMode
+          ? t("price.setFinalQuoteAndNotes", {
+              defaultValue: "Set Final Quote & Notes",
+            })
+          : t("price.providerNotes", {
+              defaultValue: "Provider Notes",
+            })
+      }
+      icon={Tag}
+    >
+      <div className="space-y-3">
 
-                    {/* ✅ Inline Confirm Final Price & Booking */}
-                    {isInquiryMode &&
-                      paymentStatus !== "paid" &&
-                      (initialBooking.status === "pending" ||
-                        !(Number(initialBooking.final_price || 0) > 0)) && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={handlePriceConfirm}
-                            disabled={
-                              priceConfirming ||
-                              actionLoading ||
-                              !canConfirmPrice
-                            }
-                            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-secondary text-white text-sm font-bold shadow-md hover:bg-[#5B46A0] hover:shadow-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
-                            title={
-                              requiresPrice && !canConfirmPrice
-                                ? t("price.enterPriceToConfirm", {
-                                    defaultValue:
-                                      "Enter a final price before confirming.",
-                                  })
-                                : undefined
-                            }
-                          >
-                            {priceConfirming ? (
-                              <>
-                                <Loader2 className="h-4 w-4 animate-spin" />
-                                {t("common.processing")}
-                              </>
-                            ) : (
-                              <>
-                                <CheckCircle className="h-4 w-4" />
-                                {t("price.confirmFinalPriceAndBooking", {
-                                  defaultValue: "Confirm Final Price",
-                                })}
-                              </>
-                            )}
-                          </button>
-                          <p className="text-[11px] text-gray-400 text-center">
-                            {t("price.confirmSavesAndConfirms", {
-                              defaultValue:
-                                "Saves the price & notes, then moves this booking to Confirmed.",
-                            })}
-                          </p>
-                        </>
-                      )}
-                  </div>
-                </Card>
-              )}
+        {/* Current Appointment Schedule */}
+        <div className="rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5">
+          <div className="flex items-center gap-2 mb-2">
+            <Calendar className="h-4 w-4 text-gray-500" />
+            <p className="text-[11px] font-bold uppercase tracking-wider text-gray-500">
+             {t("reschedule.currentSchedule", { defaultValue: "Current Appointment Schedule" })}
+            </p>
+          </div>
+
+          <div className="flex items-center justify-between gap-3">
+            <div>
+             <p className="text-sm font-bold text-gray-800">
+  {currentSchedule.date || "—"}
+</p>
+<p className="text-xs text-gray-500">
+  {currentSchedule.time
+    ? formatTime12h(currentSchedule.time)
+    : "—"}
+</p>
+            </div>
+
+            <span className="text-[10px] font-bold bg-white border border-gray-200 text-gray-500 rounded-full px-2.5 py-1">
+              CURRENT
+            </span>
+          </div>
+        </div>
+
+        {/* Reschedule Appointment */}
+        <div className="rounded-xl border border-secondary/20 bg-white p-3">
+          <div className="flex items-center gap-2 mb-3">
+            <RefreshCw className="h-4 w-4 text-secondary" />
+            <p className="text-xs font-bold text-gray-800">
+            {t("reschedule.title", { defaultValue: "Reschedule Appointment" })}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2.5">
+            <div>
+              <label className="block text-[11px] font-bold text-gray-500 mb-1">
+                {t("reschedule.newDate", { defaultValue: "New Date" })}
+              </label>
+              <input
+                type="date"
+                min={new Date().toISOString().split("T")[0]}
+                value={rescheduleDate}
+                onChange={(e) => setRescheduleDate(e.target.value)}
+                className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-secondary"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold text-gray-500 mb-1">
+                {t("reschedule.newTime", { defaultValue: "New Time" })}
+              </label>
+              <input
+                type="time"
+                value={rescheduleTime}
+                onChange={(e) => setRescheduleTime(e.target.value)}
+                className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-secondary"
+              />
+            </div>
+          </div>
+
+                {rescheduleDate && rescheduleTime && (
+          <p className="text-[11px] text-secondary font-medium mt-2">
+            {t("reschedule.newSchedule", { defaultValue: "New schedule" })}: {rescheduleDate} · {formatTime12h(rescheduleTime)}
+          </p>
+        )}
+
+        <button
+          type="button"
+          onClick={handleRescheduleBooking}
+          disabled={rescheduleLoading || actionLoading}
+          className="w-full mt-2 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-secondary text-white text-xs font-bold shadow-sm hover:bg-[#5B46A0] transition disabled:opacity-50"
+        >
+          {rescheduleLoading ? (
+            <>
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              {t("common.processing")}
+            </>
+          ) : (
+            <>
+              <RefreshCw className="h-3.5 w-3.5" />
+              {t("reschedule.updateSchedule", { defaultValue: "Update Schedule" })}
+            </>
+          )}
+        </button>
+      </div>
+
+        {/* Final Price */}
+        {isInquiryMode &&
+          setFinalPrice &&
+          paymentStatus !== "paid" && (
+            <div>
+              <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">
+                {t("price.finalPrice")} (
+                {initialBooking.currency || "ETB"})
+              </label>
+
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={finalPrice ?? ""}
+                onChange={(e) => setFinalPrice(e.target.value)}
+                placeholder={t("price.enterFinalPrice", {
+                  defaultValue: "Enter final quoted price...",
+                })}
+                className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-secondary"
+              />
+
+              <p className="text-[11px] text-gray-400 mt-1">
+                {t("price.customerWillBeNotifiedOfFinalPrice", {
+                  defaultValue:
+                    "The customer will be notified of this final price and can pay from their booking details.",
+                })}
+              </p>
+            </div>
+          )}
+
+        {/* Notes */}
+        {setCompanyNotes && (
+          <div>
+            <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">
+              {t("price.notesToCustomer", {
+                defaultValue: "Notes to Customer",
+              })}
+            </label>
+
+            <textarea
+              rows={2}
+              value={companyNotes ?? ""}
+              onChange={(e) => setCompanyNotes(e.target.value)}
+              placeholder={t("price.notesToCustomerPlaceholder", {
+                defaultValue:
+                  "Instructions, breakdown, or quote details...",
+              })}
+              className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-secondary resize-none"
+            />
+          </div>
+        )}
+
+        {/* Confirm */}
+        {isInquiryMode &&
+          paymentStatus !== "paid" &&
+          (initialBooking.status === "pending" ||
+            !(Number(initialBooking.final_price || 0) > 0)) && (
+            <>
+              <button
+                type="button"
+                onClick={handlePriceConfirm}
+                disabled={
+                  priceConfirming ||
+                  actionLoading ||
+                  !canConfirmPrice
+                }
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-secondary text-white text-sm font-bold shadow-md hover:bg-[#5B46A0] hover:shadow-lg transition disabled:opacity-50 disabled:cursor-not-allowed"
+                title={
+                  requiresPrice && !canConfirmPrice
+                    ? t("price.enterPriceToConfirm", {
+                        defaultValue:
+                          "Enter a final price before confirming.",
+                      })
+                    : undefined
+                }
+              >
+                {priceConfirming ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    {t("common.processing")}
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle className="h-4 w-4" />
+                    {t("price.confirmFinalPriceAndBooking", {
+                      defaultValue: "Confirm Final Price",
+                    })}
+                  </>
+                )}
+              </button>
+
+              <p className="text-[11px] text-gray-400 text-center">
+                {t("price.confirmSavesAndConfirms", {
+                  defaultValue:
+                    "Saves the price & notes, then moves this booking to Confirmed.",
+                })}
+              </p>
+            </>
+          )}
+      </div>
+    </Card>
+  )}
+
 
             {/* Reschedule & Restart (for no_show, pending, confirmed) */}
-            {["no_show", "pending", "confirmed"].includes(
-              initialBooking.status,
-            ) && (
-              <Card
-                title={
-                  initialBooking.status === "no_show"
-                    ? t("reschedule.reopenAndReschedule", {
-                        defaultValue: "Reschedule & Restart Booking",
-                      })
-                    : t("reschedule.title", {
-                        defaultValue: "Reschedule Appointment",
-                      })
-                }
-                icon={Calendar}
-              >
-                <div className="space-y-3">
-                  {initialBooking.status === "no_show" && (
-                    <div className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-800">
-                      {paymentStatus === "paid"
-                        ? t("reschedule.paidNoShowNotice", {
-                            defaultValue:
-                              "Customer has already paid. Rescheduling will preserve the payment and reopen this booking as Confirmed.",
-                          })
-                        : t("reschedule.noShowNotice", {
-                            defaultValue:
-                              "Pick a new date and time to reopen this no-show booking as Confirmed.",
-                          })}
-                    </div>
-                  )}
+        
+{["no_show", "pending", "confirmed"].includes(
+  initialBooking.status,
+) &&
+  !(
+    !["completed", "cancelled", "no_show"].includes(
+      initialBooking.status,
+    ) &&
+    paymentStatus !== "paid" &&
+    (initialBooking.status === "pending" ||
+      (isInquiryMode &&
+        !(Number(initialBooking.final_price || 0) > 0))) &&
+    (setFinalPrice || setCompanyNotes)
+  ) && (
+    <Card
+      title={
+        initialBooking.status === "no_show"
+          ? t("reschedule.reopenAndReschedule", {
+              defaultValue: "Reschedule & Restart Booking",
+            })
+          : t("reschedule.title", {
+              defaultValue: "Reschedule Appointment",
+            })
+      }
+      icon={Calendar}
+    >
+    <div className="space-y-3">
 
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <div>
-                      <label className="block text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-1">
-                        {t("reschedule.date", { defaultValue: "New Date" })}
-                      </label>
-                      <input
-                        type="date"
-                        min={new Date().toISOString().split("T")[0]}
-                        value={rescheduleDate}
-                        onChange={(e) => setRescheduleDate(e.target.value)}
-                        className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-secondary"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-1">
-                        {t("reschedule.time", { defaultValue: "New Time" })}
-                      </label>
-                      <input
-                        type="time"
-                        value={rescheduleTime}
-                        onChange={(e) => setRescheduleTime(e.target.value)}
-                        className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-secondary"
-                      />
-                    </div>
-                  </div>
+      {/* Current Schedule */}
+      <div className="flex items-center justify-between gap-3 rounded-xl bg-gray-50 border border-gray-200 px-3 py-3">
+        <div className="flex items-center gap-2.5">
+          <div className="h-9 w-9 rounded-lg bg-white border border-gray-200 flex items-center justify-center">
+            <Calendar className="h-4 w-4 text-gray-500" />
+          </div>
+          <div>
+            <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
+            {t("reschedule.currentScheduleLabel", { defaultValue: "Current Schedule" })}
+            </p>
+            <p className="text-sm font-bold text-gray-800">
+  {currentSchedule.date || "—"}
+</p>
+<p className="text-xs text-gray-500">
+  {currentSchedule.time
+    ? formatTime12h(currentSchedule.time)
+    : "—"}
+</p>
+          </div>
+        </div>
 
-                  <button
-                    type="button"
-                    onClick={handleRescheduleBooking}
-                    disabled={rescheduleLoading || actionLoading}
-                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-secondary text-white text-sm font-bold shadow-md hover:bg-[#5B46A0] transition disabled:opacity-50"
-                  >
-                    {rescheduleLoading ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        {t("common.processing")}
-                      </>
-                    ) : (
-                      <>
-                        <RefreshCw className="h-4 w-4" />
-                        {initialBooking.status === "no_show"
-                          ? t("reschedule.rescheduleAndConfirm", {
-                              defaultValue: "Reschedule & Confirm",
-                            })
-                          : t("reschedule.updateSchedule", {
-                              defaultValue: "Update Schedule",
-                            })}
-                      </>
-                    )}
-                  </button>
+        <span className="text-[10px] font-bold text-gray-500 bg-white border border-gray-200 rounded-full px-2.5 py-1">
+      {t("common.current", { defaultValue: "CURRENT" })}
+        </span>
+      </div>
 
-                  {Array.isArray(initialBooking.reschedule_history) &&
-                    initialBooking.reschedule_history.length > 0 && (
-                      <div className="pt-2 border-t border-gray-100 space-y-1.5">
-                        <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">
-                          {t("reschedule.previousSchedules", {
-                            defaultValue: "Previous Schedule History",
-                          })}
-                        </p>
-                        {initialBooking.reschedule_history
-                          .slice()
-                          .reverse()
-                          .map((entry, idx) => (
-                            <div
-                              key={`${entry.rescheduled_at || idx}-${idx}`}
-                              className="text-xs bg-gray-50 border border-gray-100 rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2"
-                            >
-                              <span className="font-medium text-gray-700">
-                                {entry.previous_date || "—"}{" "}
-                                {formatTime12h(entry.previous_time)} →{" "}
-                                {entry.new_date || "—"}{" "}
-                                {formatTime12h(entry.new_time)}
-                              </span>
-                              <span className="text-[10px] text-gray-400 shrink-0">
-                                {entry.rescheduled_by_role === "admin"
-                                  ? t("common.admin")
-                                  : t("common.customer")}
-                                {entry.rescheduled_by_name
-                                  ? ` (${entry.rescheduled_by_name})`
-                                  : ""}
-                              </span>
-                            </div>
-                          ))}
-                      </div>
-                    )}
+      {/* No Show Notice */}
+      {initialBooking.status === "no_show" && (
+        <div className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-800">
+          {paymentStatus === "paid"
+            ? t("reschedule.paidNoShowNotice", {
+                defaultValue:
+                  "Customer has already paid. Rescheduling will preserve the payment and reopen this booking as Confirmed.",
+              })
+            : t("reschedule.noShowNotice", {
+                defaultValue:
+                  "Pick a new date and time to reopen this no-show booking as Confirmed.",
+              })}
+        </div>
+      )}
+
+      {/* New Schedule */}
+      <div>
+        <div className="flex items-center gap-2 mb-2">
+          <RefreshCw className="h-3.5 w-3.5 text-secondary" />
+          <p className="text-xs font-bold text-gray-700">
+          {t("reschedule.selectNewSchedule", { defaultValue: "Select New Schedule" })}
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2.5">
+          <div>
+            <label className="block text-[11px] font-bold text-gray-500 mb-1">
+              {t("reschedule.date", { defaultValue: "New Date" })}
+            </label>
+            <input
+              type="date"
+              min={new Date().toISOString().split("T")[0]}
+              value={rescheduleDate}
+              onChange={(e) => setRescheduleDate(e.target.value)}
+              className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-secondary"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-bold text-gray-500 mb-1">
+              {t("reschedule.time", { defaultValue: "New Time" })}
+            </label>
+            <input
+              type="time"
+              value={rescheduleTime}
+              onChange={(e) => setRescheduleTime(e.target.value)}
+              className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-secondary"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Action */}
+      <button
+        type="button"
+        onClick={handleRescheduleBooking}
+        disabled={rescheduleLoading || actionLoading}
+        className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-secondary text-white text-sm font-bold shadow-sm hover:bg-[#5B46A0] transition disabled:opacity-50"
+      >
+        {rescheduleLoading ? (
+          <>
+            <Loader2 className="h-4 w-4 animate-spin" />
+            {t("common.processing")}
+          </>
+        ) : (
+          <>
+            <RefreshCw className="h-4 w-4" />
+            {initialBooking.status === "no_show"
+              ? t("reschedule.rescheduleAndConfirm", {
+                  defaultValue: "Reschedule & Confirm",
+                })
+              : t("reschedule.updateSchedule", {
+                  defaultValue: "Update Schedule",
+                })}
+          </>
+        )}
+      </button>
+
+      {/* Previous History */}
+      {Array.isArray(initialBooking.reschedule_history) &&
+        initialBooking.reschedule_history.length > 0 && (
+          <div className="pt-2 border-t border-gray-100 space-y-1.5">
+            <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">
+              {t("reschedule.previousSchedules", {
+                defaultValue: "Previous Schedule History",
+              })}
+            </p>
+
+            {initialBooking.reschedule_history
+              .slice()
+              .reverse()
+              .map((entry, idx) => (
+                <div
+                  key={`${entry.rescheduled_at || idx}-${idx}`}
+                  className="text-xs bg-gray-50 border border-gray-100 rounded-lg px-2.5 py-2 flex items-center justify-between gap-2"
+                >
+                  <span className="font-medium text-gray-700">
+                    {entry.previous_date || "—"}{" "}
+                    {formatTime12h(entry.previous_time)} →{" "}
+                    {entry.new_date || "—"}{" "}
+                    {formatTime12h(entry.new_time)}
+                  </span>
+                  <span className="text-[10px] text-gray-400 shrink-0">
+                    {entry.rescheduled_by_role === "admin"
+                      ? t("common.admin")
+                      : t("common.customer")}
+                    {entry.rescheduled_by_name
+                      ? ` (${entry.rescheduled_by_name})`
+                      : ""}
+                  </span>
                 </div>
-              </Card>
-            )}
+              ))}
+          </div>
+        )}
+    </div>
+  </Card>
+)}
+
 
             {/* Status Update */}
             {(initialBooking.status !== "pending" ||

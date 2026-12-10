@@ -41,6 +41,15 @@ export default {
     waitingForAdmin: "Waiting for admin",
   },
   payment: {
+    //  "information": "Payment Information",
+    // "verifiedBy": "Verified by",
+    verifiedByGateway: "Verified by {{gateway}}",
+    // "automaticallyConfirmedByChapa": "Payment automatically confirmed by Chapa",
+    paymentConfirmed: "Payment confirmed and paid.",
+    gatewayPendingTitle: "{{gateway}} Payment Pending",
+    gatewayPendingDesc:
+      "Customer has not completed payment yet, or gateway verification has not synced.",
+    verifyNow: "Re-check Payment Status",
     information: "Payment Information",
     verifiedBy: "Verified by",
     automaticallyConfirmedByChapa: "Payment automatically confirmed via Chapa",
@@ -93,6 +102,7 @@ export default {
   location: {
     atHome: "At Home",
     inShop: "In Shop",
+
     serviceLocationAtCustomerHome:
       "Service Location • At Customer Location (Home)",
     serviceLocationInShop: "Service Location • In Shop / Studio",
@@ -126,35 +136,41 @@ export default {
     durationMinutes: "{{minutes}} min",
   },
   reschedule: {
-  title: "Reschedule Appointment",
-  reopenAndReschedule: "Reschedule & Restart Booking",
-  paidNoShowNotice:
-    "The customer has already paid. Rescheduling will preserve the payment and reopen this booking as Confirmed.",
-  noShowNotice:
-    "Select a new date and time to reopen this no-show booking as Confirmed.",
-  date: "New Date",
-  time: "New Time",
-  rescheduleAndConfirm: "Reschedule & Confirm",
-  updateSchedule: "Update Schedule",
-  previousSchedules: "Previous Schedule History",
-},
+    title: "Reschedule Appointment",
+    reopenAndReschedule: "Reschedule & Restart Booking",
+    paidNoShowNotice:
+      "The customer has already paid. Rescheduling will preserve the payment and reopen this booking as Confirmed.",
+    noShowNotice:
+      "Select a new date and time to reopen this no-show booking as Confirmed.",
+    date: "New Date",
+    time: "New Time",
+    rescheduleAndConfirm: "Reschedule & Confirm",
+    updateSchedule: "Update Schedule",
+    previousSchedules: "Previous Schedule History",
+    currentSchedule: "Current Appointment Schedule",
+    currentScheduleLabel: "Current Schedule",
+    selectNewSchedule: "Select New Schedule",
+    newDate: "New Date",
+    newTime: "New Time",
+    previewNewSchedule: "New schedule: {{date}} · {{time}}",
+  },
   price: {
     quotedPrice: "Quoted Price",
-      awaitingQuote: "Awaiting Quote",
-     pendingQuote: "Pending Quote",
+    awaitingQuote: "Awaiting Quote",
+    pendingQuote: "Pending Quote",
     finalPrice: "Final Price",
     setFinalQuoteAndNotes: "Set Final Quote & Notes",
-  providerNotes: "Provider Notes",
-  enterFinalPrice: "Enter final quoted price...",
-  customerWillBeNotifiedOfFinalPrice:
-    "The customer will be notified of this final price and can pay from their booking details.",
-  notesToCustomer: "Notes to Customer",
-  notesToCustomerPlaceholder: "Instructions, breakdown, or quote details...",
-  confirmFinalPriceAndBooking: "Confirm Final Price",
-  confirmSavesAndConfirms:
-    "Saves the price & notes, then moves this booking to Confirmed.",
-  enterPriceToConfirm: "Enter a final price before confirming.",
-  pleaseEnterValidPrice: "Please enter a valid final price.",
+    providerNotes: "Provider Notes",
+    enterFinalPrice: "Enter final quoted price...",
+    customerWillBeNotifiedOfFinalPrice:
+      "The customer will be notified of this final price and can pay from their booking details.",
+    notesToCustomer: "Notes to Customer",
+    notesToCustomerPlaceholder: "Instructions, breakdown, or quote details...",
+    confirmFinalPriceAndBooking: "Confirm Final Price",
+    confirmSavesAndConfirms:
+      "Saves the price & notes, then moves this booking to Confirmed.",
+    enterPriceToConfirm: "Enter a final price before confirming.",
+    pleaseEnterValidPrice: "Please enter a valid final price.",
   },
   actions: {
     confirm: "Confirm",
