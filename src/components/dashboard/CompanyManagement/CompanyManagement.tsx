@@ -1998,7 +1998,7 @@ if (isMarketing && !editingSlug) {
   if (loading) {
     return (
       <div
-        className={`rounded-2xl border border-secondary/10 bg-white p-4 shadow-sm sm:p-6 lg:p-8 ${
+        className={`bg-white rounded-2xl shadow-sm border border-gray-200/80 p-4 sm:px-6 lg:px-4 sm:py:4 lg:py-4" ${
           isSuperAdmin || isMarketing
             ? ""
             : "lg:h-full lg:min-h-0 lg:overflow-hidden"

@@ -1,4 +1,3 @@
-
 import {
   type ComponentType,
   type KeyboardEvent,
@@ -45,6 +44,12 @@ export type SummaryCardProps = {
   changePercent?: number;
 
   comparisonLabel?: string;
+
+  /**
+   * Temporary frontend-only low stock count.
+   * TODO: Remove/replace once backend exposes low_stock_products.
+   */
+  lowStockCount?: number;
 };
 
 const formatSignedPercent = (
@@ -76,6 +81,7 @@ export const SummaryCard = ({
   sparklineData = [],
   changePercent,
   comparisonLabel,
+  lowStockCount,
 }: SummaryCardProps) => {
   const { t } = useTranslation("overview");
 
@@ -158,125 +164,125 @@ export const SummaryCard = ({
         >
           {/* MAIN METRIC */}
 
-          <div
-            className="
-              grid
-              flex-1
-              grid-cols-1
-              gap-4
-              sm:grid-cols-[minmax(0,1fr)_170px]
-              sm:items-center
-              lg:grid-cols-[minmax(0,1fr)_190px]
-            "
-          >
-            <div className="min-w-0">
-              <p
-                className="
-                  text-[10px]
-                  font-medium
-                  leading-none
-                  text-gray-500
-                "
-              >
-                {title}
-              </p>
+        <div
+  className="
+    grid
+    flex-1
+    grid-cols-1
+    gap-3
+    sm:grid-cols-[minmax(0,1fr)_170px]
+    sm:items-center
+    lg:grid-cols-[minmax(0,1fr)_190px]
+  "
+>
+  {/* MAIN CONTENT */}
+  <div className="flex min-w-0 items-center justify-between gap-3">
+    <div className="min-w-0 flex-1">
+      <p
+        className="
+          text-[10px]
+          font-medium
+          leading-none
+          text-gray-500
+        "
+      >
+        {title}
+      </p>
 
-              <p
-                className="
-                  mt-2
-                  truncate
-                  text-[24px]
-                  font-extrabold
-                  leading-none
-                  tracking-[-0.045em]
-                  text-secondary
-                  sm:text-[38px]
-                  lg:text-[42px]
-                "
-              >
-                {value}
-              </p>
+      <p
+        className="
+          mt-2
+          truncate
+          text-[24px]
+          font-extrabold
+          leading-none
+          tracking-[-0.045em]
+          text-secondary
+          sm:text-[38px]
+          lg:text-[42px]
+        "
+      >
+        {value}
+      </p>
 
+      {/* Comparison */}
+      {changePercent !== undefined && (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <span className="text-[10px] font-bold leading-none text-secondary">
+            {formatSignedPercent(changePercent)}
+          </span>
 
-              {/* Comparison */}
+          {comparisonLabel && (
+            <span className="text-[9px] font-medium leading-none text-gray-400">
+              {t("summaryCard.vs")} {comparisonLabel}
+            </span>
+          )}
+        </div>
+      )}
+    </div>
 
-              {changePercent !== undefined && (
-                <div
-                  className="
-                    mt-2
-                    flex
-                    flex-wrap
-                    items-center
-                    gap-1.5
-                  "
-                >
-                  <span
-                    className="
-                      text-[10px]
-                      font-bold
-                      leading-none
-                      text-secondary
-                    "
-                  >
-                    {formatSignedPercent(
-                      changePercent,
-                    )}
-                  </span>
+    {/* LOW STOCK - USES AVAILABLE MOBILE SPACE */}
+{/* LOW STOCK - SHOW ONLY WHEN COUNT IS GREATER THAN ZERO */}
+{lowStockCount !== undefined && lowStockCount > 0 && (
+  <div
+    className="
+      flex
+      shrink-0
+      flex-col
+      items-center
+      justify-center
+      rounded-xl
+      border
+      border-red-200
+      bg-red-50
+      px-3
+      py-2.5
+      text-center
+      sm:min-w-[115px]
+    "
+  >
+    <span className="text-[9px] font-bold leading-tight text-red-700">
+      {t("summary.lowStockProducts", "Low Stock Products")}
+    </span>
 
-                  {comparisonLabel && (
-                    <span
-                      className="
-                        text-[9px]
-                        font-medium
-                        leading-none
-                        text-gray-400
-                      "
-                    >
-                      {t("summaryCard.vs")} {comparisonLabel}
-                    </span>
-                  )}
-                </div>
-              )}
-            </div>
+    <span className="mt-1 text-[21px] font-extrabold leading-none text-red-600">
+      {lowStockCount}
+    </span>
 
-            {/* SPARKLINE */}
+    <span className="mt-1 text-[8px] font-bold uppercase tracking-wide text-red-500">
+      Attention Required
+    </span>
+  </div>
+)}
+  </div>
 
-            {sparklineData.length > 1 && (
-              <div
-                className="
-                  hidden
-                  h-[72px]
-                  min-w-0
-                  sm:block
-                "
-              >
-                <ResponsiveContainer
-                  width="100%"
-                  height="100%"
-                >
-                  <LineChart
-                    data={sparklineData}
-                    margin={{
-                      top: 8,
-                      right: 3,
-                      bottom: 8,
-                      left: 3,
-                    }}
-                  >
-                    <Line
-                      type="monotone"
-                      dataKey="value"
-                      stroke="var(--color-secondary)"
-                      strokeWidth={2}
-                      dot={false}
-                      activeDot={false}
-                      isAnimationActive
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-            )}
-          </div>
+  {/* SPARKLINE - TABLET AND DESKTOP */}
+  {sparklineData.length > 1 && (
+    <div className="hidden h-[72px] min-w-0 sm:block">
+      <ResponsiveContainer width="100%" height="100%">
+        <LineChart
+          data={sparklineData}
+          margin={{
+            top: 8,
+            right: 3,
+            bottom: 8,
+            left: 3,
+          }}
+        >
+          <Line
+            type="monotone"
+            dataKey="value"
+            stroke="var(--color-secondary)"
+            strokeWidth={2}
+            dot={false}
+            activeDot={false}
+            isAnimationActive
+          />
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
+  )}
+</div>
 
           {/* SUB STATS */}
 
@@ -394,7 +400,7 @@ export const SummaryCard = ({
           min-w-0
         "
       >
-        {/* TITLE + CHANGE */}
+        {/* TITLE + CHANGE / LOW STOCK */}
 
         <div
           className="
@@ -418,20 +424,42 @@ export const SummaryCard = ({
             {title}
           </p>
 
-          <span
-            className="
-              shrink-0
-              text-[10px]
-              font-semibold
-              leading-none
-              tracking-[-0.01em]
-              text-secondary
-            "
-          >
-            {formatSignedPercent(
-              secondaryChangePercent,
-            )}
-          </span>
+      {lowStockCount !== undefined && lowStockCount > 0 ? (
+         <span
+  className="
+    shrink-0
+    rounded-full
+    border
+    border-red-200
+    bg-red-50
+    px-2
+    py-1
+    text-[9px]
+    font-bold
+    leading-none
+    text-red-700
+  "
+  title={t("summary.lowStockProducts", "Low Stock Products")}
+>
+  <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-red-500" />
+  {t("summary.lowStockShort", "Low Stock")}: {lowStockCount}
+</span>
+          ) : (
+            <span
+              className="
+                shrink-0
+                text-[10px]
+                font-semibold
+                leading-none
+                tracking-[-0.01em]
+                text-secondary
+              "
+            >
+              {formatSignedPercent(
+                secondaryChangePercent,
+              )}
+            </span>
+          )}
         </div>
 
         {/* VALUE */}

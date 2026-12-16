@@ -1,6 +1,3 @@
-
-// src/components/dashboard/notifications/NotificationBell.tsx
-
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -174,8 +171,10 @@ export default function NotificationBell({
         aria-label={t("title")}
         aria-expanded={open}
       >
-        <Bell className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
+        {/* Red notification bell */}
+        <Bell className="h-4 w-4 sm:h-[18px] sm:w-[18px] text-red-600" />
 
+        {/* Red unread counter */}
         {unread > 0 && (
           <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 flex items-center justify-center rounded-full bg-red-500 text-[10px] font-bold text-white shadow-sm ring-2 ring-white">
             {unread > 9 ? "9+" : unread}
@@ -208,14 +207,12 @@ export default function NotificationBell({
             {/* Header */}
             <div className="flex items-center justify-between px-3.5 sm:px-4 py-3 border-b border-gray-100 bg-gradient-to-r from-secondary/[0.06] via-secondary/[0.02] to-transparent shrink-0">
               <div className="flex items-center gap-2">
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-secondary/10 text-secondary">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-red-50 text-red-600">
                   <Bell className="h-4 w-4" />
-                </span>
-
+                </span>{" "}
                 <p className="font-bold text-sm sm:text-base text-gray-900">
                   {t("title")}
                 </p>
-
                 {unread > 0 && (
                   <span className="text-[11px] font-bold text-secondary bg-secondary/10 px-2 py-0.5 rounded-full">
                     {t("newCount", { count: unread })}
@@ -258,21 +255,19 @@ export default function NotificationBell({
                   type="button"
                   onClick={() => void handleEnablePush()}
                   disabled={enablingPush}
-                  className="inline-flex items-center gap-1 rounded-lg bg-secondary px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-secondary/90 disabled:opacity-60 cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-lg bg-red-700 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-secondary/90 disabled:opacity-60 cursor-pointer"
                 >
                   <BellRing className="h-3 w-3" />
 
                   <span>
-                    {enablingPush
-                      ? t("push.enabling")
-                      : t("push.allow")}
+                    {enablingPush ? t("push.enabling") : t("push.allow")}
                   </span>
                 </button>
               </div>
             )}
 
             {/* Notification items list */}
-            <div className="flex-1 overflow-y-auto divide-y divide-gray-50 overscroll-contain">
+            <div className="flex-1 overflow-y-auto divide-y divide-red-100 overscroll-contain">
               {recent.length === 0 ? (
                 <div className="flex flex-col items-center justify-center px-4 py-10 sm:py-12 text-center">
                   <div className="h-12 w-12 rounded-full bg-secondary/10 text-secondary flex items-center justify-center mb-2.5">
@@ -299,15 +294,12 @@ export default function NotificationBell({
                   return (
                     <div
                       key={n.id}
-                      className={`
+                      className="
                         group relative flex items-center gap-2.5 sm:gap-3 px-3.5 sm:px-4 py-3
-                        transition-all
-                        ${
-                          !n.is_read
-                            ? "bg-secondary/[0.04] hover:bg-secondary/[0.07]"
-                            : "bg-white hover:bg-gray-50/70"
-                        }
-                      `}
+                        border-b border-red-100
+                        transition-all duration-200
+                        hover:bg-red-50
+                      "
                     >
                       {/* Left border indicator for unread */}
                       {!n.is_read && (
@@ -342,9 +334,7 @@ export default function NotificationBell({
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <p
                               className={`text-xs sm:text-sm font-bold truncate ${
-                                !n.is_read
-                                  ? "text-gray-950"
-                                  : "text-gray-800"
+                                !n.is_read ? "text-gray-950" : "text-gray-800"
                               }`}
                             >
                               {content.title}

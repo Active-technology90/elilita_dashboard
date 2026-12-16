@@ -189,17 +189,16 @@ const Card = ({
 );
 
 // Premium Vendor Transaction Card (similar to vendor modal's main content)
+
 const VendorOrderCard = memo(({ vendorOrder }: { vendorOrder: VendorOrder }) => {
   const { t, i18n } = useTranslation("master");
 
-  // Localized company name — checks company.name_am when lang = am
   const companyDisplayName = getCompanyDisplayName(
     vendorOrder.company,
     i18n.language,
     t("orders.detail.unknownCompany"),
   );
 
-  // Localized vendor status label
   const displayVendorStatus = (() => {
     const s = vendorOrder.status?.toLowerCase?.() || "";
     const known = [
@@ -213,368 +212,265 @@ const VendorOrderCard = memo(({ vendorOrder }: { vendorOrder: VendorOrder }) => 
       "rejected",
       "cancelled",
     ];
-    if (known.includes(s)) {
-      return t(`orders.vendorStatus.${s}` as any, {
-        defaultValue: vendorOrder.status,
-      });
-    }
-    return vendorOrder.status;
+
+    return known.includes(s)
+      ? t(`orders.vendorStatus.${s}` as any, {
+          defaultValue: vendorOrder.status,
+        })
+      : vendorOrder.status;
   })();
 
-  // Localized delivery status label
   const displayDeliveryStatus = vendorOrder.delivery?.status
     ? (() => {
         const s = vendorOrder.delivery.status.toLowerCase();
         const known = ["pending", "out_for_delivery", "delivered"];
-        if (known.includes(s)) {
-          return t(`orders.deliveryStatus.${s}` as any, {
-            defaultValue: vendorOrder.delivery.status,
-          });
-        }
-        return vendorOrder.delivery.status;
+
+        return known.includes(s)
+          ? t(`orders.deliveryStatus.${s}` as any, {
+              defaultValue: vendorOrder.delivery.status,
+            })
+          : vendorOrder.delivery.status;
       })()
     : "";
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 15 }}
+      initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      whileHover={{ y: -2 }}
       transition={{ duration: 0.2 }}
-      className="group bg-white rounded-2xl border border-gray-100 shadow-sm hover:shadow-lg transition-all duration-300 overflow-hidden w-full"
+      className="
+        group w-full min-w-0 overflow-hidden
+        rounded-2xl border border-gray-200
+        bg-white shadow-sm
+        transition-shadow duration-200
+        hover:shadow-md
+      "
     >
-      {/* Company header */}
-      <div className="px-2 sm:px-5 md:px-6 py-2 sm:py-4 border-b border-gray-100 bg-gray-50/30 flex flex-wrap items-start sm:items-center justify-between gap-1 sm:gap-3 w-full">
-        <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
-          <div className="w-8 h-8 sm:w-10 sm:h-10 bg-white rounded-lg sm:rounded-xl flex items-center justify-center shadow-sm border border-gray-100 flex-shrink-0">
-            {vendorOrder.company?.logo ? (
-              <img
-                src={vendorOrder.company.logo}
-                alt={`${companyDisplayName} logo`}
-                className="w-5 h-5 sm:w-6 sm:h-6 object-contain"
-              />
-            ) : (
-              <Store className="h-4 w-4 sm:h-5 sm:w-5 text-secondary" />
-            )}
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="font-semibold text-gray-800 text-[10px] sm:text-base truncate">
-              {companyDisplayName}
-            </p>
-            <p className="text-[8px] sm:text-[10px] text-gray-500">
-              {t("orders.detail.vendorOrderNumber", { id: vendorOrder.id })}{" "}
-            </p>
-          </div>
+      {/* Company Header */}
+      <div className="flex items-center gap-2.5 border-b border-gray-100 bg-gray-50/70 px-3 py-3 sm:px-4 sm:py-3.5">
+        {/* Company Logo */}
+        <div className="
+          flex h-9 w-9 shrink-0 items-center justify-center
+          overflow-hidden rounded-xl border border-gray-100
+          bg-white shadow-sm sm:h-10 sm:w-10
+        ">
+          {vendorOrder.company?.logo ? (
+            <img
+              src={vendorOrder.company.logo}
+              alt={`${companyDisplayName} logo`}
+              className="h-full w-full object-contain p-1"
+            />
+          ) : (
+            <Store className="h-4 w-4 text-secondary sm:h-5 sm:w-5" />
+          )}
         </div>
-        <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-3">
+
+        {/* Company Information */}
+        <div className="min-w-0 flex-1">
+          <h3 className="truncate text-xs font-bold text-gray-800 sm:text-sm">
+            {companyDisplayName}
+          </h3>
+          <p className="mt-0.5 text-[9px] font-medium text-gray-400 sm:text-[10px]">
+            {t("orders.detail.vendorOrderNumber", {
+              id: vendorOrder.id,
+            })}
+          </p>
+        </div>
+
+        {/* Amount and Status */}
+        <div className="flex shrink-0 flex-col items-end gap-1">
           <span
-            className={`px-1 sm:px-2.5 py-0.5 sm:py-1 text-[8px] sm:text-xs font-semibold rounded-full border ${getStatusBadge(vendorOrder.status)}`}
+            className={`rounded-full border px-2 py-0.5 text-[8px] font-bold uppercase tracking-wide sm:text-[9px] ${getStatusBadge(
+              vendorOrder.status,
+            )}`}
           >
             {displayVendorStatus}
           </span>
-          <div className="text-right flex-shrink-0">
-            <span className="text-[11px] sm:text-lg font-bold text-secondary tracking-tight block">
-              {Number(vendorOrder.amount).toLocaleString()} ETB
+
+          <span className="text-xs font-black tracking-tight text-secondary sm:text-sm">
+            {Number(vendorOrder.amount).toLocaleString()} ETB
+          </span>
+
+          {Number(vendorOrder.delivery_fee) > 0 && (
+            <span className="text-[8px] text-gray-400 sm:text-[9px]">
+              {t("orders.detail.deliveryFeeIncluded", {
+                amount: Number(vendorOrder.delivery_fee).toLocaleString(),
+              })}
             </span>
-            {Number(vendorOrder.delivery_fee) > 0 && (
-              <span className="text-[7px] sm:text-[10px] font-medium text-gray-500 block">
-                {t("orders.detail.deliveryFeeIncluded", {
-                  amount: Number(vendorOrder.delivery_fee).toLocaleString(),
-                })}
-              </span>
-            )}
-          </div>
+          )}
         </div>
       </div>
 
-      {/* Delivery tracking (if exists) – NOW USING getDeliveryStatusBadge */}
+      {/* Delivery Tracking */}
       {vendorOrder.delivery && (
-        <div className="bg-gradient-to-r from-purple-50/40 to-transparent px-3 sm:px-5 md:px-6 py-2 sm:py-3 border-b border-purple-100/50 w-full">
-          <div className="flex items-center gap-2 text-xs font-semibold text-secondary mb-2">
-            <Truck className="h-3.5 w-3.5 flex-shrink-0" />
+        <div className="flex flex-wrap items-center gap-2 border-b border-purple-100/70 bg-purple-50/40 px-3 py-2 sm:px-4">
+          <div className="flex items-center gap-1.5 text-[10px] font-semibold text-secondary">
+            <Truck className="h-3.5 w-3.5 shrink-0" />
             <span>{t("orders.detail.deliveryTracking")}</span>
           </div>
-          <div className="flex flex-wrap gap-1.5 sm:gap-4 text-[10px] sm:text-sm">
-            {vendorOrder.delivery.delivery_person_name && (
-              <div className="flex items-center gap-1 sm:gap-2 bg-white/50 rounded-full px-1.5 sm:px-3 py-0.5 sm:py-1">
-                <User className="h-2 w-2 sm:h-3 sm:w-3 text-gray-500" />
-                <span className="text-gray-700 text-[10px] sm:text-sm">
-                  {vendorOrder.delivery.delivery_person_name}
-                </span>
-              </div>
-            )}
-            {/* {vendorOrder.delivery.tracking_id && (
-              <div className="flex items-center gap-1 sm:gap-2 bg-white/50 rounded-full px-1.5 sm:px-3 py-0.5 sm:py-1">
-                <span className="text-gray-700 font-mono text-[9px] sm:text-xs">
-                  {vendorOrder.delivery.tracking_id.split("-")[0]}
-                </span>
-                <CopyButton text={vendorOrder.delivery.tracking_id.split("-")[0]} />
-              </div>
-            )} */}
-            {vendorOrder.delivery.status && (
-              <div
-                className={`inline-flex items-center gap-0.5 sm:gap-1 px-1 sm:px-2 py-0.5 text-[8px] sm:text-[9px] rounded-full ${getDeliveryStatusBadge(
-                  vendorOrder.delivery.status,
-                )}`}
-              >
-                {displayDeliveryStatus}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
 
-      {vendorOrder.items.length > 0 && (
-        <div className="px-2 sm:px-5 md:px-6 py-3 sm:py-6 w-full">
-          {/* Header */}
-          {/* ===================================================== */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4 sm:mb-5 gap-2">
-            <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
-              <div className="flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-xl sm:rounded-2xl border border-secondary/15 bg-gradient-to-br from-secondary/10 to-violet-100 shadow-sm flex-shrink-0">
-                <Package className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-secondary" />
-              </div>
-
-              <div className="min-w-0 flex-1">
-                <p className="text-[8px] sm:text-[10px] font-black uppercase tracking-[0.22em] text-gray-400">
-                  {t("orders.detail.orderItems")}
-                </p>
-
-                <h3 className="mt-1 text-xs sm:text-sm font-bold text-gray-900 truncate">
-                  {t("orders.detail.orderItemsCount", {
-                    count: vendorOrder.items.length,
-                  })}
-                </h3>
-              </div>
-            </div>
-
-            {/* <div className="inline-flex items-center gap-2 self-start rounded-xl sm:rounded-2xl border border-secondary/10 bg-secondary/5 px-2 sm:px-3 py-1.5 sm:py-2 flex-shrink-0">
-              <div className="h-1.5 w-1.5 sm:h-2 sm:w-2 rounded-full bg-secondary animate-pulse" />
-
-              <span className="text-[9px] sm:text-[11px] font-bold tracking-wide text-secondary whitespace-nowrap">
-                Vendor Products
+          {vendorOrder.delivery.delivery_person_name && (
+            <span className="inline-flex min-w-0 items-center gap-1 rounded-full border border-gray-100 bg-white px-2 py-1 text-[9px] text-gray-600">
+              <User className="h-3 w-3 shrink-0 text-gray-400" />
+              <span className="max-w-[130px] truncate">
+                {vendorOrder.delivery.delivery_person_name}
               </span>
-            </div> */}
-          </div>
+            </span>
+          )}
 
-          {/* ===================================================== */}
-          {/* Premium Container */}
-          {/* ===================================================== */}
-          <div className="overflow-hidden  rounded-[26px] border border-gray-200/80 bg-white shadow-[0_10px_35px_rgba(0,0,0,0.04)]">
-            {/* Desktop Header */}
-            <div className="hidden md:grid grid-cols-12 gap-4 border-b border-gray-100 bg-gradient-to-b from-gray-50 to-white px-6 py-4">
-              <div className="col-span-6">
-                <span className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">
-                  {t("orders.detail.vendorProducts")}
-                </span>
-              </div>
-
-              <div className="col-span-2 text-center">
-                <span className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">
-                  {t("orders.detail.qty")}
-                </span>
-              </div>
-
-              <div className="col-span-2 text-right">
-                <span className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">
-                  {t("orders.detail.unitPrice")}
-                </span>
-              </div>
-
-              <div className="col-span-2 text-right">
-                <span className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400">
-                  {t("orders.detail.total")}
-                </span>
-              </div>
-            </div>
-
-            {/* ===================================================== */}
-            {/* Items */}
-            {/* ===================================================== */}
-            <div className="divide-y divide-gray-100 px-2">
-              {vendorOrder.items.map((item, idx) => (
-                <motion.div
-                  key={item.id}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{
-                    duration: 0.25,
-                    delay: idx * 0.04,
-                  }}
-                  className="
-              group
-              block
-              sm:grid
-              sm:grid-cols-12
-              gap-1
-              sm:gap-4
-              px-1
-              py-2
-              sm:px-5
-              sm:py-5
-              md:px-6
-              transition-all
-              duration-300
-              hover:bg-gradient-to-r
-              hover:from-violet-50/40
-              hover:to-transparent
-              w-full
-              border-b
-              border-gray-100
-              last:border-0
-            "
-                >
-                  {/* ===================================================== */}
-                  {/* Product */}
-                  {/* ===================================================== */}
-                  <div className="sm:col-span-6 md:col-span-6 w-full">
-                    <div className="flex flex-row items-center gap-2 sm:gap-4 w-full">
-                      {/* Image */}
-                      <div
-                        className="
-                    relative
-                    h-8
-                    w-8
-                    sm:h-16
-                    sm:w-16
-                    flex-shrink-0
-                    overflow-hidden
-                    rounded-md
-                    sm:rounded-2xl
-                    border
-                    border-gray-100
-                    bg-gradient-to-br
-                    from-gray-50
-                    to-gray-100
-                    shadow-sm
-                  "
-                      >
-                        {item.product_image ? (
-                          <img
-                            src={item.product_image}
-                            alt={item.title}
-                            className="
-                        h-full
-                        w-full
-                        object-cover
-                        transition-transform
-                        duration-500
-                        group-hover:scale-105
-                      "
-                          />
-                        ) : (
-                          <div className="flex h-full w-full items-center justify-center">
-                            <ImageIcon className="h-5 w-5 text-gray-300" />
-                          </div>
-                        )}
-
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/[0.03] to-transparent" />
-                      </div>
-
-                      {/* Details */}
-                      <div className="flex-1 min-w-0">
-                        <h4 className="truncate text-[10px] sm:text-sm font-bold leading-tight text-gray-900">
-                          {item.title}
-                        </h4>
-
-                        <div className="mt-2 flex items-center gap-2 min-w-0">
-                          <span className="inline-flex flex-shrink-0 items-center rounded-lg border border-gray-200 bg-gray-50 px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wide text-gray-500">
-                            {t("orders.detail.sku")}
-                          </span>
-
-                          <span className="truncate font-mono text-[9px] text-gray-400">
-                            {item.sku || t("common.states.notAvailable")}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* ===================================================== */}
-                  {/* Qty */}
-                  {/* ===================================================== */}
-                  <div className="sm:col-span-2 flex flex-row sm:flex-col items-center justify-between sm:justify-center sm:items-center mt-1 sm:mt-0">
-                    <div className="flex flex-row sm:flex-col items-center gap-1 sm:gap-0 w-full">
-                      <span className="text-[9px] sm:hidden font-bold uppercase tracking-wide text-gray-400">
-                        {t("orders.detail.qty")}
-                      </span>
-
-                      <div
-                        className="
-                    inline-flex
-                    h-5
-                    sm:h-10
-                    min-w-[32px]
-                    sm:min-w-[54px]
-                    items-center
-                    justify-center
-                    rounded-md
-                    sm:rounded-2xl
-                    border
-                    border-secondary/10
-                    bg-gradient-to-br
-                    from-secondary/8
-                    to-violet-50
-                    px-1
-                    sm:px-4
-                    shadow-sm
-                  "
-                      >
-                        <span className="text-[8px] sm:text-sm font-black text-secondary">
-                          ×{item.qty}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* ===================================================== */}
-                  {/* Unit Price */}
-                  {/* ===================================================== */}
-                  <div className="sm:col-span-2 flex flex-row sm:flex-col items-center justify-between sm:justify-end mt-1 sm:mt-0">
-                    <div className="flex flex-row sm:flex-col items-center gap-1 sm:gap-0 w-full sm:text-right">
-                      <span className="text-[9px] sm:hidden font-bold uppercase tracking-wide text-gray-400">
-                        {t("orders.detail.unitPrice")}
-                      </span>
-
-                      <div className="flex flex-row md:flex-col items-center gap-1 bg-gray-50 md:bg-white px-1">
-                        <p className="text-[10px] sm:text-sm font-bold tracking-tight text-gray-700">
-                          {Number(item.unit_price).toLocaleString()}
-                        </p>
-                        <p className="text-[7px] sm:text-[10px] font-semibold uppercase tracking-[0.18em] text-gray-400">
-                          ETB
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* ===================================================== */}
-                  {/* Total */}
-                  {/* ===================================================== */}
-                  <div className="sm:col-span-2 flex flex-row sm:flex-col items-center justify-between sm:justify-end mt-1 sm:mt-0">
-                    <div className="flex flex-row sm:flex-col items-center gap-1 sm:gap-0 w-full sm:text-right">
-                      <span className="text-[9px] sm:hidden font-bold uppercase tracking-wide text-gray-400">
-                        {t("orders.detail.total")}
-                      </span>
-
-                      <div className="flex flex-row md:flex-col items-center gap-1 bg-gray-50 md:bg-white px-1">
-                        <p className="text-[11px] sm:text-base font-black tracking-tight text-gray-900">
-                          {Number(item.line_total).toLocaleString()}
-                        </p>
-                        <p className="text-[7px] sm:text-[10px] font-bold uppercase tracking-[0.18em] text-secondary">
-                          ETB
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </motion.div>
-              ))}
-            </div>
-          </div>
+          {vendorOrder.delivery.status && (
+            <span
+              className={`rounded-full px-2 py-1 text-[8px] font-bold uppercase ${getDeliveryStatusBadge(
+                vendorOrder.delivery.status,
+              )}`}
+            >
+              {displayDeliveryStatus}
+            </span>
+          )}
         </div>
       )}
+
+      {/* Product Items */}
+      <div className="p-3 sm:p-4">
+        {/* Items Heading */}
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-secondary/10">
+              <Package className="h-3.5 w-3.5 text-secondary" />
+            </div>
+
+            <div className="min-w-0">
+              <p className="text-[8px] font-bold uppercase tracking-[0.16em] text-gray-400">
+                {t("orders.detail.orderItems")}
+              </p>
+              <h4 className="text-xs font-bold text-gray-800">
+                {t("orders.detail.orderItemsCount", {
+                  count: vendorOrder.items.length,
+                })}
+              </h4>
+            </div>
+          </div>
+
+          <span className="shrink-0 rounded-lg bg-gray-50 px-2 py-1 text-[9px] font-semibold text-gray-500">
+            {vendorOrder.items.length}{" "}
+            {t("orders.detail.vendorProducts")}
+          </span>
+        </div>
+
+        {/* Product List */}
+        {vendorOrder.items.length > 0 ? (
+          <div className="overflow-hidden rounded-xl border border-gray-100">
+            {vendorOrder.items.map((item, idx) => (
+              <motion.div
+                key={item.id}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{
+                  duration: 0.2,
+                  delay: idx * 0.03,
+                }}
+                className={`
+                  flex flex-col gap-2.5 p-2.5 sm:p-3
+                  transition-colors duration-200
+                  hover:bg-purple-50/40
+                  ${idx !== vendorOrder.items.length - 1
+                    ? "border-b border-gray-100"
+                    : ""}
+                `}
+              >
+                {/* Product Details */}
+                <div className="flex min-w-0 items-center gap-2.5">
+                  {/* Product Image */}
+                  <div className="
+                    relative h-10 w-10 shrink-0 overflow-hidden
+                    rounded-lg border border-gray-100 bg-gray-50
+                    sm:h-12 sm:w-12
+                  ">
+                    {item.product_image ? (
+                      <img
+                        src={item.product_image}
+                        alt={item.title}
+                        loading="lazy"
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center">
+                        <ImageIcon className="h-4 w-4 text-gray-300" />
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Product Name and SKU */}
+                  <div className="min-w-0 flex-1">
+                    <h5 className="truncate text-[11px] font-bold text-gray-800 sm:text-xs">
+                      {item.title}
+                    </h5>
+
+                    <div className="mt-1 flex min-w-0 items-center gap-1.5">
+                      <span className="shrink-0 rounded border border-gray-200 bg-gray-50 px-1.5 py-0.5 text-[7px] font-bold uppercase text-gray-400">
+                        {t("orders.detail.sku")}
+                      </span>
+
+                      <span className="truncate font-mono text-[9px] text-gray-400">
+                        {item.sku || t("common.states.notAvailable")}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Price Details */}
+                <div className="grid grid-cols-3 gap-1.5">
+                  {/* Quantity */}
+                  <div className="min-w-0 rounded-lg bg-gray-50 px-2 py-1.5">
+                    <p className="text-[8px] font-semibold uppercase tracking-wide text-gray-400">
+                      {t("orders.detail.qty")}
+                    </p>
+                    <p className="mt-0.5 truncate text-[10px] font-bold text-secondary sm:text-xs">
+                      ×{item.qty}
+                    </p>
+                  </div>
+
+                  {/* Unit Price */}
+                  <div className="min-w-0 rounded-lg bg-gray-50 px-2 py-1.5">
+                    <p className="text-[8px] font-semibold uppercase tracking-wide text-gray-400">
+                      {t("orders.detail.unitPrice")}
+                    </p>
+                    <p className="mt-0.5 truncate text-[10px] font-bold text-gray-700 sm:text-xs">
+                      {Number(item.unit_price).toLocaleString()}{" "}
+                      <span className="text-[8px] font-medium text-gray-400">
+                        ETB
+                      </span>
+                    </p>
+                  </div>
+
+                  {/* Total */}
+                  <div className="min-w-0 rounded-lg border border-secondary/10 bg-secondary/5 px-2 py-1.5">
+                    <p className="text-[8px] font-semibold uppercase tracking-wide text-gray-400">
+                      {t("orders.detail.total")}
+                    </p>
+                    <p className="mt-0.5 truncate text-[10px] font-black text-secondary sm:text-xs">
+                      {Number(item.line_total).toLocaleString()}{" "}
+                      <span className="text-[8px] font-semibold">
+                        ETB
+                      </span>
+                    </p>
+                  </div>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-xl border border-dashed border-gray-200 py-5 text-center text-xs text-gray-400">
+            {t("orders.messages.noVendorOrders")}
+          </div>
+        )}
+      </div>
     </motion.div>
   );
 });
+
 VendorOrderCard.displayName = "VendorOrderCard";
+
 
 // Premium Financial Overview Card (Aggregated)
 const FinancialCard = memo(({ order }: { order: MasterOrder }) => {
@@ -1044,11 +940,50 @@ export function OrderDetailModal({
                          The lg:col-span-4 wrapper is inside the vendor-orders block
                          which nests FinancialCard/TimelineCard into this column.
                          Preserved verbatim per "preserve everything" instruction. */}
-                      <div className="col-span-12 lg:col-span-4 space-y-6">
-                        {order.vendor_orders.map((vo) => (
-                          <VendorOrderCard key={vo.id} vendorOrder={vo} />
-                        ))}
-                      </div>
+                   {/* Vendor Orders: horizontal cards on mobile, vertical on desktop */}
+<div
+  className="
+    flex
+    w-full
+    flex-row
+    gap-3
+    overflow-x-auto
+    overflow-y-hidden
+    snap-x
+    snap-mandatory
+    pb-3
+    -mx-1
+    px-1
+    scrollbar-thin
+    scrollbar-thumb-purple-200
+    scrollbar-track-transparent
+    lg:mx-0
+    lg:flex-col
+    lg:overflow-x-visible
+    lg:overflow-y-visible
+    lg:snap-none
+    lg:gap-5
+    lg:px-0
+    lg:pb-0
+  "
+>
+  {order.vendor_orders.map((vo) => (
+    <div
+      key={vo.id}
+      className="
+        w-[85vw]
+        max-w-[360px]
+        min-w-0
+        flex-shrink-0
+        snap-start
+        lg:w-full
+        lg:max-w-none
+      "
+    >
+      <VendorOrderCard vendorOrder={vo} />
+    </div>
+  ))}
+</div>
                     </div>
                   ) : (
                     <motion.div

@@ -1,6 +1,4 @@
 
-// src/components/dashboard/notifications/NotificationsPage.tsx
-
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -337,10 +335,10 @@ export default function NotificationsPage({
                   return (
                     <div
                       key={n.id}
-                      className={`group relative flex w-full items-center gap-3 overflow-hidden rounded-2xl border p-3.5 text-left transition-all duration-200 sm:gap-4 sm:p-4 ${
+                      className={`group relative flex w-full items-center gap-3 overflow-hidden rounded-2xl border border-red-400  p-3.5 text-left transition-all duration-200 hover:border-red-500 hover:bg-red-50 sm:gap-4 sm:p-4 ${
                         n.is_read
-                          ? "border-gray-100 bg-white hover:border-gray-200 hover:shadow-sm"
-                          : "border-secondary/15 bg-gradient-to-r from-secondary/[0.07] via-white to-white shadow-[0_2px_10px_rgba(0,0,0,0.03)] hover:border-secondary/25 hover:shadow-sm"
+                          ? "bg-white hover:shadow-sm"
+                          : "bg-gradient-to-r from-secondary/[0.07] via-white to-white shadow-[0_2px_10px_rgba(0,0,0,0.03)] hover:shadow-sm"
                       }`}
                     >
                       {!n.is_read && (

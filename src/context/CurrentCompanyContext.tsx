@@ -4,12 +4,14 @@ export interface CurrentCompany {
   slug: string;
   name: string;
   role: string;
+   supports_table_service: boolean;
 }
 
 interface CurrentCompanyContextType {
   company: CurrentCompany | null;
   switchCompany: (membership: CurrentCompany) => void;
   clearCompany: () => void;
+
 }
 
 const CurrentCompanyContext = createContext<CurrentCompanyContextType>({
@@ -20,7 +22,8 @@ const CurrentCompanyContext = createContext<CurrentCompanyContextType>({
 
 interface Props {
   children: React.ReactNode;
-  userMemberships?: { company_slug: string; company_name: string; role: string }[] | null;
+  userMemberships?: { company_slug: string; company_name: string; role: string; supports_table_service: boolean }[] | null;
+
 }
 
 export const CurrentCompanyProvider = ({ children, userMemberships }: Props) => {
@@ -42,6 +45,7 @@ export const CurrentCompanyProvider = ({ children, userMemberships }: Props) => 
         slug: first.company_slug,
         name: first.company_name,
         role: first.role,
+        supports_table_service: first.supports_table_service,
       });
       // Optionally persist it so that refreshing keeps this default
       // localStorage.setItem("currentCompany", JSON.stringify({ slug: first.company_slug, name: first.company_name, role: first.role }));

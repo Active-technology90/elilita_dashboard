@@ -107,8 +107,8 @@ export function getEventMeta(
         label: t("events.notification", {
           defaultValue: "Notification",
         }),
-        color: "text-gray-600",
-        bg: "bg-gray-100",
+        color: "text-red-600",
+        bg: "bg-red-50",
       };
   }
 }

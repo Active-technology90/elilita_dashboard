@@ -1,4 +1,3 @@
-
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -24,6 +23,9 @@ import {
   CHART_COLORS,
 } from "./uiHelpers";
 
+// TODO: Remove this mock once backend returns summary.low_stock_products
+const MOCK_LOW_STOCK_PRODUCTS = 2;
+
 const EMPTY_ANALYTICS: AnalyticsOverviewResponse = {
   scope: "company",
   selected_company: null,
@@ -47,7 +49,6 @@ const EMPTY_ANALYTICS: AnalyticsOverviewResponse = {
 };
 
 type Period = "week" | "month" | "year";
-
 
 const formatRangeDate = (
   date: Date,
@@ -748,6 +749,22 @@ export default function Overview({
         analytics.summary.pending_orders ?? 0,
     };
   }, [isSuperAdmin, analytics.summary]);
+
+  // ======================================================
+  // Low Stock Products (temporary frontend-only)
+  // TODO: Replace with backend summary.low_stock_products
+  // ======================================================
+  const lowStockProducts = useMemo(() => {
+    const backendValue = (
+      analytics.summary as Record<string, unknown>
+    )?.low_stock_products;
+
+    if (typeof backendValue === "number") {
+      return backendValue;
+    }
+
+    return MOCK_LOW_STOCK_PRODUCTS;
+  }, [analytics.summary]);
 
   const orderStatusData = useMemo(
     () =>
@@ -1586,6 +1603,7 @@ export default function Overview({
                       summaryData?.products?.toLocaleString() || "0"
                     }
                     icon={Package}
+                    lowStockCount={lowStockProducts}
                     onClick={() =>
                       onNavigate?.("products")
                     }
@@ -1646,6 +1664,7 @@ export default function Overview({
                       summaryData?.products?.toLocaleString() || "0"
                     }
                     icon={Package}
+                    lowStockCount={lowStockProducts}
                     onClick={() =>
                       onNavigate?.("products")
                     }

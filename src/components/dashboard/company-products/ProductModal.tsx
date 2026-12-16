@@ -140,28 +140,40 @@ export function ProductModal({
   const [loadingImages, setLoadingImages] = useState(false);
   const [savedProductId, setSavedProductId] = useState<number | null>(null);
   const [activeSub, setActiveSub] = useState<any>(null);
-  const { company: currentCompany } = useCurrentCompany();
+const { company: currentCompany } = useCurrentCompany();
 
+const [supportsTableService, setSupportsTableService] = useState(false);
   useEffect(() => {
     if (initialCompanyMealPeriods && initialCompanyMealPeriods.length > 0) {
       setCompanyMealPeriods(initialCompanyMealPeriods);
     }
   }, [initialCompanyMealPeriods]);
 
-  useEffect(() => {
-    if (isOpen && companySlug) {
-      getMySubscription(companySlug)
-        .then((res) => setActiveSub(res.data))
-        .catch(console.error);
-      getCompanyDetail(companySlug)
-        .then((res) => {
-          if (Array.isArray(res.data?.meal_periods)) {
-            setCompanyMealPeriods(res.data.meal_periods);
-          }
-        })
-        .catch(console.error);
-    }
-  }, [isOpen, companySlug]);
+ useEffect(() => {
+  if (!isOpen || !companySlug) return;
+
+  // Reset while loading another company's settings
+  setSupportsTableService(false);
+
+  getMySubscription(companySlug)
+    .then((res) => setActiveSub(res.data))
+    .catch(console.error);
+
+  getCompanyDetail(companySlug)
+    .then((res) => {
+      console.log("Company details:", res.data);
+
+      // Get the actual Table Service setting from the API
+      setSupportsTableService(
+        res.data?.supports_table_service === true
+      );
+
+      if (Array.isArray(res.data?.meal_periods)) {
+        setCompanyMealPeriods(res.data.meal_periods);
+      }
+    })
+    .catch(console.error);
+}, [isOpen, companySlug]);
 
   const availableMealPeriods = useMemo(() => {
     const list: { id: string; label: string; icon: string }[] = [];
@@ -238,6 +250,7 @@ export function ProductModal({
     selectedMealPeriods,
     t,
   ]);
+console.log("availableMealPeriods", currentCompany, availableMealPeriods);
 
   const maxFeatured = activeSub?.allowed_max_featured_products || 0;
   const currentFeatured = activeSub?.current_featured_products || 0;
@@ -995,6 +1008,7 @@ export function ProductModal({
                 </div>
 
                 {/* Meal Periods */}
+                {supportsTableService && (
                 <div className="pt-3 border-t border-gray-100">
                   <div className="flex items-center justify-between mb-1.5">
                     <div>
@@ -1083,7 +1097,7 @@ export function ProductModal({
                     )}
                   </div>
                 </div>
-
+                )}
                 {/* Active */}
                 <div className="flex flex-col pt-2 border-t border-gray-100">
                   <div className="flex items-center">
