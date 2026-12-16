@@ -100,6 +100,13 @@ export const hasCustomerName = (order: any): boolean => {
 };
 
 export const resolveCustomerPhone = (order: any): string => {
+  if (
+    order?.is_customer_deleted ||
+    String(order?.customer_username || "").startsWith("deleted_user_")
+  ) {
+    return "";
+  }
+
   const candidate =
     order?.shipping_phone ||
     order?.customer_phone ||

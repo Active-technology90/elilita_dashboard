@@ -204,6 +204,13 @@ const hasCustomerName = (order: any): boolean => {
 };
 
 const resolveCustomerPhone = (order: any): string => {
+  if (
+    order?.is_customer_deleted ||
+    String(order?.customer_username || "").startsWith("deleted_user_")
+  ) {
+    return "";
+  }
+
   const candidate =
     order?.shipping_phone ||
     order?.customer_phone ||
@@ -3795,7 +3802,9 @@ export function VendorOrderDetailModal({
     if (!effectiveOrder || !allOrders.length) return [];
     const customerPhone = effectiveOrder.shipping_phone;
     const companyId = effectiveOrder.company?.id;
-    if (!customerPhone || !companyId) return [];
+    if (!customerPhone || !companyId || effectiveOrder.is_customer_deleted) {
+      return [];
+    }
 
     return allOrders
       .filter(
