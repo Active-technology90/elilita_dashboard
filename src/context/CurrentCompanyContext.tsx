@@ -4,7 +4,7 @@ export interface CurrentCompany {
   slug: string;
   name: string;
   role: string;
-   supports_table_service: boolean;
+  supports_table_service?: boolean;
 }
 
 interface CurrentCompanyContextType {
@@ -22,8 +22,12 @@ const CurrentCompanyContext = createContext<CurrentCompanyContextType>({
 
 interface Props {
   children: React.ReactNode;
-  userMemberships?: { company_slug: string; company_name: string; role: string; supports_table_service: boolean }[] | null;
-
+  userMemberships?: {
+    company_slug: string;
+    company_name: string;
+    role: string;
+    supports_table_service?: boolean;
+  }[] | null;
 }
 
 export const CurrentCompanyProvider = ({ children, userMemberships }: Props) => {

@@ -11,6 +11,7 @@ export interface Membership {
   company_slug: string;
   role: UserRole;
   is_active: boolean;
+  supports_table_service?: boolean;
 }
 
 export interface User {

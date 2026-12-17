@@ -756,7 +756,7 @@ export default function Overview({
   // ======================================================
   const lowStockProducts = useMemo(() => {
     const backendValue = (
-      analytics.summary as Record<string, unknown>
+      analytics.summary as unknown as Record<string, unknown>
     )?.low_stock_products;
 
     if (typeof backendValue === "number") {
