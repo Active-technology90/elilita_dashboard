@@ -1,3 +1,4 @@
+
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Edit, Trash2 } from 'lucide-react';
 import { SkeletonRow } from './SkeletonRow';
@@ -16,6 +17,10 @@ export interface Column<T> {
 interface DataTableProps<T> {
   data: T[];
   columns: Column<T>[];
+
+  // Optional custom row styling. Existing DataTable usages need no changes.
+  rowClassName?: (item: T, index: number) => string;
+
   loading?: boolean;
   emptyMessage?: string;
   onEdit?: (item: T) => void;
@@ -55,6 +60,7 @@ const TEXT_MODE_CLASSES: Record<
 export function DataTable<T extends { id?: number | string; slug?: string }>({
   data,
   columns,
+  rowClassName,
   loading = false,
   emptyMessage = 'No data found',
   onEdit,
@@ -73,10 +79,12 @@ export function DataTable<T extends { id?: number | string; slug?: string }>({
   onRetry,
 }: DataTableProps<T>) {
   const tableScrollRef = useRef<HTMLDivElement>(null);
+
   const [stickyOffsets, setStickyOffsets] = useState<StickyOffsets>({
     second: 0,
     third: 0,
   });
+
   const [showLeftShadow, setShowLeftShadow] = useState(false);
   const [showRightShadow, setShowRightShadow] = useState(false);
   const [stickyEdgeVisible, setStickyEdgeVisible] = useState(false);
@@ -110,12 +118,14 @@ export function DataTable<T extends { id?: number | string; slug?: string }>({
   };
 
   const resolvedTotalItems = totalItems ?? data.length;
+
   const startIndex =
     resolvedTotalItems === 0
       ? 0
       : currentPage
         ? (currentPage - 1) * itemsPerPage + 1
         : 1;
+
   const endIndex = currentPage
     ? Math.min(currentPage * itemsPerPage, resolvedTotalItems)
     : data.length;
@@ -153,6 +163,7 @@ export function DataTable<T extends { id?: number | string; slug?: string }>({
         effectiveStickyColumns >= 2
           ? headerCells[0]?.getBoundingClientRect().width ?? 0
           : 0;
+
       const secondWidth =
         effectiveStickyColumns >= 3
           ? headerCells[1]?.getBoundingClientRect().width ?? 0
@@ -162,6 +173,7 @@ export function DataTable<T extends { id?: number | string; slug?: string }>({
         effectiveStickyColumns >= 2
           ? Math.round(firstWidth * 100) / 100
           : 0;
+
       const nextThird =
         effectiveStickyColumns >= 3
           ? Math.round((firstWidth + secondWidth) * 100) / 100
@@ -195,6 +207,7 @@ export function DataTable<T extends { id?: number | string; slug?: string }>({
       resizeObserver = new ResizeObserver(scheduleMeasurement);
 
       const headerCells = getHeaderCells();
+
       headerCells
         .slice(0, effectiveStickyColumns)
         .forEach((cell) => resizeObserver?.observe(cell));
@@ -205,7 +218,9 @@ export function DataTable<T extends { id?: number | string; slug?: string }>({
       resizeObserver.observe(scrollContainer);
     }
 
-    window.addEventListener('resize', scheduleMeasurement, { passive: true });
+    window.addEventListener('resize', scheduleMeasurement, {
+      passive: true,
+    });
 
     if (typeof document !== 'undefined' && document.fonts) {
       void document.fonts.ready.then(() => {
@@ -235,7 +250,8 @@ export function DataTable<T extends { id?: number | string; slug?: string }>({
 
       setShowLeftShadow(scrollLeft > 0);
       setShowRightShadow(maxScroll > 0 && scrollLeft < maxScroll - 1);
-      // Sticky edge shadow shows whenever there is any horizontal scroll possible
+
+      // Sticky edge shadow shows whenever horizontal scrolling is possible.
       setStickyEdgeVisible(maxScroll > 0);
     };
 
@@ -246,12 +262,15 @@ export function DataTable<T extends { id?: number | string; slug?: string }>({
     });
 
     let resizeObserver: ResizeObserver | undefined;
+
     if (typeof ResizeObserver !== 'undefined') {
       resizeObserver = new ResizeObserver(updateShadows);
       resizeObserver.observe(scrollContainer);
     }
 
-    window.addEventListener('resize', updateShadows, { passive: true });
+    window.addEventListener('resize', updateShadows, {
+      passive: true,
+    });
 
     return () => {
       scrollContainer.removeEventListener('scroll', updateShadows);
@@ -283,32 +302,27 @@ export function DataTable<T extends { id?: number | string; slug?: string }>({
     `;
   };
 
-  const getStickyCellClass = (columnIndex: number, rowIndex: number) => {
+  // Sticky cells inherit the row background so custom row colors remain visible.
+  const getStickyCellClass = (columnIndex: number) => {
     if (columnIndex >= effectiveStickyColumns) return '';
-
-    const backgroundClass =
-      rowIndex % 2 === 0 ? 'bg-white' : 'bg-gray-50';
 
     if (columnIndex === 0) {
       return `
         md:sticky md:left-0 md:z-20
-        ${backgroundClass}
-        group-hover:bg-gray-100
+        bg-inherit
       `;
     }
 
     if (columnIndex === 1) {
       return `
         md:sticky md:left-[var(--sticky-left-2)] md:z-20
-        ${backgroundClass}
-        group-hover:bg-gray-100
+        bg-inherit
       `;
     }
 
     return `
       md:sticky md:left-[var(--sticky-left-3)] md:z-20
-      ${backgroundClass}
-      group-hover:bg-gray-100
+      bg-inherit
     `;
   };
 
@@ -323,7 +337,7 @@ export function DataTable<T extends { id?: number | string; slug?: string }>({
   return (
     <div className="w-full max-w-full overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm sm:rounded-xl">
       <div className="relative">
-        {/* Left scroll shadow (only when scrolled right) */}
+        {/* Left scroll shadow */}
         <div
           aria-hidden="true"
           className={`pointer-events-none absolute inset-y-0 left-0 z-40 w-6 bg-gradient-to-r from-black/10 to-transparent transition-opacity duration-200 ${
@@ -331,7 +345,7 @@ export function DataTable<T extends { id?: number | string; slug?: string }>({
           }`}
         />
 
-        {/* Right scroll shadow (only when more content exists to the right) */}
+        {/* Right scroll shadow */}
         <div
           aria-hidden="true"
           className={`pointer-events-none absolute inset-y-0 right-0 z-40 w-6 bg-gradient-to-l from-black/10 to-transparent transition-opacity duration-200 ${
@@ -353,7 +367,7 @@ export function DataTable<T extends { id?: number | string; slug?: string }>({
             } as React.CSSProperties
           }
         >
-          {/* Sticky column edge shadow — small vertical shadow on the right edge of the last sticky column */}
+          {/* Sticky column edge shadow */}
           {effectiveStickyColumns > 0 && (
             <div
               aria-hidden="true"
@@ -374,6 +388,7 @@ export function DataTable<T extends { id?: number | string; slug?: string }>({
                   const stickyClass = getStickyHeaderClass(index);
                   const headerTextClass = getHeaderTextClass(index);
                   const key = getColumnKey(column);
+
                   const isLastSticky =
                     index === effectiveStickyColumns - 1 &&
                     effectiveStickyColumns > 0;
@@ -388,7 +403,10 @@ export function DataTable<T extends { id?: number | string; slug?: string }>({
                       <SortableHeader
                         key={key}
                         field={column.sortKey || (column.key as string)}
-                        currentSort={{ field: sortField, order: sortOrder }}
+                        currentSort={{
+                          field: sortField,
+                          order: sortOrder,
+                        }}
                         onSort={onSort}
                         className={`
                           px-3 py-2.5
@@ -397,7 +415,11 @@ export function DataTable<T extends { id?: number | string; slug?: string }>({
                           sm:px-4 sm:py-3 sm:text-xs
                           ${headerTextClass}
                           ${stickyClass}
-                          ${isLastSticky ? 'md:shadow-[6px_0_10px_-6px_rgba(15,23,42,0.22)]' : ''}
+                          ${
+                            isLastSticky
+                              ? 'md:shadow-[6px_0_10px_-6px_rgba(15,23,42,0.22)]'
+                              : ''
+                          }
                           ${column.className || ''}
                         `}
                       >
@@ -421,7 +443,11 @@ export function DataTable<T extends { id?: number | string; slug?: string }>({
                         sm:px-4 sm:py-3 sm:text-xs
                         ${headerTextClass}
                         ${stickyClass}
-                        ${isLastSticky ? 'md:shadow-[6px_0_10px_-6px_rgba(15,23,42,0.22)]' : ''}
+                        ${
+                          isLastSticky
+                            ? 'md:shadow-[6px_0_10px_-6px_rgba(15,23,42,0.22)]'
+                            : ''
+                        }
                         ${column.className || ''}
                       `}
                     >
@@ -483,92 +509,112 @@ export function DataTable<T extends { id?: number | string; slug?: string }>({
                   </td>
                 </tr>
               ) : (
-                data.map((item, rowIndex) => (
-                  <tr
-                    key={item.id ?? item.slug ?? rowIndex}
-                    className="group odd:bg-white even:bg-gray-50 transition-colors duration-100 hover:bg-gray-100"
-                  >
-                    {columns.map((column, columnIndex) => {
-                      const isLastSticky =
-                        columnIndex === effectiveStickyColumns - 1 &&
-                        effectiveStickyColumns > 0;
+                data.map((item, rowIndex) => {
+                  const customRowClass =
+                    rowClassName?.(item, rowIndex) ?? '';
 
-                      return (
-                        <td
-                          key={getColumnKey(column)}
-                          className={`
-                            px-3 py-2.5
-                            align-middle
-                            text-xs
-                            leading-5
-                            text-gray-700
-                            sm:px-4 sm:py-3 sm:text-sm
-                            ${getStickyCellClass(columnIndex, rowIndex)}
-                            ${isLastSticky ? 'md:shadow-[6px_0_10px_-6px_rgba(15,23,42,0.22)]' : ''}
-                            ${column.className || ''}
-                          `}
-                        >
-                          {renderCell(item, column, rowIndex)}
+                  return (
+                    <tr
+                      key={item.id ?? item.slug ?? rowIndex}
+                      className={`
+                        group transition-colors duration-150
+                        ${
+                          customRowClass
+                            ? customRowClass
+                            : 'odd:bg-white even:bg-gray-50 hover:bg-gray-100'
+                        }
+                      `}
+                    >
+                      {columns.map((column, columnIndex) => {
+                        const isLastSticky =
+                          columnIndex === effectiveStickyColumns - 1 &&
+                          effectiveStickyColumns > 0;
+
+                        return (
+                          <td
+                            key={getColumnKey(column)}
+                            className={`
+                              px-3 py-2.5
+                              align-middle
+                              text-xs
+                              leading-5
+                              text-gray-700
+                              sm:px-4 sm:py-3 sm:text-sm
+                              ${getStickyCellClass(columnIndex)}
+                              ${
+                                isLastSticky
+                                  ? 'md:shadow-[6px_0_10px_-6px_rgba(15,23,42,0.22)]'
+                                  : ''
+                              }
+                              ${column.className || ''}
+                            `}
+                          >
+                            {renderCell(item, column, rowIndex)}
+                          </td>
+                        );
+                      })}
+
+                      {(onEdit || onDelete) && (
+                        <td className="w-[1%] whitespace-nowrap px-2 py-1.5 text-right sm:px-3 sm:py-2">
+                          <div className="flex items-center justify-end gap-1">
+                            {onEdit && (
+                              <button
+                                type="button"
+                                onClick={() => onEdit(item)}
+                                className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg text-secondary transition-colors hover:bg-secondary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/40 focus-visible:ring-offset-1"
+                                title="Edit"
+                                aria-label="Edit"
+                              >
+                                <Edit
+                                  className="h-4 w-4"
+                                  aria-hidden="true"
+                                />
+                              </button>
+                            )}
+
+                            {onDelete && (
+                              <button
+                                type="button"
+                                onClick={() => onDelete(item)}
+                                className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg text-red-600 transition-colors hover:bg-red-50 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40 focus-visible:ring-offset-1"
+                                title="Delete"
+                                aria-label="Delete"
+                              >
+                                <Trash2
+                                  className="h-4 w-4"
+                                  aria-hidden="true"
+                                />
+                              </button>
+                            )}
+                          </div>
                         </td>
-                      );
-                    })}
-
-                    {(onEdit || onDelete) && (
-                      <td className="w-[1%] whitespace-nowrap px-2 py-1.5 text-right sm:px-3 sm:py-2">
-                        <div className="flex items-center justify-end gap-1">
-                          {onEdit && (
-                            <button
-                              type="button"
-                              onClick={() => onEdit(item)}
-                              className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg text-secondary transition-colors hover:bg-secondary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/40 focus-visible:ring-offset-1"
-                              title="Edit"
-                              aria-label="Edit"
-                            >
-                              <Edit
-                                className="h-4 w-4"
-                                aria-hidden="true"
-                              />
-                            </button>
-                          )}
-
-                          {onDelete && (
-                            <button
-                              type="button"
-                              onClick={() => onDelete(item)}
-                              className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg text-red-600 transition-colors hover:bg-red-50 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40 focus-visible:ring-offset-1"
-                              title="Delete"
-                              aria-label="Delete"
-                            >
-                              <Trash2
-                                className="h-4 w-4"
-                                aria-hidden="true"
-                              />
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    )}
-                  </tr>
-                ))
+                      )}
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
         </div>
       </div>
 
-    {!loading &&
-  !errorMessage &&
-  currentPage !== undefined &&
-  currentPage > 0 &&
-  totalPages !== undefined &&
-  totalPages > 1 &&
-  onPageChange && (
+      {!loading &&
+        !errorMessage &&
+        currentPage !== undefined &&
+        currentPage > 0 &&
+        totalPages !== undefined &&
+        totalPages > 1 &&
+        onPageChange && (
           <div className="flex flex-col items-center justify-between gap-2 border-t border-gray-200 bg-gray-50/80 px-3 py-2.5 sm:flex-row sm:gap-4 sm:px-4 md:px-6">
             <div className="order-2 text-center text-[11px] leading-5 text-gray-500 sm:order-1 sm:text-left sm:text-xs">
               Showing{' '}
-              <span className="font-medium text-gray-700">{startIndex}</span>{' '}
+              <span className="font-medium text-gray-700">
+                {startIndex}
+              </span>{' '}
               to{' '}
-              <span className="font-medium text-gray-700">{endIndex}</span>{' '}
+              <span className="font-medium text-gray-700">
+                {endIndex}
+              </span>{' '}
               of{' '}
               <span className="font-medium text-gray-700">
                 {resolvedTotalItems}

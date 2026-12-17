@@ -12,6 +12,15 @@ import {
 import PageHeader from "../../ui/PageHeader";
 import { getNotificationRoute } from "../../../utils/notificationRouting";
 
+/** Solid red Bell used in the PageHeader. */
+const RedSolidBell = ((props: any) => (
+  <Bell
+    {...props}
+    fill="currentColor"
+    style={{ ...props.style, color: "#dc2626" }}
+  />
+)) as typeof Bell;
+
 function getNotificationDateGroup(iso: string): string {
   try {
     const date = new Date(iso);
@@ -122,11 +131,7 @@ export default function NotificationsPage({
 
   const isInitialLoading = loading && notificationCount === 0;
 
-  const allCount = Math.max(
-    totalCount,
-    unread,
-    notificationCount,
-  );
+  const allCount = Math.max(totalCount, unread, notificationCount);
 
   const headerSubtitle = isInitialLoading
     ? t("loadingNotifications")
@@ -166,10 +171,7 @@ export default function NotificationsPage({
     }
 
     // Otherwise use the central router
-    const route = getNotificationRoute(
-      notification.event,
-      notification,
-    );
+    const route = getNotificationRoute(notification.event, notification);
 
     if (route) {
       navigate(route);
@@ -186,13 +188,11 @@ export default function NotificationsPage({
     <div className="bg-white rounded-2xl shadow-sm border border-gray-200/80 p-4 sm:p-6 lg:p-8">
       <PageHeader
         title={t("title")}
-        description={
-          <span aria-live="polite">{headerSubtitle}</span>
-        }
-        icon={Bell}
+        description={<span aria-live="polite">{headerSubtitle}</span>}
+        icon={RedSolidBell}
         badge={
           unread > 0 && !isInitialLoading ? (
-            <span className="inline-flex items-center rounded-full bg-secondary/10 px-2.5 py-1 text-[10px] font-bold text-secondary sm:text-xs">
+            <span className="inline-flex items-center rounded-full bg-red-50 px-2.5 py-1 text-[10px] font-bold text-red-600 sm:text-xs">
               {t("unreadBadge", { count: unread })}
             </span>
           ) : undefined
@@ -206,10 +206,7 @@ export default function NotificationsPage({
               className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-secondary px-3.5 py-2.5 text-xs font-semibold text-white shadow-sm transition hover:bg-secondary/85 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/60 focus-visible:ring-offset-2 sm:w-auto sm:text-sm"
             >
               <CheckCheck className="h-4 w-4" />
-
-              {markingAll
-                ? t("marking")
-                : t("markAllRead")}
+              {markingAll ? t("marking") : t("markAllRead")}
             </button>
           ) : undefined
         }
@@ -266,11 +263,14 @@ export default function NotificationsPage({
         </div>
       ) : filtered.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-12 sm:py-20 text-center px-4 rounded-2xl border border-gray-100 bg-white">
-          <div className="h-14 w-14 sm:h-16 sm:w-16 rounded-full bg-gray-100 flex items-center justify-center mb-4">
+          <div className="h-14 w-14 sm:h-16 sm:w-16 rounded-full bg-red-50 flex items-center justify-center mb-4">
             {filter === "unread" ? (
               <CheckCheck className="h-7 w-7 sm:h-8 sm:w-8 text-gray-400" />
             ) : (
-              <Bell className="h-7 w-7 sm:h-8 sm:w-8 text-gray-400" />
+              <Bell
+                className="h-7 w-7 sm:h-8 sm:w-8 text-red-600 fill-red-600"
+                strokeWidth={1.5}
+              />
             )}
           </div>
 
@@ -299,9 +299,7 @@ export default function NotificationsPage({
               disabled={loadingMore}
               className="mt-4 inline-flex items-center gap-2 rounded-xl bg-secondary px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-secondary/85 disabled:opacity-60"
             >
-              {loadingMore
-                ? t("loadingOlder")
-                : t("loadOlder")}
+              {loadingMore ? t("loadingOlder") : t("loadOlder")}
             </button>
           )}
         </div>
@@ -310,9 +308,7 @@ export default function NotificationsPage({
           {grouped.map((group) => (
             <section
               key={group.label}
-              aria-label={
-                dateGroupLabels[group.label] ?? group.label
-              }
+              aria-label={dateGroupLabels[group.label] ?? group.label}
             >
               <div className="flex items-center justify-between px-1 mb-2">
                 <h2 className="text-xs font-bold uppercase tracking-wider text-gray-400">
@@ -326,8 +322,14 @@ export default function NotificationsPage({
 
               <div className="space-y-2.5">
                 {group.items.map((n) => {
-                  const { Icon, label, color, bg } =
-                    getEventMeta(n.event, t);
+                  const {
+                    Icon,
+                    label,
+                    color,
+                    bg,
+                    filled,
+                    labelColor,
+                  } = getEventMeta(n.event, t);
 
                   // Translate backend notification content
                   const content = getNotificationContent(n, t);
@@ -335,7 +337,7 @@ export default function NotificationsPage({
                   return (
                     <div
                       key={n.id}
-                      className={`group relative flex w-full items-center gap-3 overflow-hidden rounded-2xl border border-red-400  p-3.5 text-left transition-all duration-200 hover:border-red-500 hover:bg-red-50 sm:gap-4 sm:p-4 ${
+                      className={`group relative flex w-full items-center gap-3 overflow-hidden rounded-2xl border border-secondary/20 p-3.5 text-left transition-all duration-200 hover:border-secondary hover:bg-red-50 sm:gap-4 sm:p-4 ${
                         n.is_read
                           ? "bg-white hover:shadow-sm"
                           : "bg-gradient-to-r from-secondary/[0.07] via-white to-white shadow-[0_2px_10px_rgba(0,0,0,0.03)] hover:shadow-sm"
@@ -362,19 +364,25 @@ export default function NotificationsPage({
                         }
                         className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/60 focus-visible:ring-offset-2 sm:gap-4"
                       >
+                        {/* Notification icon */}
                         <span
                           className={`flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl ${bg} ring-1 ring-black/[0.03] sm:h-12 sm:w-12`}
                         >
                           <Icon
                             className={`h-5 w-5 ${color}`}
+                            fill={filled ? "currentColor" : "none"}
+                            strokeWidth={1.8}
                             aria-hidden="true"
                           />
                         </span>
 
                         <span className="min-w-0 flex-1">
                           <span className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                            {/* Label: uses labelColor when provided */}
                             <span
-                              className={`text-[10px] font-bold uppercase tracking-[0.08em] sm:text-[11px] ${color}`}
+                              className={`text-[10px] font-bold uppercase tracking-[0.08em] sm:text-[11px] ${
+                                labelColor ?? color
+                              }`}
                             >
                               {label}
                             </span>
@@ -389,7 +397,6 @@ export default function NotificationsPage({
                                   className="h-1.5 w-1.5 rounded-full bg-secondary"
                                   aria-hidden="true"
                                 />
-
                                 {t("new")}
                               </span>
                             )}
@@ -411,6 +418,7 @@ export default function NotificationsPage({
                         </span>
                       </button>
 
+                      {/* Open notification details */}
                       <button
                         type="button"
                         onClick={() => handleNotificationRoute(n)}

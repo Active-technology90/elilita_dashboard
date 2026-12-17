@@ -152,8 +152,7 @@ export default function NonSuperAdminView({
       if (validateStep(currentStep)) {
         setCurrentStep(Math.min(3, currentStep + 1));
       } else {
-        // alert(t("pleaseFillRequired"));
-        toast.error("pleaseFillRequired")
+        toast.error("pleaseFillRequired");
       }
     } else {
       setCurrentStep(Math.min(2, currentStep + 1));
@@ -169,8 +168,6 @@ export default function NonSuperAdminView({
     userCompanyRole === "admin" ||
     userCompanyRole === "super_admin";
 
-  // In View Mode: only show steps 1-3 (Basic Info, Location, Media)
-  // In Edit Mode: show all 4 steps including Review
   const visibleStepLabels = isEditingActive
     ? [
         t("step1Title"),
@@ -183,7 +180,6 @@ export default function NonSuperAdminView({
   const maxStep = isEditingActive ? 3 : 2;
 
   const stepIcons = [
-    // Basic Information
     <svg
       key="basic"
       xmlns="http://www.w3.org/2000/svg"
@@ -198,7 +194,6 @@ export default function NonSuperAdminView({
     >
       <path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4" />
     </svg>,
-    // Location & Contact
     <svg
       key="location"
       xmlns="http://www.w3.org/2000/svg"
@@ -214,7 +209,6 @@ export default function NonSuperAdminView({
       <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
       <circle cx="12" cy="10" r="3" />
     </svg>,
-    // Media & Documents
     <svg
       key="media"
       xmlns="http://www.w3.org/2000/svg"
@@ -231,7 +225,6 @@ export default function NonSuperAdminView({
       <circle cx="8.5" cy="8.5" r="1.5" />
       <polyline points="21 15 16 10 5 21" />
     </svg>,
-    // Review & Submit
     <svg
       key="review"
       xmlns="http://www.w3.org/2000/svg"
@@ -250,9 +243,9 @@ export default function NonSuperAdminView({
   ];
 
   return (
-    <div className="flex w-full max-w-full flex-col items-start gap-4 lg:h-full lg:min-h-0 lg:flex-row lg:gap-5 lg:overflow-hidden">
-      {/* Left: Company Identity Sidebar */}
-      <div className="flex w-full flex-shrink-0 flex-col gap-3 lg:h-full lg:w-[300px] lg:self-start lg:overflow-hidden xl:w-[320px] 2xl:w-[360px]">
+    <div className="flex w-full max-w-full flex-col items-start gap-4 p-4 lg:min-h-[640px] lg:flex-row lg:gap-5">
+      {/* Left: Company Identity Sidebar — full height, no clip */}
+      <div className="flex w-full flex-shrink-0 flex-col gap-3 lg:w-[300px] lg:self-start xl:w-[320px] 2xl:w-[360px]">
         {loading ? (
           <SkeletonCard />
         ) : (
@@ -268,12 +261,12 @@ export default function NonSuperAdminView({
       </div>
 
       {/* Right: Main Workspace */}
-      <div className="flex w-full min-w-0 flex-1 flex-col gap-3 lg:h-full lg:min-h-0 lg:overflow-hidden">
+      <div className="flex w-full min-w-0 flex-1 flex-col gap-3 lg:max-h-[calc(100vh-200px)] lg:overflow-y-auto lg:pr-1">
         {loading ? (
           <SkeletonWorkspace />
         ) : (
           companies.length > 0 && (
-            <div className="flex flex-col gap-3 lg:h-full lg:min-h-0 lg:overflow-hidden">
+            <div className="flex flex-col gap-3">
               {/* Workspace Header */}
               <div className="z-20 flex-shrink-0 rounded-xl border border-gray-200 bg-white shadow-sm">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-4 py-3">
@@ -407,7 +400,6 @@ export default function NonSuperAdminView({
 
                 {/* Stepper - Always Visible */}
                 <div className="border-t border-gray-100 bg-gray-50/50 px-4 py-3">
-                  {/* Desktop Stepper */}
                   <div className="hidden md:block">
                     <div className="flex items-center">
                       {visibleStepLabels.map((label, index) => (
@@ -467,7 +459,6 @@ export default function NonSuperAdminView({
                     </div>
                   </div>
 
-                  {/* Mobile Stepper */}
                   <div className="md:hidden">
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-xs font-medium text-gray-500">
@@ -501,45 +492,67 @@ export default function NonSuperAdminView({
                 </div>
               </div>
 
-              {/* Scrollable workspace content: form + footer */}
-              <div className="min-h-0 flex-1 lg:overflow-y-auto lg:overscroll-contain lg:pr-1 lg:scrollbar-thin lg:scrollbar-track-transparent lg:scrollbar-thumb-gray-300">
-                <div className="flex flex-col gap-4 pb-1">
-                  {/* Form Container */}
-                  <div className="rounded-xl border border-gray-200 bg-white shadow-sm">
-                    <CompanyForm
-                      formData={formData}
-                      setFormData={setFormData}
-                      formErrors={formErrors}
-                      categories={categories}
-                      subcategories={subcategories}
-                      logoPreview={logoPreview}
-                      coverPreview={coverPreview}
-                      onLogoFileChange={onLogoFileChange}
-                      onCoverFileChange={onCoverFileChange}
-                      isEditingActive={isEditingActive}
-                      canManageActiveStatus={false}
-                      isSuperAdmin={false}
-                      isMarketing={false}
-                      headCompanies={headCompanies}
-                      submitting={submitting}
-                      editingSlug={editingSlug}
-                      headCompanyName={headCompanyName}
-                      currentStep={currentStep}
-                      agreedToTerms={agreedToTerms}
-                      onAgreedToTermsChange={onAgreedToTermsChange}
-                      onSubmit={onSubmit}
-                      onClose={onCloseForm}
-                    />
-                  </div>
+              {/* Form Container */}
+              <div className="rounded-xl border border-gray-200 bg-white shadow-sm">
+                <CompanyForm
+                  formData={formData}
+                  setFormData={setFormData}
+                  formErrors={formErrors}
+                  categories={categories}
+                  subcategories={subcategories}
+                  logoPreview={logoPreview}
+                  coverPreview={coverPreview}
+                  onLogoFileChange={onLogoFileChange}
+                  onCoverFileChange={onCoverFileChange}
+                  isEditingActive={isEditingActive}
+                  canManageActiveStatus={false}
+                  isSuperAdmin={false}
+                  isMarketing={false}
+                  headCompanies={headCompanies}
+                  submitting={submitting}
+                  editingSlug={editingSlug}
+                  headCompanyName={headCompanyName}
+                  currentStep={currentStep}
+                  agreedToTerms={agreedToTerms}
+                  onAgreedToTermsChange={onAgreedToTermsChange}
+                  onSubmit={onSubmit}
+                  onClose={onCloseForm}
+                />
+              </div>
 
-                  {/* Navigation Footer */}
-                  <div className="rounded-xl border border-gray-200 bg-white px-4 py-3 shadow-sm">
-                    <div className="flex items-center justify-between gap-3">
+              {/* Navigation Footer */}
+              <div className="rounded-xl border border-gray-200 bg-white px-4 py-3 shadow-sm">
+                <div className="flex items-center justify-between gap-3">
+                  <button
+                    type="button"
+                    onClick={handlePrevStep}
+                    disabled={currentStep === 0}
+                    className="flex-1 sm:flex-none px-4 py-2 rounded-lg border border-gray-300 text-xs font-semibold text-gray-600 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-150 flex items-center justify-center gap-1.5"
+                  >
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <line x1="19" y1="12" x2="5" y2="12" />
+                      <polyline points="12 19 5 12 12 5" />
+                    </svg>
+                    {t("previous")}
+                  </button>
+
+                  {isEditingActive ? (
+                    currentStep === 3 ? (
                       <button
                         type="button"
-                        onClick={handlePrevStep}
-                        disabled={currentStep === 0}
-                        className="flex-1 sm:flex-none px-4 py-2 rounded-lg border border-gray-300 text-xs font-semibold text-gray-600 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-150 flex items-center justify-center gap-1.5"
+                        onClick={onSubmit}
+                        disabled={submitting}
+                        className="flex-1 sm:flex-none px-6 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors duration-150 disabled:opacity-50 shadow-sm flex items-center justify-center gap-1.5"
                       >
                         <svg
                           xmlns="http://www.w3.org/2000/svg"
@@ -552,85 +565,58 @@ export default function NonSuperAdminView({
                           strokeLinecap="round"
                           strokeLinejoin="round"
                         >
-                          <line x1="19" y1="12" x2="5" y2="12" />
-                          <polyline points="12 19 5 12 12 5" />
+                          <path d="M20 14.66V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h5.34" />
+                          <polygon points="18 2 22 6 12 16 8 16 8 12 18 2" />
                         </svg>
-                        {t("previous")}
+                        {submitting ? t("saving") : t("updateCompany")}
                       </button>
-
-                      {isEditingActive ? (
-                        currentStep === 3 ? (
-                          <button
-                            type="button"
-                            onClick={onSubmit}
-                            disabled={submitting}
-                            className="flex-1 sm:flex-none px-6 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors duration-150 disabled:opacity-50 shadow-sm flex items-center justify-center gap-1.5"
-                          >
-                            <svg
-                              xmlns="http://www.w3.org/2000/svg"
-                              width="14"
-                              height="14"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            >
-                              <path d="M20 14.66V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h5.34" />
-                              <polygon points="18 2 22 6 12 16 8 16 8 12 18 2" />
-                            </svg>
-                            {submitting ? t("saving") : t("updateCompany")}
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={handleNextStep}
-                            className="flex-1 sm:flex-none px-6 py-2 rounded-lg bg-secondary hover:bg-secondary-light text-white text-xs font-semibold transition-colors duration-150 shadow-sm flex items-center justify-center gap-1.5"
-                          >
-                            {t("nextStep")}
-                            <svg
-                              xmlns="http://www.w3.org/2000/svg"
-                              width="14"
-                              height="14"
-                              viewBox="0 0 24 24"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="2"
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            >
-                              <line x1="5" y1="12" x2="19" y2="12" />
-                              <polyline points="12 5 19 12 12 19" />
-                            </svg>
-                          </button>
-                        )
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={handleNextStep}
-                          disabled={currentStep === maxStep}
-                          className="flex-1 sm:flex-none px-6 py-2 rounded-lg border border-gray-300 text-xs font-semibold text-gray-600 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-150 flex items-center justify-center gap-1.5"
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={handleNextStep}
+                        className="flex-1 sm:flex-none px-6 py-2 rounded-lg bg-secondary hover:bg-secondary-light text-white text-xs font-semibold transition-colors duration-150 shadow-sm flex items-center justify-center gap-1.5"
+                      >
+                        {t("nextStep")}
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          width="14"
+                          height="14"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
                         >
-                          {t("next")}
-                          <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            width="14"
-                            height="14"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          >
-                            <line x1="5" y1="12" x2="19" y2="12" />
-                            <polyline points="12 5 19 12 12 19" />
-                          </svg>
-                        </button>
-                      )}
-                    </div>
-                  </div>
+                          <line x1="5" y1="12" x2="19" y2="12" />
+                          <polyline points="12 5 19 12 12 19" />
+                        </svg>
+                      </button>
+                    )
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleNextStep}
+                      disabled={currentStep === maxStep}
+                      className="flex-1 sm:flex-none px-6 py-2 rounded-lg border border-gray-300 text-xs font-semibold text-gray-600 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-150 flex items-center justify-center gap-1.5"
+                    >
+                      {t("next")}
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <line x1="5" y1="12" x2="19" y2="12" />
+                        <polyline points="12 5 19 12 12 19" />
+                      </svg>
+                    </button>
+                  )}
                 </div>
               </div>
             </div>

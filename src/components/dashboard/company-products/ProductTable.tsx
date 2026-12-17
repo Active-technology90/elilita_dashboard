@@ -41,7 +41,13 @@ interface ProductTableProps {
   onDelete?: (id: number, title: string) => void;
 }
 
-function StockBadge({ stock, isMadeToOrder }: { stock: number; isMadeToOrder?: boolean }) {
+function StockBadge({
+  stock,
+  isMadeToOrder,
+}: {
+  stock: number;
+  isMadeToOrder?: boolean;
+}) {
   if (isMadeToOrder) {
     return (
       <span className="inline-flex rounded-full border border-purple-200 bg-purple-50 px-2 py-0.5 text-[10px] font-semibold text-purple-700">
@@ -49,14 +55,27 @@ function StockBadge({ stock, isMadeToOrder }: { stock: number; isMadeToOrder?: b
       </span>
     );
   }
-  let color = "bg-green-100 text-green-800";
-  if (stock === 0) color = "bg-red-100 text-red-800";
-  else if (stock < 10) color = "bg-yellow-100 text-yellow-800";
+
+  if (stock === 0) {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full border border-red-300 bg-red-100 px-2.5 py-1 text-xs font-bold text-red-800">
+        <span className="h-1.5 w-1.5 rounded-full bg-red-600" />
+        Out of Stock
+      </span>
+    );
+  }
+
+  if (stock < 10) {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-100 px-2.5 py-1 text-xs font-bold text-red-700">
+        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-red-600" />
+        Low Stock: {stock}
+      </span>
+    );
+  }
 
   return (
-    <span
-      className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${color}`}
-    >
+    <span className="inline-flex rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-semibold text-green-800">
       {stock}
     </span>
   );
@@ -348,14 +367,35 @@ export function ProductTable({
         </div>
       )}
 
-      <DataTable
-        data={products}
-        columns={columns}
-        loading={loading}
-        loadingRows={5}
-        emptyMessage={t("productTable.empty")}
-        stickyColumns={3}
-      />
+    
+<DataTable
+  data={products}
+  columns={columns}
+  loading={loading}
+  loadingRows={5}
+  emptyMessage={t("productTable.empty")}
+  stickyColumns={3}
+  rowClassName={(product) => {
+    // Do not highlight made-to-order products.
+    if (product.is_made_to_order) {
+      return "";
+    }
+
+    // Out of stock: stronger light-red background.
+    if (product.stock === 0) {
+      return "!bg-red-100 hover:!bg-red-200";
+    }
+
+    // Low stock: subtle light-red background.
+    if (product.stock > 0 && product.stock < 10) {
+      return "!bg-red-50 hover:!bg-red-100";
+    }
+
+    // Normal stock: use the original table styling.
+    return "";
+  }}
+/>
+
     </div>
   );
 }

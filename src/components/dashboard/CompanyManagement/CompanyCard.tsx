@@ -17,12 +17,6 @@ export default function CompanyCard({ company }: CompanyCardProps) {
 
   const isActive = company.is_active;
 
-  /**
-   * Business type label — priority:
-   *   1. Backend Amharic label (if Amharic UI + provided)
-   *   2. Static translation (btBrand / btStore / etc.)
-   *   3. Title-cased English fallback
-   */
   const formatBusinessType = (value?: string, amharic?: string) => {
     if (!value) return "N/A";
 
@@ -65,7 +59,7 @@ export default function CompanyCard({ company }: CompanyCardProps) {
   return (
     <article
       className="
-        group relative flex h-full min-w-0 flex-col
+        group relative flex min-w-0 flex-col flex-shrink-0
         overflow-hidden rounded-2xl
         border border-gray-200/80
         bg-white
@@ -76,10 +70,8 @@ export default function CompanyCard({ company }: CompanyCardProps) {
         hover:shadow-xl hover:shadow-gray-200/60
       "
     >
-      {/* =========================================================
-          COVER
-      ========================================================== */}
-      <div className="relative h-32 w-full overflow-hidden bg-gray-100 sm:h-36 md:h-40">
+      {/* COVER */}
+      <div className="relative h-32 w-full flex-shrink-0 overflow-hidden bg-gray-100 sm:h-36 md:h-40">
         {company.cover_image ? (
           <img
             src={company.cover_image}
@@ -100,13 +92,11 @@ export default function CompanyCard({ company }: CompanyCardProps) {
               to-[#9b87f5]
             "
           >
-            {/* Decorative background */}
             <div className="absolute -right-10 -top-16 h-40 w-40 rounded-full bg-white/10 blur-2xl" />
             <div className="absolute -bottom-16 -left-10 h-40 w-40 rounded-full bg-white/10 blur-2xl" />
           </div>
         )}
 
-        {/* Cover overlay */}
         <div
           className="
             absolute inset-0
@@ -115,9 +105,7 @@ export default function CompanyCard({ company }: CompanyCardProps) {
           "
         />
 
-        {/* Top status */}
         <div className="absolute left-3 right-3 top-3 flex items-start justify-between">
-          {/* Profile label */}
           <span
             className="
               inline-flex items-center gap-1.5
@@ -135,7 +123,6 @@ export default function CompanyCard({ company }: CompanyCardProps) {
             {t("cardCompany")}
           </span>
 
-          {/* Active status */}
           <span
             className={`
               inline-flex items-center gap-1.5
@@ -156,21 +143,14 @@ export default function CompanyCard({ company }: CompanyCardProps) {
                 ${isActive ? "bg-white" : "bg-gray-300"}
               `}
             />
-
             {isActive ? t("cardStatusActive") : t("cardStatusInactive")}
           </span>
         </div>
       </div>
 
-      {/* =========================================================
-          MAIN CONTENT
-      ========================================================== */}
+      {/* MAIN CONTENT */}
       <div className="flex flex-1 flex-col px-4 pb-4 sm:px-5 sm:pb-5">
-        {/* =======================================================
-            COMPANY IDENTITY
-        ======================================================== */}
         <div className="relative -mt-8 mb-4 flex items-end gap-3">
-          {/* Logo */}
           <div className="relative flex-shrink-0">
             {company.logo ? (
               <img
@@ -207,7 +187,6 @@ export default function CompanyCard({ company }: CompanyCardProps) {
               </div>
             )}
 
-            {/* Online/active dot */}
             <span
               className={`
                 absolute
@@ -221,19 +200,31 @@ export default function CompanyCard({ company }: CompanyCardProps) {
             />
           </div>
 
-          {/* Name */}
           <div className="min-w-0 flex-1 pb-0.5">
             <h3
               title={company.name}
               className="
-                line-clamp-2
-                break-words
-                text-[15px]
-                font-bold
-                leading-tight
-                text-gray-900
-                sm:text-base
-              "
+    inline-block
+    max-w-full
+    min-w-0
+    rounded-xl
+    border border-gray-200/80
+    bg-gradient-to-br from-white via-white to-gray-50
+    px-3 py-2
+    text-sm font-bold
+    leading-snug
+    tracking-tight
+    text-gray-900
+    shadow-sm
+    shadow-gray-200/40
+    break-words
+    line-clamp-2
+    transition-all duration-200
+    hover:border-secondary/20
+    hover:shadow-md
+    sm:px-3.5 sm:py-2.5
+    sm:text-base
+  "
             >
               {company.name}
             </h3>
@@ -241,7 +232,6 @@ export default function CompanyCard({ company }: CompanyCardProps) {
             {company.slug && (
               <div className="mt-1.5 flex min-w-0 items-center gap-1">
                 <Globe2 className="h-3 w-3 flex-shrink-0 text-gray-400" />
-
                 <span
                   title={company.slug}
                   className="
@@ -258,21 +248,16 @@ export default function CompanyCard({ company }: CompanyCardProps) {
           </div>
         </div>
 
-        {/* =======================================================
-            BUSINESS TYPE / FEATURED
-        ======================================================== */}
         <div className="mb-4 flex items-center justify-between gap-2">
           <div className="min-w-0">
             <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-gray-400">
               {t("cardBusinessType")}
             </p>
-
             <p className="mt-0.5 truncate text-xs font-semibold text-gray-800">
               {businessTypeDisplay}
             </p>
           </div>
 
-          {/* Featured badge if available */}
           {"is_featured" in company && company.is_featured && (
             <span
               className="
@@ -293,9 +278,6 @@ export default function CompanyCard({ company }: CompanyCardProps) {
           )}
         </div>
 
-        {/* =======================================================
-            DETAILS
-        ======================================================== */}
         <div
           className="
             overflow-hidden
@@ -304,7 +286,6 @@ export default function CompanyCard({ company }: CompanyCardProps) {
             bg-gray-50/60
           "
         >
-          {/* Category */}
           <div
             className="
               flex min-w-0 items-center gap-3
@@ -330,7 +311,6 @@ export default function CompanyCard({ company }: CompanyCardProps) {
               <p className="text-[9px] font-semibold uppercase tracking-wider text-gray-400">
                 {t("cardCategory")}
               </p>
-
               <p
                 title={categoryDisplay}
                 className="mt-0.5 truncate text-xs font-semibold text-gray-800"
@@ -340,7 +320,6 @@ export default function CompanyCard({ company }: CompanyCardProps) {
             </div>
           </div>
 
-          {/* Subcategory */}
           {subCategoryDisplay && (
             <div
               className="
@@ -366,7 +345,6 @@ export default function CompanyCard({ company }: CompanyCardProps) {
                 <p className="text-[9px] font-semibold uppercase tracking-wider text-gray-400">
                   {t("cardSubcategory")}
                 </p>
-
                 <p
                   title={subCategoryDisplay}
                   className="mt-0.5 truncate text-xs font-medium text-gray-700"
@@ -377,7 +355,6 @@ export default function CompanyCard({ company }: CompanyCardProps) {
             </div>
           )}
 
-          {/* Business type */}
           <div
             className="
               flex min-w-0 items-center gap-3
@@ -402,7 +379,6 @@ export default function CompanyCard({ company }: CompanyCardProps) {
               <p className="text-[9px] font-semibold uppercase tracking-wider text-gray-400">
                 {t("cardBusinessType")}
               </p>
-
               <p className="mt-0.5 truncate text-xs font-semibold text-gray-800">
                 {businessTypeDisplay}
               </p>
