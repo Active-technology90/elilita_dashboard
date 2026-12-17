@@ -423,7 +423,8 @@ export default function CompanyManagement() {
         const res = await resendCompanyOwnerInvite(slug);
         showToast(
           "success",
-          res.data?.detail || `Invitation email sent successfully to ${email || "owner"}.`
+          res.data?.detail ||
+            `Invitation email sent successfully to ${email || "owner"}.`,
         );
       } catch (err: any) {
         const msg =
@@ -435,7 +436,7 @@ export default function CompanyManagement() {
         setResendingSlug(null);
       }
     },
-    [resendingSlug, showToast]
+    [resendingSlug, showToast],
   );
 
   const handleVerificationChange = useCallback(
@@ -558,10 +559,10 @@ export default function CompanyManagement() {
     createdAtFilter !== "all";
 
   const { sortedItems, handleSort, sortField, sortOrder } = useSorting(
-  isSuperAdmin || isMarketing ? filteredCompanies : companies,
-  "created_at",
-  "desc",
-);
+    isSuperAdmin || isMarketing ? filteredCompanies : companies,
+    "created_at",
+    "desc",
+  );
 
   const { paginatedItems, currentPage, totalPages, goToPage, resetPage } =
     usePagination(sortedItems, pageSize);
@@ -737,7 +738,9 @@ export default function CompanyManagement() {
               <div className="flex items-center gap-1.5">
                 <span
                   className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700"
-                  title={email ? `Invite pending for ${email}` : "Invite Pending"}
+                  title={
+                    email ? `Invite pending for ${email}` : "Invite Pending"
+                  }
                 >
                   <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
                   Invite Pending
@@ -866,7 +869,8 @@ export default function CompanyManagement() {
           license: (company as any).license || null,
           moa_file: (company as any).moa_file || null,
           chapa_sub_account_id: (company as any).chapa_sub_account_id || "",
-          arifpay_subaccount_email: (company as any).arifpay_subaccount_email || "",
+          arifpay_subaccount_email:
+            (company as any).arifpay_subaccount_email || "",
           created_at: (company as any).created_at,
         };
 
@@ -1059,7 +1063,8 @@ export default function CompanyManagement() {
             tax_type: "none",
             show_vat: Boolean((first as any).show_vat),
             chapa_sub_account_id: (first as any).chapa_sub_account_id || "",
-            arifpay_subaccount_email: (first as any).arifpay_subaccount_email || "",
+            arifpay_subaccount_email:
+              (first as any).arifpay_subaccount_email || "",
             terms_signatory_name: (first as any).terms_signatory_name || "",
             terms_signatory_role:
               (first as any).terms_signatory_role || "Owner",
@@ -1163,40 +1168,39 @@ export default function CompanyManagement() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     e.stopPropagation();
-  if (!validateBasicInfo()) {
-  setCurrentStep(0);
-  return;
-}
+    if (!validateBasicInfo()) {
+      setCurrentStep(0);
+      return;
+    }
 
-if (!validateLocation()) {
-  setCurrentStep(1);
-  return;
-}
+    if (!validateLocation()) {
+      setCurrentStep(1);
+      return;
+    }
 
-if (!validateDocuments()) {
-  setCurrentStep(2);
-  return;
-}
+    if (!validateDocuments()) {
+      setCurrentStep(2);
+      return;
+    }
 
-if (isMarketing && !editingSlug) {
-  const errors: Record<string, string> = {};
+    if (isMarketing && !editingSlug) {
+      const errors: Record<string, string> = {};
 
-  if (!agreedToTerms) {
-    errors.terms_agreed = t("termsRequiredOwner");
-  }
+      if (!agreedToTerms) {
+        errors.terms_agreed = t("termsRequiredOwner");
+      }
 
-  if (!formData.terms_signatory_name?.trim()) {
-    errors.terms_signatory_name = t("signatoryRequired");
-  }
+      if (!formData.terms_signatory_name?.trim()) {
+        errors.terms_signatory_name = t("signatoryRequired");
+      }
 
-  if (Object.keys(errors).length > 0) {
-    setFormErrors(errors);
-    setCurrentStep(3);
-    showToast("error", t("errorFieldsHighlighted"));
-    return;
-  }
-}
-    
+      if (Object.keys(errors).length > 0) {
+        setFormErrors(errors);
+        setCurrentStep(3);
+        showToast("error", t("errorFieldsHighlighted"));
+        return;
+      }
+    }
 
     // CHANGE DETECTION
     if (editingSlug && originalFormData) {
@@ -1995,13 +1999,14 @@ if (isMarketing && !editingSlug) {
 
   if (error) return <ErrorView error={error} onRetry={fetchData} />;
 
+  // ── HEIGHT FIX: For Non-Super-Admin, increase height & remove overflow-hidden ──
   if (loading) {
     return (
       <div
-        className={`bg-white rounded-2xl shadow-sm border border-gray-200/80 p-4 sm:px-6 lg:px-4 sm:py:4 lg:py-4" ${
+        className={`rounded-2xl border border-gray-200/80 bg-white p-4 shadow-sm sm:px-6 sm:py-4 lg:px-4 lg:py-4 ${
           isSuperAdmin || isMarketing
             ? ""
-            : "lg:h-full lg:min-h-0 lg:overflow-hidden"
+            : "min-h-[calc(100vh-160px)]"
         }`}
       >
         <PageHeader
@@ -2033,13 +2038,15 @@ if (isMarketing && !editingSlug) {
       className={`rounded-2xl border border-secondary/10 bg-white p-4 shadow-sm sm:p-6 lg:p-8 ${
         isSuperAdmin || isMarketing
           ? ""
-          : "lg:h-full lg:min-h-0 lg:overflow-hidden"
+          : "min-h-[calc(100vh-160px)]"
       }`}
     >
       <Toast toast={toast} />
       <div
         className={
-          isSuperAdmin || isMarketing ? "" : "flex h-full min-h-0 flex-col"
+          isSuperAdmin || isMarketing
+            ? ""
+            : "flex min-h-[calc(100vh-200px)] flex-col"
         }
       >
         <PageHeader
@@ -2095,142 +2102,114 @@ if (isMarketing && !editingSlug) {
           }
         />
 
-        {/* {isSuperAdmin && (
-          <div className="flex items-center gap-2 mb-4 border-b border-slate-200/80 pb-3">
-            <button
-              type="button"
-              onClick={() => setCompanyViewTab("companies")}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                companyViewTab === "companies"
-                  ? "bg-secondary text-white shadow-xs"
-                  : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-              }`}
-            >
-              <Building2 className="h-4 w-4" />
-              Registered Companies
-            </button>
-            <button
-              type="button"
-              onClick={() => setCompanyViewTab("applications")}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                companyViewTab === "applications"
-                  ? "bg-secondary text-white shadow-xs"
-                  : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-              }`}
-            >
-              <FileCheck className="h-4 w-4" />
-              Vendor Applications (KYC)
-            </button>
-          </div>
-        )} */}
-
         {isSuperAdmin && companyViewTab === "applications" ? (
           <VendorApplications />
         ) : (
           <>
             {(isSuperAdmin || isMarketing) && (
-          <div className="sticky -top-6 z-[2] -mt-4 w-full bg-white">
-            <div className="mb-2 mt-1 w-full rounded-xl bg-white md:p-2.5">
-              <CompanyFilters
-                pageSize={pageSize}
-                onPageSizeChange={setPageSize}
-                inputValue={inputValue}
-                onInputChange={handleInputChange}
-                loading={loading}
-                sortField={sortField}
-                sortOrder={sortOrder}
-                onSortChange={onSortChange}
-                businessTypeFilter={businessTypeFilter}
-                onBusinessTypeChange={setBusinessTypeFilter}
-                businessTypeOptions={businessTypeOptions}
-                businessTypeLabelsAm={businessTypeLabelsAm}
-                categoryFilter={categoryFilter}
-                onCategoryChange={setCategoryFilter}
-                categoryOptions={categoryOptions}
-                categoryLabelsAm={categoryLabelsAm}
-                subCategoryFilter={subCategoryFilter}
-                onSubCategoryChange={setSubCategoryFilter}
-                subCategoryOptions={subCategoryOptions}
-                subCategoryLabelsAm={subCategoryLabelsAm}
-                createdAtFilter={createdAtFilter}
-                onCreatedAtChange={setCreatedAtFilter}
-                hasActiveFilters={hasActiveFilters}
-                onClearAll={clearAllFilters}
-              />
-            </div>
-          </div>
-        )}
+              <div className="sticky -top-6 z-[2] -mt-4 w-full bg-white">
+                <div className="mb-2 mt-1 w-full rounded-xl bg-white md:p-2.5">
+                  <CompanyFilters
+                    pageSize={pageSize}
+                    onPageSizeChange={setPageSize}
+                    inputValue={inputValue}
+                    onInputChange={handleInputChange}
+                    loading={loading}
+                    sortField={sortField}
+                    sortOrder={sortOrder}
+                    onSortChange={onSortChange}
+                    businessTypeFilter={businessTypeFilter}
+                    onBusinessTypeChange={setBusinessTypeFilter}
+                    businessTypeOptions={businessTypeOptions}
+                    businessTypeLabelsAm={businessTypeLabelsAm}
+                    categoryFilter={categoryFilter}
+                    onCategoryChange={setCategoryFilter}
+                    categoryOptions={categoryOptions}
+                    categoryLabelsAm={categoryLabelsAm}
+                    subCategoryFilter={subCategoryFilter}
+                    onSubCategoryChange={setSubCategoryFilter}
+                    subCategoryOptions={subCategoryOptions}
+                    subCategoryLabelsAm={subCategoryLabelsAm}
+                    createdAtFilter={createdAtFilter}
+                    onCreatedAtChange={setCreatedAtFilter}
+                    hasActiveFilters={hasActiveFilters}
+                    onClearAll={clearAllFilters}
+                  />
+                </div>
+              </div>
+            )}
 
-        {isSuperAdmin || isMarketing ? (
-          <div>
-            <SuperAdminView
-              paginatedItems={paginatedItemsWithRowNumber}
-              allFilteredItems={filteredCompanies}
-              columns={columns}
-              loading={loading}
-              sortField={sortField}
-              sortOrder={sortOrder}
-              onSort={handleSort}
-              currentPage={currentPage}
-              totalPages={totalPages}
-              onPageChange={goToPage}
-              onEdit={(company) => void openEdit(company)}
-              onDelete={canDeleteCompany ? handleDeleteClick : undefined}
-              inputValue={inputValue}
-              onInputChange={handleInputChange}
-              onSortChange={onSortChange}
-              businessTypeFilter={businessTypeFilter}
-              onBusinessTypeChange={setBusinessTypeFilter}
-              categoryFilter={categoryFilter}
-              onCategoryChange={setCategoryFilter}
-              subCategoryFilter={subCategoryFilter}
-              onSubCategoryChange={setSubCategoryFilter}
-              businessTypeOptions={businessTypeOptions}
-              businessTypeLabelsAm={businessTypeLabelsAm}
-              categoryOptions={categoryOptions}
-              categoryLabelsAm={categoryLabelsAm}
-              subCategoryOptions={subCategoryOptions}
-              subCategoryLabelsAm={subCategoryLabelsAm}
-              onClearAll={clearAllFilters}
-              pageSize={pageSize}
-              onPageSizeChange={setPageSize}
-            />
-          </div>
-        ) : (
-          <div className="min-h-0 flex-1 overflow-hidden rounded-xl border border-secondary/10 bg-white shadow-sm">
-            <NonSuperAdminView
-              companies={companies}
-              userCompanyRole={currentCompanyRole}
-              onEdit={(company) => void openEdit(company)}
-              loading={loading}
-              formData={formData}
-              headCompanies={headCompanies}
-              setFormData={setFormData}
-              formErrors={formErrors}
-              categories={categories}
-              subcategories={subcategories}
-              logoPreview={logoPreview}
-              coverPreview={coverPreview}
-              onLogoFileChange={handleLogoChange}
-              onCoverFileChange={handleCoverChange}
-              isEditingActive={isEditingActive}
-              submitting={submitting}
-              editingSlug={editingSlug}
-              headCompanyName={
-                headCompanies.find((h) => h.id === formData.head_company)
-                  ?.name ??
-                companies[0]?.head_company_detail?.name ??
-                null
-              }
-              agreedToTerms={agreedToTerms}
-              onAgreedToTermsChange={setAgreedToTerms}
-              onSubmit={handleSubmit}
-              onCloseForm={closeInlineEdit}
-              showToast={showToast}
-            />
-          </div>
-        )}
-        </>
+            {isSuperAdmin || isMarketing ? (
+              <div>
+                <SuperAdminView
+                  paginatedItems={paginatedItemsWithRowNumber}
+                  allFilteredItems={filteredCompanies}
+                  columns={columns}
+                  loading={loading}
+                  sortField={sortField}
+                  sortOrder={sortOrder}
+                  onSort={handleSort}
+                  currentPage={currentPage}
+                  totalPages={totalPages}
+                  onPageChange={goToPage}
+                  onEdit={(company) => void openEdit(company)}
+                  onDelete={canDeleteCompany ? handleDeleteClick : undefined}
+                  inputValue={inputValue}
+                  onInputChange={handleInputChange}
+                  onSortChange={onSortChange}
+                  businessTypeFilter={businessTypeFilter}
+                  onBusinessTypeChange={setBusinessTypeFilter}
+                  categoryFilter={categoryFilter}
+                  onCategoryChange={setCategoryFilter}
+                  subCategoryFilter={subCategoryFilter}
+                  onSubCategoryChange={setSubCategoryFilter}
+                  businessTypeOptions={businessTypeOptions}
+                  businessTypeLabelsAm={businessTypeLabelsAm}
+                  categoryOptions={categoryOptions}
+                  categoryLabelsAm={categoryLabelsAm}
+                  subCategoryOptions={subCategoryOptions}
+                  subCategoryLabelsAm={subCategoryLabelsAm}
+                  onClearAll={clearAllFilters}
+                  pageSize={pageSize}
+                  onPageSizeChange={setPageSize}
+                />
+              </div>
+            ) : (
+              /* HEIGHT FIX: no forced flex-1/overflow-hidden squeezing the card */
+              <div className="flex-1 rounded-xl border border-secondary/10 bg-white shadow-sm">
+                <NonSuperAdminView
+                  companies={companies}
+                  userCompanyRole={currentCompanyRole}
+                  onEdit={(company) => void openEdit(company)}
+                  loading={loading}
+                  formData={formData}
+                  headCompanies={headCompanies}
+                  setFormData={setFormData}
+                  formErrors={formErrors}
+                  categories={categories}
+                  subcategories={subcategories}
+                  logoPreview={logoPreview}
+                  coverPreview={coverPreview}
+                  onLogoFileChange={handleLogoChange}
+                  onCoverFileChange={handleCoverChange}
+                  isEditingActive={isEditingActive}
+                  submitting={submitting}
+                  editingSlug={editingSlug}
+                  headCompanyName={
+                    headCompanies.find((h) => h.id === formData.head_company)
+                      ?.name ??
+                    companies[0]?.head_company_detail?.name ??
+                    null
+                  }
+                  agreedToTerms={agreedToTerms}
+                  onAgreedToTermsChange={setAgreedToTerms}
+                  onSubmit={handleSubmit}
+                  onCloseForm={closeInlineEdit}
+                  showToast={showToast}
+                />
+              </div>
+            )}
+          </>
         )}
 
         <MultiStepFormModal
@@ -2243,8 +2222,8 @@ if (isMarketing && !editingSlug) {
           submitting={submitting}
           disableSubmit={Boolean(
             isMarketing &&
-            !editingSlug &&
-            (!agreedToTerms || !formData.terms_signatory_name?.trim()),
+              !editingSlug &&
+              (!agreedToTerms || !formData.terms_signatory_name?.trim()),
           )}
           maxWidth="2xl"
         />

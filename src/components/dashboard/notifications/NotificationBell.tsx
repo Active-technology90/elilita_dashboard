@@ -1,3 +1,4 @@
+
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -10,15 +11,18 @@ import {
   X,
   Package,
 } from "lucide-react";
+
 import {
   useNotifications,
   type AppNotification,
 } from "../../../context/NotificationsContext";
+
 import {
   getEventMeta,
   formatRelativeTime,
   getNotificationContent,
 } from "./meta";
+
 import {
   getNotificationRoute,
   extractVendorOrderId,
@@ -52,6 +56,7 @@ export default function NotificationBell({
 
   const ref = useRef<HTMLDivElement>(null);
 
+  // Enable browser push notifications
   const handleEnablePush = async () => {
     if (enablingPush) return;
 
@@ -76,7 +81,7 @@ export default function NotificationBell({
     }
   };
 
-  // Close on outside click
+  // Close dropdown when clicking outside
   useEffect(() => {
     const handler = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) {
@@ -93,7 +98,7 @@ export default function NotificationBell({
     };
   }, [open]);
 
-  // Close on Escape key
+  // Close dropdown when pressing Escape
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -110,21 +115,21 @@ export default function NotificationBell({
     };
   }, [open]);
 
-  // Show the latest 8 notifications
+  // Show latest 8 notifications
   const recent = notifications.slice(0, 8);
 
   // Extract vendor order ID
   const getOrderId = (n: AppNotification): number | null =>
     extractVendorOrderId(n);
 
-  /** Click on the card content → only marks as read. */
+  // Clicking notification content only marks it as read
   const handleNotificationCardClick = (n: AppNotification) => {
     if (!n.is_read) {
       markRead([n.id]);
     }
   };
 
-  /** Click on the arrow → mark read + route to correct detail page. */
+  // Clicking arrow marks as read and navigates
   const handleNotificationRouteClick = (n: AppNotification) => {
     if (!n.is_read) {
       markRead([n.id]);
@@ -138,7 +143,7 @@ export default function NotificationBell({
       return;
     }
 
-    // Otherwise use the central router
+    // Otherwise use central notification router
     const route = getNotificationRoute(n.event, n);
 
     if (route) {
@@ -150,6 +155,7 @@ export default function NotificationBell({
 
   return (
     <div className="relative" ref={ref}>
+      {/* Main notification bell button */}
       <button
         type="button"
         onClick={() => {
@@ -160,7 +166,9 @@ export default function NotificationBell({
           }
         }}
         className={`
-          relative flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-lg border transition-all cursor-pointer
+          relative flex h-8 w-8 sm:h-9 sm:w-9
+          items-center justify-center rounded-lg
+          border transition-all cursor-pointer
           ${
             open
               ? "border-secondary/25 bg-secondary/[0.08] text-secondary shadow-sm"
@@ -171,8 +179,13 @@ export default function NotificationBell({
         aria-label={t("title")}
         aria-expanded={open}
       >
-        {/* Red notification bell */}
-        <Bell className="h-4 w-4 sm:h-[18px] sm:w-[18px] text-red-600" />
+        {/* Solid red notification bell */}
+        <Bell
+          className="h-4 w-4 sm:h-[18px] sm:w-[18px] text-red-600"
+          fill="currentColor"
+          strokeWidth={1.8}
+          aria-hidden="true"
+        />
 
         {/* Red unread counter */}
         {unread > 0 && (
@@ -191,15 +204,17 @@ export default function NotificationBell({
             aria-hidden="true"
           />
 
-          {/* Dropdown Card */}
+          {/* Dropdown card */}
           <div
             className="
               fixed inset-x-2.5 top-[68px] z-[9999]
               sm:absolute sm:inset-auto sm:top-full sm:right-0 sm:mt-2.5
-              w-auto sm:w-[380px] md:w-[420px] max-w-[calc(100vw-20px)] sm:max-w-[420px]
+              w-auto sm:w-[380px] md:w-[420px]
+              max-w-[calc(100vw-20px)] sm:max-w-[420px]
               max-h-[calc(100vh-145px)] sm:max-h-[540px]
               flex flex-col
-              bg-white rounded-2xl shadow-2xl border border-gray-100/90
+              bg-white rounded-2xl shadow-2xl
+              border border-gray-100/90
               overflow-hidden
               animate-in fade-in zoom-in-95 duration-150
             "
@@ -208,11 +223,18 @@ export default function NotificationBell({
             <div className="flex items-center justify-between px-3.5 sm:px-4 py-3 border-b border-gray-100 bg-gradient-to-r from-secondary/[0.06] via-secondary/[0.02] to-transparent shrink-0">
               <div className="flex items-center gap-2">
                 <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-red-50 text-red-600">
-                  <Bell className="h-4 w-4" />
-                </span>{" "}
+                  <Bell
+                    className="h-4 w-4 text-red-600"
+                    fill="currentColor"
+                    strokeWidth={1.8}
+                    aria-hidden="true"
+                  />
+                </span>
+
                 <p className="font-bold text-sm sm:text-base text-gray-900">
                   {t("title")}
                 </p>
+
                 {unread > 0 && (
                   <span className="text-[11px] font-bold text-secondary bg-secondary/10 px-2 py-0.5 rounded-full">
                     {t("newCount", { count: unread })}
@@ -244,7 +266,7 @@ export default function NotificationBell({
               </div>
             </div>
 
-            {/* Gesture-triggered push opt-in for iOS standalone & mobile browsers */}
+            {/* Push notification opt-in */}
             {pushState === "default" && (
               <div className="flex items-center justify-between gap-2 border-b border-secondary/10 bg-secondary/[0.05] px-3.5 sm:px-4 py-2 shrink-0">
                 <span className="text-[11px] font-medium text-gray-700">
@@ -255,12 +277,14 @@ export default function NotificationBell({
                   type="button"
                   onClick={() => void handleEnablePush()}
                   disabled={enablingPush}
-                  className="inline-flex items-center gap-1 rounded-lg bg-red-700 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-secondary/90 disabled:opacity-60 cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-lg bg-red-700 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-red-800 disabled:opacity-60 cursor-pointer"
                 >
                   <BellRing className="h-3 w-3" />
 
                   <span>
-                    {enablingPush ? t("push.enabling") : t("push.allow")}
+                    {enablingPush
+                      ? t("push.enabling")
+                      : t("push.allow")}
                   </span>
                 </button>
               </div>
@@ -270,8 +294,12 @@ export default function NotificationBell({
             <div className="flex-1 overflow-y-auto divide-y divide-red-100 overscroll-contain">
               {recent.length === 0 ? (
                 <div className="flex flex-col items-center justify-center px-4 py-10 sm:py-12 text-center">
-                  <div className="h-12 w-12 rounded-full bg-secondary/10 text-secondary flex items-center justify-center mb-2.5">
-                    <Bell className="h-6 w-6" />
+                  <div className="h-12 w-12 rounded-full bg-red-50 text-red-600 flex items-center justify-center mb-2.5">
+                    <Bell
+                      className="h-6 w-6"
+                      fill="currentColor"
+                      strokeWidth={1.8}
+                    />
                   </div>
 
                   <p className="text-sm font-semibold text-gray-800">
@@ -284,7 +312,12 @@ export default function NotificationBell({
                 </div>
               ) : (
                 recent.map((n) => {
-                  const { Icon, color, bg } = getEventMeta(n.event, t);
+                  const {
+                    Icon,
+                    color,
+                    bg,
+                    filled,
+                  } = getEventMeta(n.event, t);
 
                   // Translate backend notification title and body
                   const content = getNotificationContent(n, t);
@@ -295,13 +328,14 @@ export default function NotificationBell({
                     <div
                       key={n.id}
                       className="
-                        group relative flex items-center gap-2.5 sm:gap-3 px-3.5 sm:px-4 py-3
+                        group relative flex items-center gap-2.5 sm:gap-3
+                        px-3.5 sm:px-4 py-3
                         border-b border-red-100
                         transition-all duration-200
                         hover:bg-red-50
                       "
                     >
-                      {/* Left border indicator for unread */}
+                      {/* Unread indicator */}
                       {!n.is_read && (
                         <span
                           className="absolute inset-y-0 left-0 w-1 bg-secondary rounded-r"
@@ -309,7 +343,7 @@ export default function NotificationBell({
                         />
                       )}
 
-                      {/* Card Content button: marks as read */}
+                      {/* Notification content */}
                       <button
                         type="button"
                         onClick={() => handleNotificationCardClick(n)}
@@ -324,17 +358,30 @@ export default function NotificationBell({
                         }
                         className="flex min-w-0 flex-1 items-start gap-2.5 sm:gap-3 text-left cursor-pointer focus-visible:outline-none"
                       >
+                        {/* Notification type icon */}
                         <div
-                          className={`flex-shrink-0 h-8 w-8 sm:h-9 sm:w-9 rounded-xl ${bg} flex items-center justify-center mt-0.5`}
+                          className={`
+                            flex-shrink-0 h-8 w-8 sm:h-9 sm:w-9
+                            rounded-xl ${bg}
+                            flex items-center justify-center mt-0.5
+                          `}
                         >
-                          <Icon className={`h-4 w-4 ${color}`} />
+                          <Icon
+                            className={`h-4 w-4 ${color}`}
+                            fill={filled ? "currentColor" : "none"}
+                            strokeWidth={1.8}
+                            aria-hidden="true"
+                          />
                         </div>
 
+                        {/* Notification details */}
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <p
                               className={`text-xs sm:text-sm font-bold truncate ${
-                                !n.is_read ? "text-gray-950" : "text-gray-800"
+                                !n.is_read
+                                  ? "text-gray-950"
+                                  : "text-gray-800"
                               }`}
                             >
                               {content.title}
@@ -367,7 +414,7 @@ export default function NotificationBell({
                         </div>
                       </button>
 
-                      {/* Arrow Action Button */}
+                      {/* Open notification details */}
                       <button
                         type="button"
                         onClick={() => handleNotificationRouteClick(n)}
@@ -380,10 +427,16 @@ export default function NotificationBell({
                             : t("openDetails")
                         }
                         className="
-                          group/btn flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-full
-                          border border-gray-200 bg-white text-gray-400 shadow-xs transition-all duration-200
-                          hover:border-secondary hover:bg-secondary hover:text-white cursor-pointer
-                          focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/60
+                          group/btn flex h-7 w-7 sm:h-8 sm:w-8
+                          shrink-0 items-center justify-center
+                          rounded-full border border-gray-200
+                          bg-white text-gray-400 shadow-xs
+                          transition-all duration-200
+                          hover:border-secondary hover:bg-secondary
+                          hover:text-white cursor-pointer
+                          focus-visible:outline-none
+                          focus-visible:ring-2
+                          focus-visible:ring-secondary/60
                         "
                       >
                         <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover/btn:translate-x-0.5" />
@@ -403,8 +456,10 @@ export default function NotificationBell({
                   onViewAll();
                 }}
                 className="
-                  group w-full py-2 px-3 text-xs sm:text-sm font-semibold text-secondary
-                  hover:bg-secondary/10 rounded-xl transition-all flex items-center justify-center gap-1.5
+                  group w-full py-2 px-3
+                  text-xs sm:text-sm font-semibold text-secondary
+                  hover:bg-secondary/10 rounded-xl transition-all
+                  flex items-center justify-center gap-1.5
                 "
               >
                 <span>{t("viewAll")}</span>
