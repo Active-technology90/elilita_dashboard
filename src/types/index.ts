@@ -1075,6 +1075,7 @@ export interface AnalyticsSummary {
   company_total_count: number;
   company_active_count: number;
   products: number;
+  low_stock_products?: number;
   users: number;
   orders: number;
   payments_total: number;

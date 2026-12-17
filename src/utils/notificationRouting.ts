@@ -43,6 +43,8 @@ export function getNotificationRoute(
     case "vendor_order.created":
     case "vendor_order.updated":
     case "vendor_order.cancelled":
+    case "order.issue_reported":
+    case "order.redelivery_approved":
       return orderId
         ? `/dashboard/orders?vendor_order_id=${orderId}`
         : "/dashboard/orders";

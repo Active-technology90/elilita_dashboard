@@ -23,9 +23,6 @@ import {
   CHART_COLORS,
 } from "./uiHelpers";
 
-// TODO: Remove this mock once backend returns summary.low_stock_products
-const MOCK_LOW_STOCK_PRODUCTS = 2;
-
 const EMPTY_ANALYTICS: AnalyticsOverviewResponse = {
   scope: "company",
   selected_company: null,
@@ -34,6 +31,7 @@ const EMPTY_ANALYTICS: AnalyticsOverviewResponse = {
     company_total_count: 0,
     company_active_count: 0,
     products: 0,
+    low_stock_products: 0,
     users: 0,
     orders: 0,
     payments_total: 0,
@@ -750,21 +748,7 @@ export default function Overview({
     };
   }, [isSuperAdmin, analytics.summary]);
 
-  // ======================================================
-  // Low Stock Products (temporary frontend-only)
-  // TODO: Replace with backend summary.low_stock_products
-  // ======================================================
-  const lowStockProducts = useMemo(() => {
-    const backendValue = (
-      analytics.summary as unknown as Record<string, unknown>
-    )?.low_stock_products;
-
-    if (typeof backendValue === "number") {
-      return backendValue;
-    }
-
-    return MOCK_LOW_STOCK_PRODUCTS;
-  }, [analytics.summary]);
+  const lowStockProducts = analytics.summary.low_stock_products ?? 0;
 
   const orderStatusData = useMemo(
     () =>

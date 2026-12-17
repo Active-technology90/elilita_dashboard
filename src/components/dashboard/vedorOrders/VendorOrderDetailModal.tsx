@@ -810,8 +810,7 @@ const DeliveryCard = ({
   const canManage =
     !readOnly &&
     !isTerminal &&
-    (order.status?.toLowerCase() === "processing" ||
-      order.status?.toLowerCase() === "replacement_in_progress");
+    order.status?.toLowerCase() === "processing";
   const cod = order.payment_method === "cod";
   const deliveryStatus = delivery?.status?.toLowerCase() === "picked_up";
 
@@ -1923,14 +1922,21 @@ const DeliveryCard = ({
                     <Truck className="h-5 w-5 text-gray-400" />
                   </div>
                   <h5 className="mt-3 text-sm font-semibold text-gray-900">
-                    {delivery?.attempts && delivery.attempts.length > 0
-                      ? t("deliveryCard.orderNeedsReassignment")
-                      : t("deliveryCard.noDeliveryPerson")}
+                    {order.status?.toLowerCase() === "replacement_in_progress"
+                      ? t("preparationCard.replacementPreparation")
+                      : delivery?.attempts && delivery.attempts.length > 0
+                        ? t("deliveryCard.orderNeedsReassignment")
+                        : t("deliveryCard.noDeliveryPerson")}
                   </h5>
                   <p className="mx-auto mt-1 max-w-md text-xs leading-5 text-gray-500">
-                    {delivery?.attempts && delivery.attempts.length > 0
-                      ? t("deliveryCard.reassignHint")
-                      : t("deliveryCard.assignHint")}
+                    {order.status?.toLowerCase() === "replacement_in_progress"
+                      ? t(
+                          "vendorOrderDetail.replacementInProgressDesc",
+                          "Please prepare the replacement items first using 'Mark Replacement as Prepared' before assigning a delivery person.",
+                        )
+                      : delivery?.attempts && delivery.attempts.length > 0
+                        ? t("deliveryCard.reassignHint")
+                        : t("deliveryCard.assignHint")}
                   </p>
                   <div className="mt-4 flex flex-col justify-center gap-2 sm:flex-row">
                     {!deliveryStatus && canManage && !isTerminal && (
@@ -3509,7 +3515,7 @@ const PreparationCard = ({ order, onUpdate, readOnly, t }: any) => {
             : t("preparationCard.orderPreparation")
         }
         icon={Package}
-        status={status}
+        status={isReplacement ? undefined : status}
         className={canPrepare ? "ring-2 ring-purple-100 border-purple-200" : ""}
       >
         <div className="flex flex-col items-center text-center py-4 space-y-3">

@@ -1101,10 +1101,12 @@ export const getNotifications = (page = 1) =>
     next?: string | null;
     previous?: string | null;
     results?: any[];
-  }>(`/notifications/?page=${page}`);
+  }>("/notifications/", { params: { page, app: "admin" } });
 
 export const getUnreadCount = () =>
-  api.get<{ unread: number }>("/notifications/unread-count/");
+  api.get<{ unread: number }>("/notifications/unread-count/", {
+    params: { app: "admin" },
+  });
 
 export const markNotificationsRead = (ids?: number[]) =>
   api.post("/notifications/mark-read/", ids ? { ids } : {});
