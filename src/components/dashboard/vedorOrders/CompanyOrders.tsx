@@ -290,8 +290,35 @@ const userRole = isSuperAdmin
   );
   const [tableServiceLoading, setTableServiceLoading] = useState(false);
 
+
   const { toast, showToast } = useToast();
   const abortControllerRef = useRef<AbortController | null>(null);
+// ── inside CompanyOrders, near the other useState calls ─────────────
+// const [showTrackingMap, setShowTrackingMap] = useState(false);
+const [trackingOrderId, setTrackingOrderId] = useState<number | null>(null);
+const [trackingInitialOrder, setTrackingInitialOrder] = useState<VendorOrder | null>(null);
+
+// Global tracking: opened from the page header → no order selected →
+// shows all active deliveries.
+const handleOpenGlobalTracking = useCallback(() => {
+  setTrackingOrderId(null);
+  setTrackingInitialOrder(null);
+  setShowTrackingMap(true);
+}, []);
+
+// Focused tracking: opened from a specific order (modal "Live Track")
+// → only that order's driver + route.
+const handleOpenOrderTracking = useCallback((order: VendorOrder) => {
+  setTrackingOrderId(order.id);
+  setTrackingInitialOrder(order);
+  setShowTrackingMap(true);
+}, []);
+
+const handleCloseTracking = useCallback(() => {
+  setShowTrackingMap(false);
+  setTrackingOrderId(null);
+  setTrackingInitialOrder(null);
+}, []);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -964,7 +991,7 @@ const tableServiceSource = useMemo<VendorOrder[]>(() => {
     {/* Live Tracking */}
     <button
       type="button"
-      onClick={() => setShowTrackingMap(true)}
+    onClick={handleOpenGlobalTracking}  
       className="inline-flex h-8 items-center justify-center gap-1 rounded-xl bg-secondary px-1.5 text-xs font-semibold text-white shadow-sm transition-all duration-200 hover:bg-secondary/90 active:scale-[0.97] focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary/40 focus-visible:ring-offset-2"
       aria-label={t("companyOrders.trackingTooltip")}
       title={t("companyOrders.trackingTooltip")}
@@ -1004,7 +1031,7 @@ const tableServiceSource = useMemo<VendorOrder[]>(() => {
 
             <button
               type="button"
-              onClick={() => setShowTrackingMap(true)}
+               onClick={handleOpenGlobalTracking}
               className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-secondary px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-secondary/90 sm:text-sm"
             >
               <Navigation className="h-4 w-4" />
@@ -1108,7 +1135,9 @@ const tableServiceSource = useMemo<VendorOrder[]>(() => {
           onClose={() => setSelectedOrder(null)}
           onUpdate={handleModalUpdate}
           readOnly={readOnly}
-          onOpenLiveTracking={() => setShowTrackingMap(true)}
+          onOpenLiveTracking={() => {
+    if (selectedOrder) handleOpenOrderTracking(selectedOrder);
+  }}
           allOrders={orders}
           onSelectOrder={setSelectedOrder}
         />
@@ -1222,9 +1251,13 @@ const tableServiceSource = useMemo<VendorOrder[]>(() => {
         </div>
       )}
 
-      {showTrackingMap && (
-        <DeliveryTrackingMap onClose={() => setShowTrackingMap(false)} />
-      )}
+    {showTrackingMap && (
+  <DeliveryTrackingMap
+    onClose={handleCloseTracking}                 // was: () => setShowTrackingMap(false)
+    selectedOrderId={trackingOrderId ?? undefined}
+    initialOrder={trackingInitialOrder ?? undefined}
+  />
+)}
 
       {canExport && (
         <OrderExportModal

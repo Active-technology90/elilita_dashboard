@@ -1128,32 +1128,43 @@ const toggleSidebar = useCallback(() => setIsSidebarOpen(p => !p), []);
     );
   }, [combinedOrders, selectedOrderId, allOrders, initialOrder]);
 
-  const liveDeliveries = useMemo(() => {
-    let filtered = combinedOrders.filter(order => {
-      const dest = getOrderDestination(order);
-      const isLiveTracking = order.delivery?.status === "out_for_delivery";
-      const isSelectionMode = mode === "driver_selection";
+// Focused tracking: when the map was opened from a specific order
+// (Live Track button, or driver_selection mode), we show ONLY that order's
+// driver + route — regardless of its delivery status (pending, accepted,
+// picked_up, out_for_delivery, etc.).
+const focusedOrderId = selectedOrderId ?? initialOrder?.id ?? null;
 
-      if (!isSelectionMode && !isLiveTracking) return false;
-      if (dest.lat == null || dest.lon == null) return false;
-      if (!isSelectionMode && order.delivery.delivery_person_name === "Unassigned") {
-        return false;
-      }
-      return true;
-    });
+const liveDeliveries = useMemo(() => {
+  let filtered = combinedOrders.filter((order) => {
+    const dest = getOrderDestination(order);
+    const isLiveTracking = order.delivery?.status === "out_for_delivery";
+    const isSelectionMode = mode === "driver_selection";
 
-    if (mode === "driver_selection" && selectedOrderId) {
-      filtered = filtered.filter(o => o.id === selectedOrderId);
+    // ── Focused mode: an order was explicitly selected ────────────────
+    if (focusedOrderId != null) {
+      if (order.id !== focusedOrderId) return false;
+      // Allow the focused order even when it has no driver yet so the
+      // user can still see pickup + destination markers.
+      return dest.lat != null && dest.lon != null;
     }
 
-    if (driverFilter === "in_house") {
-      filtered = filtered.filter(order => order.delivery.is_in_house === true);
-    } else if (driverFilter === "third_party") {
-      filtered = filtered.filter(order => order.delivery.is_in_house === false);
+    // ── Global mode: all currently-live deliveries ────────────────────
+    if (!isSelectionMode && !isLiveTracking) return false;
+    if (dest.lat == null || dest.lon == null) return false;
+    if (!isSelectionMode && order.delivery.delivery_person_name === "Unassigned") {
+      return false;
     }
+    return true;
+  });
 
-    return filtered;
-  }, [combinedOrders, driverFilter, mode, selectedOrderId]);
+  if (driverFilter === "in_house") {
+    filtered = filtered.filter((order) => order.delivery.is_in_house === true);
+  } else if (driverFilter === "third_party") {
+    filtered = filtered.filter((order) => order.delivery.is_in_house === false);
+  }
+
+  return filtered;
+}, [combinedOrders, driverFilter, mode, focusedOrderId]);
 
   useEffect(() => {
     if (mode !== "driver_selection" || !normalizedOrder) return;
