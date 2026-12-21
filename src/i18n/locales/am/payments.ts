@@ -1,6 +1,15 @@
 export default {
+  companySelector: {
+    title: "ኩባንያ ይምረጡ",
+    subtitle: "ለመቀጠል ኩባንያ ይምረጡ",
+    searchPlaceholder: "ኩባንያ ፈልግ...",
+  },
   page: {
-      etb:"ብር",
+    // clearSelectedCompany: "የተመረጠውን ኩባንያ አጥፋ",
+    // showAllCompanies: "ሁሉም ኩባንያዎችን አሳይ",
+    switchCompany: "ኩባንያ ቀይር",
+    // allCompanies: "ሁሉም ኩባንያዎች",
+    etb: "ብር",
     title: "ክፍያዎች እና ደረሰኞች",
     descriptionAll:
       "በሁሉም ኩባንያዎች ላይ የአቅራቢ ክፍያዎችን፣ የማዕቀፍ ደረሰኞችን እና የገበያ ኮሚሽንን ይገምግሙ።",

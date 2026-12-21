@@ -1,6 +1,13 @@
 export default {
+  companySelector: {
+    title: "Select a Company",
+    subtitle: "Choose a company to continue",
+    searchPlaceholder: "Search companies...",
+  },
   page: {
-      etb:"ETB",
+    switchCompany: "Switch Company",
+    // allCompanies: "All Companies",
+    etb: "ETB",
     title: "Payouts & Receipts",
     descriptionAll:
       "Review vendor payouts, settlement receipts, and marketplace commission across all companies.",

@@ -57,10 +57,9 @@ interface Payout extends PayoutData {
 }
 
 export default function Payments() {
-const { t, i18n } = useTranslation("payments");
+  const { t, i18n } = useTranslation("payments");
 
-const language =
-  i18n.resolvedLanguage || i18n.language || "en";
+  const language = i18n.resolvedLanguage || i18n.language || "en";
   const { user } = useAuth();
   const { company, switchCompany, clearCompany } = useCurrentCompany();
   const { companies, isLoading: isLoadingCompanies } = useCompaniesList();
@@ -75,7 +74,7 @@ const language =
   const companySlug = company?.slug ?? null;
   const companyName = company?.name ?? "";
 
-  // Overlay for company selector
+  // Full-page company selector toggle (was modal)
   const [isCompanySelectorOpen, setIsCompanySelectorOpen] = useState(false);
 
   // Effective slug for API calls
@@ -182,45 +181,41 @@ const language =
   ]);
 
   // Date filtering helper
- const ADDIS_DATE_FORMATTER = new Intl.DateTimeFormat("en-CA", {
-  timeZone: "Africa/Addis_Ababa",
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-});
+  const ADDIS_DATE_FORMATTER = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Africa/Addis_Ababa",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
 
-const isDateInFilter = (dateString: string, filter: string) => {
-  if (!filter) return true;
+  const isDateInFilter = (dateString: string, filter: string) => {
+    if (!filter) return true;
 
-  const targetDate = new Date(dateString);
+    const targetDate = new Date(dateString);
 
-  if (Number.isNaN(targetDate.getTime())) return false;
+    if (Number.isNaN(targetDate.getTime())) return false;
 
-  const now = new Date();
+    const now = new Date();
 
-  if (filter === "today") {
-    return (
-      ADDIS_DATE_FORMATTER.format(targetDate) ===
-      ADDIS_DATE_FORMATTER.format(now)
-    );
-  }
+    if (filter === "today") {
+      return (
+        ADDIS_DATE_FORMATTER.format(targetDate) ===
+        ADDIS_DATE_FORMATTER.format(now)
+      );
+    }
 
-  if (filter === "week") {
-    const sevenDaysAgo = new Date(
-      now.getTime() - 7 * 24 * 60 * 60 * 1000,
-    );
-    return targetDate >= sevenDaysAgo && targetDate <= now;
-  }
+    if (filter === "week") {
+      const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+      return targetDate >= sevenDaysAgo && targetDate <= now;
+    }
 
-  if (filter === "month") {
-    const thirtyDaysAgo = new Date(
-      now.getTime() - 30 * 24 * 60 * 60 * 1000,
-    );
-    return targetDate >= thirtyDaysAgo && targetDate <= now;
-  }
+    if (filter === "month") {
+      const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+      return targetDate >= thirtyDaysAgo && targetDate <= now;
+    }
 
-  return true;
-};
+    return true;
+  };
 
   // Client-side filtering
   const filteredPayouts = useMemo(() => {
@@ -416,24 +411,25 @@ const isDateInFilter = (dateString: string, filter: string) => {
     }
 
     cols.push(
-    {
-  key: "gross_amount",
-  header: t("table.columns.gross"),
-  className: "whitespace-nowrap",
-  render: (payout) => formatCurrency(payout.gross_amount || 0),
-},
-{
-  key: "platform_fee",
-  header: t("table.columns.platformFee"),
-  className: "whitespace-nowrap text-red-600 font-medium",
-  render: (payout) => `- ${formatCurrency(payout.platform_fee || 0)}`,
-},
-{
-  key: "net_amount",
-  header: t("table.columns.net"),
-  className: "whitespace-nowrap font-bold text-gray-900",
-  render: (payout) => formatCurrency(payout.net_amount || 0),
-},{
+      {
+        key: "gross_amount",
+        header: t("table.columns.gross"),
+        className: "whitespace-nowrap",
+        render: (payout) => formatCurrency(payout.gross_amount || 0),
+      },
+      {
+        key: "platform_fee",
+        header: t("table.columns.platformFee"),
+        className: "whitespace-nowrap text-red-600 font-medium",
+        render: (payout) => `- ${formatCurrency(payout.platform_fee || 0)}`,
+      },
+      {
+        key: "net_amount",
+        header: t("table.columns.net"),
+        className: "whitespace-nowrap font-bold text-gray-900",
+        render: (payout) => formatCurrency(payout.net_amount || 0),
+      },
+      {
         key: "status",
         header: t("table.columns.status"),
         render: (payout) => getStatusBadge(payout.status, payout),
@@ -451,21 +447,21 @@ const isDateInFilter = (dateString: string, filter: string) => {
             .join(" ");
         },
       },
-{
-  key: "scheduled_at",
-  header: t("table.columns.payoutDate"),
-  className: "whitespace-nowrap text-gray-500",
-  render: (payout) => (
-    <div className="flex flex-col gap-0.5">
-      <span className="text-sm font-medium text-gray-700">
-        {formatDate(payout.scheduled_at, language)}
-      </span>
-      <span className="text-xs text-gray-500 font-mono">
-        {formatTime(payout.scheduled_at, language)}
-      </span>
-    </div>
-  ),
-},
+      {
+        key: "scheduled_at",
+        header: t("table.columns.payoutDate"),
+        className: "whitespace-nowrap text-gray-500",
+        render: (payout) => (
+          <div className="flex flex-col gap-0.5">
+            <span className="text-sm font-medium text-gray-700">
+              {formatDate(payout.scheduled_at, language)}
+            </span>
+            <span className="text-xs text-gray-500 font-mono">
+              {formatTime(payout.scheduled_at, language)}
+            </span>
+          </div>
+        ),
+      },
       {
         key: "actions",
         header: t("table.columns.actions"),
@@ -497,7 +493,7 @@ const isDateInFilter = (dateString: string, filter: string) => {
     );
 
     return cols;
-}, [isAllPayouts, t, language]);
+  }, [isAllPayouts, t, language]);
 
   // Error state
   if (error) {
@@ -522,37 +518,130 @@ const isDateInFilter = (dateString: string, filter: string) => {
     );
   }
 
+  // Company Selector — rendered as a FULL PAGE (not a modal)
+  if (isCompanySelectorOpen) {
+    return (
+      <div className="space-y-6">
+        <Toast toast={toast} />
+
+        {/* Page header row with title + X to exit */}
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <div className="w-10 h-10 rounded-2xl bg-secondary/10 text-secondary flex items-center justify-center">
+              <Building2 className="h-5 w-5" />
+            </div>
+            <div>
+              <h1 className="text-base sm:text-lg font-black text-gray-900">
+                {t("companySelector.title")}
+              </h1>
+              <p className="text-xs text-gray-500">
+                {t("companySelector.subtitle")}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setIsCompanySelectorOpen(false)}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-500 shadow-sm hover:border-red-200 hover:bg-red-50 hover:text-red-600 transition"
+            aria-label={t("page.clearSelectedCompany")}
+            title={t("page.showAllCompanies")}
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <CompanySelector
+          companies={companies}
+          isLoading={isLoadingCompanies}
+          title={t("companySelector.title")}
+          subtitle={t("companySelector.subtitle")}
+          searchPlaceholder={t("companySelector.searchPlaceholder")}
+          onSelect={(slug, name) => {
+            const membership = user?.memberships?.find(
+              (m: any) => m.company_slug === slug,
+            );
+            const role =
+              membership?.role ?? (isSuperAdmin ? "admin" : "staff");
+            switchCompany({ slug, name, role });
+            setIsCompanySelectorOpen(false);
+          }}
+          onBack={() => setIsCompanySelectorOpen(false)}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <Toast toast={toast} />
 
-      {/* Category Toggle: Store/Vendor Payouts vs Courier/Driver Payouts */}
-      <div className="flex items-center gap-2 bg-gray-100/90 p-1.5 rounded-2xl w-fit">
-        <button
-          type="button"
-          onClick={() => setPayoutCategory("vendor")}
-          className={`flex items-center gap-2 px-4 py-2 sm:px-5 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${
-            payoutCategory === "vendor"
-              ? "bg-white text-secondary shadow-sm"
-              : "text-gray-600 hover:text-gray-900"
-          }`}
-        >
-          <Package2 className="h-4 w-4" />
-          <span>{t("category.companyPayouts")}</span>
-        </button>
+      {/* Top Bar: Category Toggle (left) + Company Name, Switch & Clear (right) */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        {/* Category Toggle */}
+        <div className="flex items-center gap-2 bg-gray-100/90 p-1.5 rounded-2xl w-fit">
+          <button
+            type="button"
+            onClick={() => setPayoutCategory("vendor")}
+            className={`flex items-center gap-2 px-4 py-2 sm:px-5 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${
+              payoutCategory === "vendor"
+                ? "bg-white text-secondary shadow-sm"
+                : "text-gray-600 hover:text-gray-900"
+            }`}
+          >
+            <Package2 className="h-4 w-4" />
+            <span>{t("category.companyPayouts")}</span>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => setPayoutCategory("driver")}
-          className={`flex items-center gap-2 px-4 py-2 sm:px-5 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${
-            payoutCategory === "driver"
-              ? "bg-white text-secondary shadow-sm"
-              : "text-gray-600 hover:text-gray-900"
-          }`}
-        >
-          <Truck className="h-4 w-4" />
-          <span>{t("category.deliveryPersonPayouts")}</span>
-        </button>
+          <button
+            type="button"
+            onClick={() => setPayoutCategory("driver")}
+            className={`flex items-center gap-2 px-4 py-2 sm:px-5 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${
+              payoutCategory === "driver"
+                ? "bg-white text-secondary shadow-sm"
+                : "text-gray-600 hover:text-gray-900"
+            }`}
+          >
+            <Truck className="h-4 w-4" />
+            <span>{t("category.deliveryPersonPayouts")}</span>
+          </button>
+        </div>
+
+        {/* Top-Right: Company Name + Switch + Clear X */}
+        <div className="flex items-center gap-2 self-start sm:self-auto min-w-0">
+          <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-gray-800 max-w-[160px] sm:max-w-[220px] truncate">
+            <Building2 className="h-4 w-4 text-secondary shrink-0" />
+            <span className="truncate text-secondary">
+              {effectiveCompanySlug
+                ? companyName || t("page.fallbackCompany")
+                : t("page.allCompanies")}
+            </span>
+          </span>
+
+          {isSuperAdmin && (
+            <button
+              type="button"
+              onClick={() => setIsCompanySelectorOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-secondary/30 bg-white text-xs font-semibold text-secondary shadow-sm hover:bg-secondary/5 hover:border-secondary/50 transition shrink-0"
+              title={t("page.switchCompany")}
+            >
+              <RefreshCw className="h-4 w-4" />
+              <span className="hidden sm:inline">{t("page.switchCompany")}</span>
+            </button>
+          )}
+
+          {isSuperAdmin && companySlug && (
+            <button
+              type="button"
+              onClick={clearCompany}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-500 shadow-sm hover:border-red-200 hover:bg-red-50 hover:text-red-600 transition shrink-0"
+              aria-label={t("page.clearSelectedCompany")}
+              title={t("page.showAllCompanies")}
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Driver Payouts Management View */}
@@ -560,6 +649,8 @@ const isDateInFilter = (dateString: string, filter: string) => {
         <DriverPayoutsManagement
           companySlug={effectiveCompanySlug}
           isSuperAdmin={isSuperAdmin}
+          onChangeCompany={() => setIsCompanySelectorOpen(true)}
+          onClearCompany={clearCompany}
         />
       )}
 
@@ -591,34 +682,6 @@ const isDateInFilter = (dateString: string, filter: string) => {
                       <span>{t("page.exportReport")}</span>
                     </button>
                   )}
-
-                  {isSuperAdmin && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => setIsCompanySelectorOpen(true)}
-                        className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-secondary shadow-sm transition hover:border-secondary/30 hover:bg-secondary/5 sm:text-sm"
-                      >
-                        <RefreshCw className="h-4 w-4" />
-                        <span>
-                          {companySlug
-                            ? t("page.changeCompany")
-                            : t("page.selectCompany")}
-                        </span>
-                      </button>
-                      {companySlug && (
-                        <button
-                          type="button"
-                          onClick={clearCompany}
-                          className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-500 shadow-sm transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
-                          aria-label={t("page.clearSelectedCompany")}
-                          title={t("page.showAllCompanies")}
-                        >
-                          <X className="h-4 w-4" />
-                        </button>
-                      )}
-                    </>
-                  )}
                 </div>
               }
               actionMobile={
@@ -637,43 +700,6 @@ const isDateInFilter = (dateString: string, filter: string) => {
                       </span>
                     </button>
                   )}
-
-                  {isSuperAdmin && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => setIsCompanySelectorOpen(true)}
-                        className="inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-gray-200 bg-white px-1.5 text-[11px] font-semibold text-secondary shadow-sm transition active:scale-[0.97] hover:border-secondary/30 hover:bg-secondary/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-secondary/40"
-                        aria-label={
-                          companySlug
-                            ? t("page.changeCompanyAria")
-                            : t("page.selectCompanyAria")
-                        }
-                        title={
-                          companySlug
-                            ? t("page.changeCompanyTitle")
-                            : t("page.selectCompanyTitle")
-                        }
-                      >
-                        <RefreshCw className="h-3.5 w-3.5 shrink-0" />
-                        <span className="whitespace-nowrap">
-                          {companySlug ? "" : t("page.selectShort")}
-                        </span>
-                      </button>
-
-                      {companySlug && (
-                        <button
-                          type="button"
-                          onClick={clearCompany}
-                          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-500 shadow-sm transition active:scale-[0.97] hover:border-red-200 hover:bg-red-50 hover:text-red-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-300"
-                          aria-label={t("page.clearSelectedCompany")}
-                          title={t("page.showAllCompanies")}
-                        >
-                          <X className="h-3 w-3" />
-                        </button>
-                      )}
-                    </>
-                  )}
                 </div>
               }
               className="mb-5 sm:mb-6"
@@ -686,9 +712,9 @@ const isDateInFilter = (dateString: string, filter: string) => {
                   <span className="text-xs font-semibold text-gray-400 block mb-1">
                     {t("kpi.settledPayouts")}
                   </span>
-                <span className="text-lg sm:text-xl font-bold text-gray-900">
-  {formatCurrency(stats.netDisbursed, { decimals: 0 })}
-</span>
+                  <span className="text-lg sm:text-xl font-bold text-gray-900">
+                    {formatCurrency(stats.netDisbursed, { decimals: 0 })}
+                  </span>
                   <span className="text-[11px] text-emerald-600 font-medium block mt-0.5">
                     {t("kpi.transfersSettled", {
                       count: stats.completedCount,
@@ -706,9 +732,9 @@ const isDateInFilter = (dateString: string, filter: string) => {
                   <span className="text-xs font-semibold text-gray-400 block mb-1">
                     {t("kpi.platformFees")}
                   </span>
-               <span className="text-lg sm:text-xl font-bold text-secondary">
-  {formatCurrency(stats.platformCommission, { decimals: 0 })}
-</span>
+                  <span className="text-lg sm:text-xl font-bold text-secondary">
+                    {formatCurrency(stats.platformCommission, { decimals: 0 })}
+                  </span>
                   <span className="text-[11px] text-gray-500 block mt-0.5">
                     {t("kpi.marketplaceCommission")}
                   </span>
@@ -724,14 +750,14 @@ const isDateInFilter = (dateString: string, filter: string) => {
                   <span className="text-xs font-semibold text-gray-400 block mb-1">
                     {t("kpi.pendingSettlement")}
                   </span>
-                <span className="text-lg sm:text-xl font-bold text-amber-600">
-  {formatCurrency(stats.inEscrow, { decimals: 0 })}
-</span>
-                  <span className="text-[11px] text-amber-600/90 block mt-0.5">
+                  <span className="text-lg sm:text-xl font-bold text-secondary">
+                    {formatCurrency(stats.inEscrow, { decimals: 0 })}
+                  </span>
+                  <span className="text-[11px] text-secondary/90 block mt-0.5">
                     {t("kpi.awaitingSettlement")}
                   </span>
                 </div>
-                <div className="w-11 h-11 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                <div className="w-11 h-11 rounded-2xl bg-amber-50 text-secondary flex items-center justify-center shrink-0">
                   <Clock className="h-5 w-5" />
                 </div>
               </div>
@@ -754,28 +780,6 @@ const isDateInFilter = (dateString: string, filter: string) => {
                 </div>
               </div>
             </div>
-
-            {/* Company Selector Overlay */}
-            {isCompanySelectorOpen && (
-              <div className="fixed inset-0 z-50 flex items-start justify-center pt-20 bg-black/40 backdrop-blur-sm">
-                <div className="w-full max-w-4xl mx-4">
-                  <CompanySelector
-                    companies={companies}
-                    isLoading={isLoadingCompanies}
-                    onSelect={(slug, name) => {
-                      const membership = user?.memberships?.find(
-                        (m: any) => m.company_slug === slug,
-                      );
-                      const role =
-                        membership?.role ?? (isSuperAdmin ? "admin" : "staff");
-                      switchCompany({ slug, name, role });
-                      setIsCompanySelectorOpen(false);
-                    }}
-                    onBack={() => setIsCompanySelectorOpen(false)}
-                  />
-                </div>
-              </div>
-            )}
 
             {/* Filter Bar */}
             <div className="sticky -top-6 z-[2] -mt-6 mb-4 w-full bg-white pt-6 sm:mb-6">
@@ -855,7 +859,10 @@ const isDateInFilter = (dateString: string, filter: string) => {
                             value: "completed",
                             label: t("filters.status.completed"),
                           },
-                          { value: "failed", label: t("filters.status.failed") },
+                          {
+                            value: "failed",
+                            label: t("filters.status.failed"),
+                          },
                         ]}
                         placeholder={t("filters.status.all")}
                         className="w-full"
@@ -1018,7 +1025,10 @@ const isDateInFilter = (dateString: string, filter: string) => {
                             value: "completed",
                             label: t("filters.status.completed"),
                           },
-                          { value: "failed", label: t("filters.status.failed") },
+                          {
+                            value: "failed",
+                            label: t("filters.status.failed"),
+                          },
                         ]}
                         placeholder={t("filters.status.all")}
                       />
@@ -1130,9 +1140,7 @@ const isDateInFilter = (dateString: string, filter: string) => {
               onClose={() => setShowExportModal(false)}
               payouts={payouts}
               companySlug={effectiveCompanySlug}
-              companyName={
-                isAllPayouts ? t("page.allCompanies") : companyName
-              }
+              companyName={isAllPayouts ? t("page.allCompanies") : companyName}
               onSuccess={(message) => showToast("success", message)}
             />
           )}
