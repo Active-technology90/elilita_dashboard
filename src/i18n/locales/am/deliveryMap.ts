@@ -7,7 +7,7 @@ export default {
       approxMinutes: "~{{count}} ደቂቃ",
       approxHoursMinutes: "~{{hours}}ሰ {{minutes}}ደ",
       meters: "{{count}} ሜ",
-      kilometers: "{{value}} ኪሜ",   // ← fixed: was {{count}}
+      kilometers: "{{value}} ኪሜ",
       emDash: "—",
     },
     vehicle: {
@@ -19,7 +19,7 @@ export default {
       generic: "ተሽከርካሪ",
     },
     popup: {
-      // Identity / type labels
+  
       typeInHouse: "የውስጥ",
       typeThirdParty: "3PL",
       statusLive: "ቀጥታ",
@@ -30,22 +30,20 @@ export default {
       markerPickup: "መውሰጃ",
       stops: "{{count}} ማቆሚያዎች",
 
-      // Location titles
       companyLocation: "የኩባንያ አካባቢ",
       customerLocation: "የደንበኛ አካባቢ",
       orderSingular: "{{count}} ትዕዛዝ",
       orderPlural: "{{count}} ትዕዛዞች",
 
-      // Field labels
       addressLabel: "📍 አድራሻ፡",
       phoneLabel: "📞 ስልክ፡",
       coordsLabel: "🌍 መጋጠሚያዎች፡",
       orderLabel: "ትዕዛዝ #{{id}}",
 
-      // Status / state
       live: "ቀጥታ",
       liveWithOrders: "🟢 ቀጥታ · {{count}} ትዕዛዝ",
       callNamed: "📞 ደውል {{name}}",
+      callDriver: "📞 ደውል {{name}}",
       atStore: "🏬 በመሸጫ ({{count}} ትዕዛዞች - በቡድን)",
       enRoute: "🚗 በመንገድ ላይ ({{count}} ንቁ)",
       available: "🟢 ዝግጁ",
@@ -64,7 +62,6 @@ export default {
       deliveryDestination: "የማድረሻ መዳረሻ",
       outsideServiceArea: "ከአገልግሎት አካባቢ ውጪ",
       distanceSuffix: "{{value}} ኪሜ",
-      callDriver: "📞 ደውል {{name}}",
     },
     address: {
       notAvailable: "አድራሻ አይገኝም",
@@ -78,7 +75,6 @@ export default {
       unknownCompany: "ኩባንያ",
     },
     header: {
-      // From the long version (which wins in JS)
       toggleSidebar: "የጎን አሞሌ ቀያይር",
       openSidebarAria: "የጎን አሞሌ ክፈት",
       closeSidebarAria: "የጎን አሞሌ ዝጋ",
@@ -95,7 +91,6 @@ export default {
       refreshAria: "የማድረሻ ውሂብ አድስ",
       closeAria: "ካርታ ዝጋ",
 
-      // Preserved from the short version (would have been lost)
       title: "ቀጥታ ክትትል",
       dispatchAssignment: "የማድረሻ ምደባ",
       ready: "ዝግጁ",
@@ -104,6 +99,8 @@ export default {
       liveBadge: "ቀጥታ",
       collapseSidebar: "ጎን አሞሌ ሰብስብ",
       collapseAria: "የማድረሻ ሰው ምደባ ጎን አሞሌ ሰብስብ",
+      updatedAt: "ዘመነ {{time}}",
+      dispatchDriver: "አድራሽ መድብ",
     },
     orderRoute: {
       title: "የትዕዛዝ መንገድ",
@@ -134,6 +131,11 @@ export default {
       driverTools: "የአድራሽ መሣሪያዎች",
       driverToolsAria: "የአድራሽ መሣሪያዎችን ቀያይር",
       collapseAria: "የአድራሽ መሣሪያ ፓነል ሰብስብ",
+
+      viewOnlyCount: "{{count}} ለእይታ ብቻ",
+      filterAll: "ሁሉም",
+      filterInHouse: "የውስጥ",
+      filterThirdParty: "3PL",
     },
     sort: {
       label: "ቅደም ተከተል",
@@ -171,9 +173,13 @@ export default {
       mapStreet: "መንገድ",
       mapSatellite: "ሳተላይት",
       selectDriver: "ይህን አድራሽ ምረጥ",
+
+      assignPrompt: "{{name}} ይመደብ?",
+      fitMap: "ካርታ አስማር",
+      retry: "እንደገና ሞክር",
+      following: "እየተከተለ",
     },
     confirm: {
-      // Merged from both duplicate objects
       title: "ምደባን አረጋግጥ",
       subtitle: "ይህን አድራሽ ለመመደብ በመዘጋጀት ላይ፡",
       driverName: "የአድራሽ ስም",
@@ -185,7 +191,6 @@ export default {
       confirmButton: "ምደባን አረጋግጥ",
       cancelButton: "ሰርዝ",
 
-      // From the second confirm object
       outsideAddisBadge: "ከአዲስ ውጪ",
       bestMatchBadge: "ምርጥ ግጥሚያ",
       outsideServiceAreaTitle: "ከአገልግሎት አካባቢ ውጪ",
@@ -213,6 +218,8 @@ export default {
       onTime: "በሰዓቱ ማድረስ",
       inHouse: "የውስጥ",
       thirdParty: "3ኛ ወገን",
+      live: "ቀጥታ",
+      today: "ዛሬ",
     },
     empty: {
       noLiveDeliveries: "ቀጥታ ማድረሻ የለም",
@@ -234,7 +241,6 @@ export default {
       assignFailed: "አድራሽ መመደብ አልተቻለም",
       assignFailedGeneric: "አድራሽ መመደብ አልተሳካም። ከአሁን በኋላ ላይገኙ ይችላሉ።",
 
-      // Preserved from the shorter errors block
       notLive: "ይህ አድራሽ አሁን በቀጥታ አይደለም። እባክዎ የቀጥታ አድራሽ ይምረጡ።",
       outsideAddis: "{{name}} ከአዲስ አበባ ውጪ ነው እና ለከተማ ማድረሻ ሊመደብ አይችልም።",
       assignBlocked: "አድራሽ መመደብ አልተቻለም",
@@ -250,8 +256,6 @@ export default {
     toasts: {
       networkError: "የኔትወርክ ስህተት። እባክዎ ግንኙነትዎን ያረጋግጡ።",
     },
-
-    // ─── From your "tracking / selection / overlay / dispatch / controls" blocks ───
     tracking: {
       dispatchCenter: "የማድረሻ ማዕከል",
       liveDeliveryPersonnel: "የቀጥታ አድራሾች",
@@ -279,6 +283,12 @@ export default {
       rangeMulti: "{{min}}–{{max}} ኪሜ",
       currentDelivery: "የአሁኑ ማድረሻ",
       currentDeliveryValue: "#{{id}} · {{name}}",
+
+      deliveriesTitle: "ማድረሻዎች",
+      inHouseCount: "{{count}} የውስጥ",
+      thirdPartyCount: "{{count}} 3ኛ ወገን",
+      currentlySelected: "በአሁኑ ተመርጧል",
+      activeDriversAppearHere: "ንቁ አድራሾች እዚህ ይታያሉ።",
     },
     orderUnavailable: {
       title: "የትዕዛዝ ውሂብ አይገኝም",
@@ -351,6 +361,12 @@ export default {
       select: "ምረጥ",
       availablePersonnelTitle: "{{count}} ያሉ አድራሾች",
       realtimeConnection: "የቀጥታ ግንኙነት",
+
+      pickupToDropoff: "መውሰጃ → ማድረሻ",
+      dropoffLabel: "ማድረሻ",
+      availableDriversTitle: "ያሉ አድራሾች",
+      toPickupLabel: "→ ወደ መውሰጃ:",
+      driverFallback: "አድራሽ",
     },
     overlay: {
       dispatchMap: "የማድረሻ ካርታ",
@@ -375,6 +391,7 @@ export default {
       noActiveDeliveries: "ምንም ንቁ ማድረሻዎች የሉም",
       noActiveDeliveriesDesc:
         "አንድ ማድረሻ ወደ ቀጥታ ክትትል ሲገባ ተሽከርካሪዎች በራስ-ሰር እዚህ ይታያሉ።",
+      loadingDeliveries: "ማድረሻዎችን በመጫን ላይ…",
     },
     dispatch: {
       orderNotFound: "ትዕዛዝ አልተገኘም",
@@ -398,6 +415,7 @@ export default {
       followDriver: "የተመረጠውን አድራሽ ተከተል",
       followSelectedDriver: "የተመረጠውን አድራሽ ተከተል",
       stopFollowingDriver: "አድራሹን መከተል አቁም",
+      toggleMapStyle: "የካርታ ዘይቤ ቀያይር",
     },
   },
 };

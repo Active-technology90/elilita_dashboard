@@ -14,7 +14,7 @@ import {
   Satellite, Map as MapIcon,
 } from "lucide-react";
 import {
-  getAdminVendorOrders,
+  getAdminVendorOrders,     // kept for backwards-compat if other code uses it
   getCompanyVendorOrders,
   getAvailableDeliveryDrivers,
 } from "../../../services/api";
@@ -30,10 +30,14 @@ import { useToast } from "../../../hooks/useToast";
 import i18n from "../../../i18n";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
+import { useCompaniesList } from "../../../hooks/useCompaniesList";   // ⬅️ NEW
+
 /* ──────────────────────────────────────────────────────────────────
    DEBUG HELPERS
    ────────────────────────────────────────────────────────────────── */
-   const t = (key: string, opts?: Record<string, any>): string => (opts ? (i18n.t as any)(key, opts) : (i18n.t as any)(key)) as string;
+const t = (key: string, opts?: Record<string, any>): string =>
+  (opts ? (i18n.t as any)(key, opts) : (i18n.t as any)(key)) as string;
+
 const DEBUG = false;
 
 const routeDebugEnabled = () => {
@@ -170,7 +174,6 @@ interface AvailableDriver {
   is_at_vendor?: boolean;
   is_en_route?: boolean;
   can_batch?: boolean;
-  /** 🆕 Whether the driver's last/current location is inside Addis Ababa service area */
   is_in_addis_ababa?: boolean;
 }
 
@@ -225,9 +228,8 @@ const haversine = (lat1: number, lon1: number, lat2: number, lon2: number): numb
 };
 
 /* ──────────────────────────────────────────────────────────────────
-   🆕 ADDIS ABABA GEOFENCE HELPERS
+   ADDIS ABABA GEOFENCE HELPERS
    ────────────────────────────────────────────────────────────────── */
-// Approximate bounding box for Addis Ababa (expand slightly for suburbs).
 const ADDIS_ABABA_BOUNDS = {
   minLat: 8.84,
   maxLat: 9.12,
@@ -235,14 +237,13 @@ const ADDIS_ABABA_BOUNDS = {
   maxLon: 38.90,
 };
 
-// Simplified polygon approximating Addis Ababa boundary.
 const ADDIS_ABABA_POLYGON: [number, number][] = [
-  [9.12, 38.65], // NW
-  [9.12, 38.90], // NE
-  [9.05, 38.95], // E
-  [8.92, 38.95], // SE
-  [8.84, 38.85], // S
-  [8.84, 38.65], // SW
+  [9.12, 38.65],
+  [9.12, 38.90],
+  [9.05, 38.95],
+  [8.92, 38.95],
+  [8.84, 38.85],
+  [8.84, 38.65],
 ];
 
 const isPointInPolygon = (lat: number, lon: number, polygon: [number, number][]): boolean => {
@@ -516,12 +517,12 @@ const normalizeOrder = (order: any): DispatchOrder => {
     id: order.id,
     status: order.status || "unknown",
     fulfillmentType: order.fulfillment_type || vendorOrder?.fulfillment_type || "delivery",
-    customerName: order.recipient_name || order.customer_name || vendorOrder?.recipient_name || "Recipient",
+    customerName: order.recipient_name || order.customer_name || vendorOrder?.recipient_name || t("deliveryMap.recipients.fallback"),
     customerPhone: order.shipping_phone || order.customer_phone || vendorOrder?.shipping_phone || "",
     address: destination.address,
     customerLat: destination.lat,
     customerLon: destination.lon,
-    pickupName: company?.name || "Pickup Location",
+   pickupName: company?.name || t("deliveryMap.recipients.pickupFallback"),
     pickupLat: isValidCoordinate(pickupLat, pickupLon) ? pickupLat : null,
     pickupLon: isValidCoordinate(pickupLat, pickupLon) ? pickupLon : null,
     subtotal: Number(order.subtotal || vendorOrder?.subtotal || 0),
@@ -545,13 +546,13 @@ const createCompanyPopup = (order: DispatchOrder, t: TFunction): string => {
       <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
         <div style="background:#E8F5E9;border-radius:12px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:22px;">🏢</div>
         <div>
-          <div style="font-size:16px;font-weight:700;color:#111827;">${t("popup.companyLocation")}</div>
+          <div style="font-size:16px;font-weight:700;color:#111827;">${t("deliveryMap.popup.companyLocation")}</div>
           <div style="font-size:13px;color:#6B7280;">${escapeHtml(order.pickupName)}</div>
         </div>
       </div>
       ${order.companyAddress ? `
         <div style="background:#F9FAFB;border-radius:12px;padding:12px;margin-bottom:8px;">
-          <div style="font-size:12px;color:#374151;">${t("popup.addressLabel")} ${escapeHtml(order.companyAddress)}</div>
+          <div style="font-size:12px;color:#374151;">${t("deliveryMap.popup.addressLabel")} ${escapeHtml(order.companyAddress)}</div>
         </div>
       ` : ''}
       ${order.companyLat != null && order.companyLon != null ? `
@@ -562,6 +563,7 @@ const createCompanyPopup = (order: DispatchOrder, t: TFunction): string => {
     </div>
   `;
 };
+
 const createCustomerPopup = (orders: DeliveryWithLocation[], t: TFunction): string => {
   const listItems = orders
     .map(
@@ -574,11 +576,11 @@ const createCustomerPopup = (orders: DeliveryWithLocation[], t: TFunction): stri
       <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
         <div style="background:#FEF3C7;border-radius:12px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:22px;">📍</div>
         <div>
-          <div style="font-size:16px;font-weight:700;color:#111827;">${t("popup.customerLocation")}</div>
+          <div style="font-size:16px;font-weight:700;color:#111827;">${t("deliveryMap.popup.customerLocation")}</div>
           <div style="font-size:13px;color:#6B7280;">${t(
             orders.length > 1
-              ? "popup.orderPlural"
-              : "popup.orderSingular",
+              ? "deliveryMap.popup.orderPlural"
+              : "deliveryMap.popup.orderSingular",
             { count: orders.length },
           )}</div>
         </div>
@@ -594,27 +596,27 @@ const createCustomerPopupForOrder = (order: DispatchOrder, t: TFunction): string
       <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
         <div style="background:#FEF3C7;border-radius:12px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:22px;">📍</div>
         <div>
-          <div style="font-size:16px;font-weight:700;color:#111827;">${t("popup.customerLocation")}</div>
+          <div style="font-size:16px;font-weight:700;color:#111827;">${t("deliveryMap.popup.customerLocation")}</div>
           <div style="font-size:13px;color:#6B7280;">${escapeHtml(order.customerName)}</div>
         </div>
       </div>
       <div style="background:#F9FAFB;border-radius:12px;padding:12px;margin-bottom:8px;">
         <div style="font-size:12px;color:#374151;margin-bottom:6px;">
-          <strong>${t("popup.addressLabel")}</strong> ${escapeHtml(order.address)}
+          <strong>${t("deliveryMap.popup.addressLabel")}</strong> ${escapeHtml(order.address)}
         </div>
         ${order.customerPhone ? `
           <div style="font-size:12px;color:#374151;margin-bottom:6px;">
-            <strong>${t("popup.phoneLabel")}</strong> ${escapeHtml(order.customerPhone)}
+            <strong>${t("deliveryMap.popup.phoneLabel")}</strong> ${escapeHtml(order.customerPhone)}
           </div>
         ` : ''}
         ${order.customerLat != null && order.customerLon != null ? `
           <div style="font-size:12px;color:#374151;">
-            <strong>${t("popup.coordsLabel")}</strong> ${order.customerLat.toFixed(6)}, ${order.customerLon.toFixed(6)}
+            <strong>${t("deliveryMap.popup.coordsLabel")}</strong> ${order.customerLat.toFixed(6)}, ${order.customerLon.toFixed(6)}
           </div>
         ` : ''}
       </div>
       <div style="font-size:11px;color:#6B7280;font-family:monospace;">
-        ${t("popup.orderLabel", { id: order.id })}
+        ${t("deliveryMap.popup.orderLabel", { id: order.id })}
       </div>
     </div>
   `;
@@ -725,7 +727,7 @@ const createDriverPopupForSelection = (
   order: DispatchOrder,
   color: string,
   isNearest: boolean = false,
-  t: TFunction 
+  t: TFunction
 ): string => {
   const safeName = escapeHtml(driver.name);
   const hasLocation = driver.current_lat != null && driver.current_lng != null;
@@ -921,13 +923,18 @@ export default function DeliveryTrackingMap({
   onAssignmentComplete,
   initialOrder,
 }: DeliveryTrackingMapProps) {
-    const {t} = useTranslation("deliveryMap");
+  const { t } = useTranslation("deliveryMap");
   const { user } = useAuth();
   const { company } = useCurrentCompany();
+  const { companies } = useCompaniesList();        // ⬅️ NEW
   const readOnly = useReadOnly();
   const { showToast } = useToast();
 
-  const isSuperAdmin = !user?.memberships?.length;
+  // ⬇️ FIX: don't rely only on membership count (super admin might have memberships)
+  const isSuperAdmin =
+    (user as any)?.role === "super_admin" ||
+    (user as any)?.is_superuser === true ||
+    !user?.memberships?.length;
   const shouldFetchAll = isSuperAdmin || readOnly;
   const companySlug = company?.slug ?? null;
 
@@ -938,14 +945,25 @@ export default function DeliveryTrackingMap({
     }
     return null;
   }, [shouldFetchAll, companySlug, user]);
-const [isSidebarOpen, setIsSidebarOpen] = useState(() => {
-  // Desktop (lg+ = 1024px): open by default
-  // Mobile / tablet (< lg): collapsed by default so the map is visible immediately
-  if (typeof window === "undefined") return true;
-  return window.innerWidth >= 1024;
-});
-const toggleSidebar = useCallback(() => setIsSidebarOpen(p => !p), []);
-  const [activeOrderId, setActiveOrderId] = useState<number | null>(selectedOrderId || initialOrder?.id || null);
+
+  // ⬇️ NEW: slugs of every company — used by super admin to fan out
+  const companySlugs = useMemo(
+    () =>
+      (companies || [])
+        .map((c: any) => c?.slug ?? c?.company_slug)
+        .filter((s): s is string => Boolean(s)),
+    [companies],
+  );
+
+  const [isSidebarOpen, setIsSidebarOpen] = useState(() => {
+    if (typeof window === "undefined") return true;
+    return window.innerWidth >= 1024;
+  });
+  const toggleSidebar = useCallback(() => setIsSidebarOpen(p => !p), []);
+
+  const [activeOrderId, setActiveOrderId] = useState<number | null>(
+    selectedOrderId || initialOrder?.id || null
+  );
   const [followDriver, setFollowDriver] = useState<boolean>(false);
   const [driverFilter, setDriverFilter] = useState<"all" | "in_house" | "third_party">("all");
   const [searchTerm, setSearchTerm] = useState("");
@@ -992,9 +1010,15 @@ const toggleSidebar = useCallback(() => setIsSidebarOpen(p => !p), []);
   const debounceTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
   const driverRoutePositionKeys = useRef<Map<number, string>>(new Map());
 
+  // ⬇️ FIX: query key includes companySlugs so the fan-out re-fires when
+  // the companies list finishes loading.
   const queryKey = useMemo(
-    () => ["delivery-tracking-orders", shouldFetchAll ? "all" : effectiveSlug],
-    [shouldFetchAll, effectiveSlug]
+    () => [
+      "delivery-tracking-orders",
+      shouldFetchAll ? "all" : effectiveSlug,
+      shouldFetchAll ? companySlugs.join(",") : "",
+    ],
+    [shouldFetchAll, effectiveSlug, companySlugs],
   );
 
   const {
@@ -1007,17 +1031,46 @@ const toggleSidebar = useCallback(() => setIsSidebarOpen(p => !p), []);
   } = useQuery<VendorOrder[]>({
     queryKey,
     queryFn: async () => {
-      if (!shouldFetchAll && !effectiveSlug) return [];
+      // ── super admin / read-only: fan out over every company ──────────
+      //     Uses getCompanyVendorOrders (rich serializer) instead of
+      //     getAdminVendorOrders (thin serializer missing delivery block).
+      if (shouldFetchAll) {
+        if (companySlugs.length === 0) return [];
+
+        const all: VendorOrder[] = [];
+        const CHUNK = 6;
+        for (let i = 0; i < companySlugs.length; i += CHUNK) {
+          const batch = companySlugs.slice(i, i + CHUNK);
+          const chunkResults = await Promise.all(
+            batch.map(async (slug) => {
+              const fetched: VendorOrder[] = [];
+              let page = 1;
+              let hasNext = true;
+              while (hasNext) {
+                const params = { page, page_size: 500, ordering: "-created_at" };
+                const response = await getCompanyVendorOrders(slug, params);
+                fetched.push(...(response.data.results ?? []));
+                hasNext = Boolean(response.data.next);
+                page++;
+              }
+              return fetched;
+            }),
+          );
+          chunkResults.forEach((r) => all.push(...r));
+        }
+        return all;
+      }
+
+      // ── single company user ─────────────────────────────────────────
+      if (!effectiveSlug) return [];
+      const fetched: VendorOrder[] = [];
       let page = 1;
       let hasNext = true;
-      const fetched: VendorOrder[] = [];
       while (hasNext) {
         const params = { page, page_size: 500, ordering: "-created_at" };
-        const response = shouldFetchAll
-          ? await getAdminVendorOrders(params)
-          : await getCompanyVendorOrders(effectiveSlug!, params);
+        const response = await getCompanyVendorOrders(effectiveSlug, params);
         fetched.push(...(response.data.results ?? []));
-        hasNext = response.data.next !== null;
+        hasNext = Boolean(response.data.next);
         page++;
       }
       return fetched;
@@ -1028,7 +1081,7 @@ const toggleSidebar = useCallback(() => setIsSidebarOpen(p => !p), []);
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: true,
     retry: 2,
-    enabled: shouldFetchAll || !!effectiveSlug,
+    enabled: shouldFetchAll ? companySlugs.length > 0 : !!effectiveSlug,
   });
 
   useEffect(() => {
@@ -1036,16 +1089,46 @@ const toggleSidebar = useCallback(() => setIsSidebarOpen(p => !p), []);
   }, [dataUpdatedAt]);
 
   const loading = isLoading;
-  const error = queryError
-    ? ((queryError as any)?.response?.data?.detail ?? queryError.message ?? "Failed to load")
-    : null;
+const error = queryError
+  ? ((queryError as any)?.response?.data?.detail ?? queryError.message ?? t("deliveryMap.errors.loadFailed"))
+  : null;
 
+  // ⬇️ FIX: normalized delivery block with defensive fallbacks so a single
+  //     missing field from an older serializer cannot strip an order.
   const combinedOrders: DeliveryWithLocation[] = useMemo(() => {
-    const list = allOrders.map((order) => {
+    const normalize = (order: any): DeliveryWithLocation => {
       const fb = firebaseData[order.id];
       const destination = getOrderDestination(order);
       const vendorOrder = order.vendor_orders?.[0];
-      const deliveryData = vendorOrder?.delivery || order.delivery;
+      const deliveryData = vendorOrder?.delivery || order.delivery || {};
+
+      const statusRaw =
+        fb?.status ??
+        deliveryData?.status ??
+        order.delivery_status ??
+        vendorOrder?.delivery_status ??
+        "pending";
+
+     const driverName =
+  fb?.driver_name ??
+  deliveryData?.delivery_person_name ??
+  order.delivery_person_name ??
+  order.assigned_driver_name ??
+  t("deliveryMap.recipients.unassigned");
+
+      const customerLat =
+        destination.lat ??
+        deliveryData?.customer_lat ??
+        order.customer_lat ??
+        order.shipping_lat ??
+        null;
+
+      const customerLon =
+        destination.lon ??
+        deliveryData?.customer_lon ??
+        order.customer_lon ??
+        order.shipping_lon ??
+        null;
 
       return {
         ...order,
@@ -1055,47 +1138,27 @@ const toggleSidebar = useCallback(() => setIsSidebarOpen(p => !p), []);
           current_lng: fb?.lon ?? deliveryData?.current_lng ?? undefined,
           speed: fb?.speed,
           heading: fb?.heading,
-          delivery_person_name: fb?.driver_name ?? deliveryData?.delivery_person_name ?? "Unassigned",
-          delivery_person_phone: fb?.driver_phone ?? deliveryData?.delivery_person_phone ?? "",
-          status: fb?.status ?? deliveryData?.status ?? order.delivery_status ?? vendorOrder?.delivery_status ?? "pending",
+          delivery_person_name: driverName,
+          delivery_person_phone:
+            fb?.driver_phone ?? deliveryData?.delivery_person_phone ?? "",
+          status: String(statusRaw).toLowerCase(),
           logistics_company_name: deliveryData?.logistics_company_name,
-          is_in_house: !deliveryData?.logistics_company_name ||
-                       deliveryData?.logistics_company_name === "" ||
-                       deliveryData?.logistics_company_name === vendorOrder?.company?.name,
+          is_in_house:
+            !deliveryData?.logistics_company_name ||
+            deliveryData?.logistics_company_name === "" ||
+            deliveryData?.logistics_company_name === vendorOrder?.company?.name,
           customer_address: destination.address,
-          customer_lat: destination.lat ?? deliveryData?.customer_lat ?? order.shipping_lat,
-          customer_lon: destination.lon ?? deliveryData?.customer_lon ?? order.shipping_lon,
+          customer_lat: customerLat,
+          customer_lon: customerLon,
           delivery_person_image: deliveryData?.delivery_person_image,
         },
       } as DeliveryWithLocation;
-    });
+    };
 
-    if (
-      initialOrder &&
-      !list.some((o) => o.id === initialOrder.id)
-    ) {
-      const destination = getOrderDestination(initialOrder);
-      const vendorOrder = initialOrder.vendor_orders?.[0];
-      const deliveryData = vendorOrder?.delivery || initialOrder.delivery;
-      list.push({
-        ...initialOrder,
-        delivery: {
-          ...deliveryData,
-          current_lat: deliveryData?.current_lat ?? undefined,
-          current_lng: deliveryData?.current_lng ?? undefined,
-          delivery_person_name: deliveryData?.delivery_person_name ?? "Unassigned",
-          delivery_person_phone: deliveryData?.delivery_person_phone ?? "",
-          status: deliveryData?.status ?? initialOrder.delivery_status ?? vendorOrder?.delivery_status ?? "pending",
-          logistics_company_name: deliveryData?.logistics_company_name,
-          is_in_house: !deliveryData?.logistics_company_name ||
-                       deliveryData?.logistics_company_name === "" ||
-                       deliveryData?.logistics_company_name === vendorOrder?.company?.name,
-          customer_address: destination.address,
-          customer_lat: destination.lat ?? deliveryData?.customer_lat ?? initialOrder.shipping_lat,
-          customer_lon: destination.lon ?? deliveryData?.customer_lon ?? initialOrder.shipping_lon,
-          delivery_person_image: deliveryData?.delivery_person_image,
-        },
-      } as DeliveryWithLocation);
+    const list = allOrders.map(normalize);
+
+    if (initialOrder && !list.some((o) => o.id === initialOrder.id)) {
+      list.push(normalize(initialOrder));
     }
 
     return list;
@@ -1128,43 +1191,36 @@ const toggleSidebar = useCallback(() => setIsSidebarOpen(p => !p), []);
     );
   }, [combinedOrders, selectedOrderId, allOrders, initialOrder]);
 
-// Focused tracking: when the map was opened from a specific order
-// (Live Track button, or driver_selection mode), we show ONLY that order's
-// driver + route — regardless of its delivery status (pending, accepted,
-// picked_up, out_for_delivery, etc.).
-const focusedOrderId = selectedOrderId ?? initialOrder?.id ?? null;
+  // Focused tracking: only that order's driver + route.
+  const focusedOrderId = selectedOrderId ?? initialOrder?.id ?? null;
 
-const liveDeliveries = useMemo(() => {
-  let filtered = combinedOrders.filter((order) => {
-    const dest = getOrderDestination(order);
-    const isLiveTracking = order.delivery?.status === "out_for_delivery";
-    const isSelectionMode = mode === "driver_selection";
+  const liveDeliveries = useMemo(() => {
+    let filtered = combinedOrders.filter((order) => {
+      const dest = getOrderDestination(order);
+      const isLiveTracking = order.delivery?.status === "out_for_delivery";
+      const isSelectionMode = mode === "driver_selection";
 
-    // ── Focused mode: an order was explicitly selected ────────────────
-    if (focusedOrderId != null) {
-      if (order.id !== focusedOrderId) return false;
-      // Allow the focused order even when it has no driver yet so the
-      // user can still see pickup + destination markers.
-      return dest.lat != null && dest.lon != null;
+      if (focusedOrderId != null) {
+        if (order.id !== focusedOrderId) return false;
+        return dest.lat != null && dest.lon != null;
+      }
+
+      if (!isSelectionMode && !isLiveTracking) return false;
+      if (dest.lat == null || dest.lon == null) return false;
+      if (!isSelectionMode && order.delivery.delivery_person_name === "Unassigned") {
+        return false;
+      }
+      return true;
+    });
+
+    if (driverFilter === "in_house") {
+      filtered = filtered.filter((order) => order.delivery.is_in_house === true);
+    } else if (driverFilter === "third_party") {
+      filtered = filtered.filter((order) => order.delivery.is_in_house === false);
     }
 
-    // ── Global mode: all currently-live deliveries ────────────────────
-    if (!isSelectionMode && !isLiveTracking) return false;
-    if (dest.lat == null || dest.lon == null) return false;
-    if (!isSelectionMode && order.delivery.delivery_person_name === "Unassigned") {
-      return false;
-    }
-    return true;
-  });
-
-  if (driverFilter === "in_house") {
-    filtered = filtered.filter((order) => order.delivery.is_in_house === true);
-  } else if (driverFilter === "third_party") {
-    filtered = filtered.filter((order) => order.delivery.is_in_house === false);
-  }
-
-  return filtered;
-}, [combinedOrders, driverFilter, mode, focusedOrderId]);
+    return filtered;
+  }, [combinedOrders, driverFilter, mode, focusedOrderId]);
 
   useEffect(() => {
     if (mode !== "driver_selection" || !normalizedOrder) return;
@@ -1178,14 +1234,8 @@ const liveDeliveries = useMemo(() => {
     mapDbg.log("normalizedOrder.companyAddress", normalizedOrder.companyAddress);
     mapDbg.log("selectedOrder?.company", selectedOrder?.company);
     mapDbg.log("initialOrder?.company", initialOrder?.company);
-    mapDbg.log(
-      "selectedOrder?.vendor_orders?.[0]?.company",
-      selectedOrder?.vendor_orders?.[0]?.company,
-    );
-    mapDbg.log(
-      "initialOrder?.vendor_orders?.[0]?.company",
-      initialOrder?.vendor_orders?.[0]?.company,
-    );
+    mapDbg.log("selectedOrder?.vendor_orders?.[0]?.company", selectedOrder?.vendor_orders?.[0]?.company);
+    mapDbg.log("initialOrder?.vendor_orders?.[0]?.company", initialOrder?.vendor_orders?.[0]?.company);
     mapDbg.end();
   }, [
     mode,
@@ -1202,43 +1252,62 @@ const liveDeliveries = useMemo(() => {
     initialOrder?.vendor_orders,
   ]);
 
+  // ⬇️ FIX: for super admin, wait for companies list, resolve slug via lookup.
   useEffect(() => {
-    if (mode === "driver_selection" && normalizedOrder && normalizedOrder.canAssign) {
-      const fetchDrivers = async () => {
-        setLoadingDrivers(true);
-        try {
-          const companySlugResolved =
-            selectedOrder?.vendor_orders?.[0]?.company?.slug ||
-            selectedOrder?.company?.slug ||
-            initialOrder?.company?.slug ||
-            initialOrder?.vendor_orders?.[0]?.company?.slug;
+    if (mode !== "driver_selection" || !normalizedOrder || !normalizedOrder.canAssign) return;
 
-          mapDbg.group("fetching available delivery personnel");
-          mapDbg.log("companySlugResolved", companySlugResolved);
-          mapDbg.log("selectedOrderId", selectedOrderId);
-          mapDbg.log("initialOrder?.id", initialOrder?.id);
-          mapDbg.end();
+    // If we're a super admin / read-only and the companies list hasn't
+    // loaded yet, wait — the effect re-runs when `companySlugs` changes.
+    if (shouldFetchAll && companySlugs.length === 0) return;
 
-          if (!companySlugResolved) {
-            showToast("error", "Company information not found");
-            setLoadingDrivers(false);
-            return;
-          }
+    const fetchDrivers = async () => {
+      setLoadingDrivers(true);
+      try {
+        const companySlugResolved =
+          selectedOrder?.vendor_orders?.[0]?.company?.slug ||
+          selectedOrder?.company?.slug ||
+          initialOrder?.company?.slug ||
+          initialOrder?.vendor_orders?.[0]?.company?.slug ||
+          (selectedOrder as any)?.company_slug ||
+          (initialOrder as any)?.company_slug ||
+          (() => {
+            const cid =
+              (selectedOrder as any)?.company_id ??
+              (initialOrder as any)?.company_id ??
+              (selectedOrder as any)?.company?.id ??
+              (initialOrder as any)?.company?.id;
+            if (!cid) return undefined;
+            const match = (companies || []).find(
+              (c: any) => String(c.id) === String(cid),
+            );
+            return match?.slug ?? (match as any)?.company_slug;
+          })();
 
-          const res = await getAvailableDeliveryDrivers(companySlugResolved, {
-            vendor_order_id: selectedOrderId ?? initialOrder?.id,
-          });
-          mapDbg.log("available delivery personnel response", res.data);
-          setAvailableDrivers(res.data || []);
-        } catch (err) {
-          mapDbg.error("Failed to fetch available delivery personnel", err);
-          showToast("error", "Failed to load available delivery personnel");
-        } finally {
-          setLoadingDrivers(false);
-        }
-      };
-      fetchDrivers();
-    }
+        mapDbg.group("fetching available delivery personnel");
+        mapDbg.log("companySlugResolved", companySlugResolved);
+        mapDbg.log("selectedOrderId", selectedOrderId);
+        mapDbg.log("initialOrder?.id", initialOrder?.id);
+        mapDbg.end();
+
+       if (!companySlugResolved) {
+  showToast("error", t("deliveryMap.errors.companyNotFound"));
+  setLoadingDrivers(false);
+  return;
+}
+
+        const res = await getAvailableDeliveryDrivers(companySlugResolved, {
+          vendor_order_id: selectedOrderId ?? initialOrder?.id,
+        });
+        mapDbg.log("available delivery personnel response", res.data);
+        setAvailableDrivers(res.data || []);
+      } catch (err) {
+        mapDbg.error("Failed to fetch available delivery personnel", err);
+       showToast("error", t("deliveryMap.errors.driversLoadFailed"));
+      } finally {
+        setLoadingDrivers(false);
+      }
+    };
+    fetchDrivers();
   }, [
     mode,
     normalizedOrder?.id,
@@ -1248,6 +1317,9 @@ const liveDeliveries = useMemo(() => {
     initialOrder?.id,
     initialOrder?.company?.slug,
     initialOrder?.vendor_orders,
+    shouldFetchAll,
+    companySlugs.length,        // ⬅️ re-fires when companies load
+    companies,
     showToast,
   ]);
 
@@ -1408,7 +1480,6 @@ const liveDeliveries = useMemo(() => {
           : null
         : (driverToFirstStopRoute?.durationMinutes ?? null);
 
-      // 🆕 Addis Ababa service-area check
       const isInAddis = driverLoc
         ? isWithinAddisAbaba(driverLoc.lat, driverLoc.lon)
         : false;
@@ -1879,10 +1950,10 @@ const liveDeliveries = useMemo(() => {
 
     L.control.zoom({ position: "bottomright" }).addTo(map);
 
-    tileLayerRef.current = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: "© OpenStreetMap contributors",
-      maxZoom: 19,
-    }).addTo(map);
+  tileLayerRef.current = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  attribution: t("deliveryMap.mapStyle.attributionOSM"),
+  maxZoom: 19,
+}).addTo(map);
 
     const cluster = L.markerClusterGroup({
       maxClusterRadius: 60,
@@ -1908,17 +1979,17 @@ const liveDeliveries = useMemo(() => {
       mapRef.current.removeLayer(tileLayerRef.current);
     }
 
-    if (mapStyle === "satellite") {
-      tileLayerRef.current = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
-        attribution: "© Esri, Maxar, Earthstar Geographics, and the GIS User Community",
-        maxZoom: 19,
-      }).addTo(mapRef.current);
-    } else {
-      tileLayerRef.current = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: "© OpenStreetMap contributors",
-        maxZoom: 19,
-      }).addTo(mapRef.current);
-    }
+   if (mapStyle === "satellite") {
+  tileLayerRef.current = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+    attribution: t("deliveryMap.mapStyle.attributionEsri"),
+    maxZoom: 19,
+  }).addTo(mapRef.current);
+} else {
+  tileLayerRef.current = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: t("deliveryMap.mapStyle.attributionOSM"),
+    maxZoom: 19,
+  }).addTo(mapRef.current);
+}
   }, [mapStyle, leafletLoaded]);
 
   useEffect(() => {
@@ -1950,21 +2021,21 @@ const liveDeliveries = useMemo(() => {
 
         let marker = customerMarkers.current.get(key);
         if (!marker) {
-  const icon = makeCustomerIcon(orders, t);
+          const icon = makeCustomerIcon(orders, t);
 
-  const newMarker = L.marker([lat, lng], { icon }).bindPopup(
-    createCustomerPopup(orders, t),
-    { maxWidth: 320 }
-  );
+          const newMarker = L.marker([lat, lng], { icon }).bindPopup(
+            createCustomerPopup(orders, t),
+            { maxWidth: 320 }
+          );
 
-  newMarker.on("click", () => setActiveOrderId(orders[0].id));
-  cluster.addLayer(newMarker);
-  customerMarkers.current.set(key, newMarker);
-} else {
-  marker.setLatLng([lat, lng]);
-  marker.setIcon(makeCustomerIcon(orders, t));
-  marker.setPopupContent(createCustomerPopup(orders, t));
-}
+          newMarker.on("click", () => setActiveOrderId(orders[0].id));
+          cluster.addLayer(newMarker);
+          customerMarkers.current.set(key, newMarker);
+        } else {
+          marker.setLatLng([lat, lng]);
+          marker.setIcon(makeCustomerIcon(orders, t));
+          marker.setPopupContent(createCustomerPopup(orders, t));
+        }
       });
     }
 
@@ -2054,7 +2125,7 @@ const liveDeliveries = useMemo(() => {
             isOutOfBounds,
             t
           );
-          const popup = createDriverPopupForSelection(driver, normalizedOrder, color, isNearest, t) ;
+          const popup = createDriverPopupForSelection(driver, normalizedOrder, color, isNearest, t);
           let marker: Leaflet.Marker;
 
           if (!existingMarker) {
@@ -2224,15 +2295,15 @@ const liveDeliveries = useMemo(() => {
           const existingMarker = driverMarkers.current.get(driverName);
           if (!existingMarker) {
             const icon = makeDriverIcon(
-  driverName,
-  orders.length,
-  color,
-  isInHouse,
-  false, // isNearest
-  true,  // isLive
-  false, // isOutOfBounds
-  t
-);
+              driverName,
+              orders.length,
+              color,
+              isInHouse,
+              false,
+              true,
+              false,
+              t
+            );
             const newMarker: Leaflet.Marker = L.marker([driverLat, driverLng], { icon }).bindPopup(
               createDriverPopup(driverName, orders, color, orders[0]?.delivery.delivery_person_phone, t),
               { maxWidth: 320 }
@@ -2242,11 +2313,9 @@ const liveDeliveries = useMemo(() => {
             driverMarkers.current.set(driverName, newMarker);
           } else {
             animateMarkerTo(existingMarker, driverLat, driverLng);
-            existingMarker.setIcon(makeDriverIcon(driverName, orders.length, color, isInHouse, false, // isNearest
-  true,  // isLive
-  false, t ));
+            existingMarker.setIcon(makeDriverIcon(driverName, orders.length, color, isInHouse, false, true, false, t));
             existingMarker.setPopupContent(
-              createDriverPopup(driverName, orders, color, orders[0]?.delivery.delivery_person_phone , t)
+              createDriverPopup(driverName, orders, color, orders[0]?.delivery.delivery_person_phone, t)
             );
           }
 
@@ -2372,7 +2441,8 @@ const liveDeliveries = useMemo(() => {
     customerGroups, driverGroups, driverColorMap, liveDeliveries,
     followDriver, activeOrderId, mode, normalizedOrder,
     filteredAvailableDrivers, pendingDriverId, selectedDriverId,
-    fetchOSRMRoute, routeDataByDriver, pickupCustomerRoute, showCompanyMarker, showDeliveryMarker, showCustomerMarker,
+    fetchOSRMRoute, routeDataByDriver, pickupCustomerRoute,
+    showCompanyMarker, showDeliveryMarker, showCustomerMarker,
   ]);
 
   useEffect(() => {
@@ -2415,14 +2485,13 @@ const liveDeliveries = useMemo(() => {
     setFollowDriver(prev => !prev);
   }, []);
 
-   const handleDriverMarkerClick = (driverId: number) => {
+  const handleDriverMarkerClick = (driverId: number) => {
     const driver = enhancedDrivers.find(d => d.id === driverId);
     if (!driver?.isLive) {
       showToast("error", t("deliveryMap.errors.driverNotLive"));
       return;
     }
 
-    // 🆕 Reject drivers outside Addis Ababa
     if (driver.is_in_addis_ababa === false) {
       showToast(
         "error",
@@ -2464,7 +2533,6 @@ const liveDeliveries = useMemo(() => {
       return;
     }
 
-    // 🆕 Final safety check: reject out-of-Addis drivers
     if (driver.is_in_addis_ababa === false) {
       showToast(
         "error",
@@ -2532,1287 +2600,779 @@ const liveDeliveries = useMemo(() => {
     };
   }, []);
 
-   const renderDriverSelectionSidebar = () => {
-    if (!normalizedOrder) return null;
+const renderDriverSelectionSidebar = () => {
+  if (!normalizedOrder) return null;
 
-    const bestDriver =
-      filteredAvailableDrivers.find(
-        (driver) => driver.is_nearest && driver.isLive === true && driver.is_in_addis_ababa !== false,
-      ) ||
-      filteredAvailableDrivers.find(
-        (driver) =>
-          driver.isLive === true &&
-          driver.current_lat != null &&
-          driver.current_lng != null &&
-          driver.is_in_addis_ababa !== false,
-      ) ||
-      null;
-    const liveDriverCount = filteredAvailableDrivers.filter(
+  const bestDriver =
+    filteredAvailableDrivers.find(
+      (driver) => driver.is_nearest && driver.isLive === true && driver.is_in_addis_ababa !== false,
+    ) ||
+    filteredAvailableDrivers.find(
       (driver) =>
         driver.isLive === true &&
         driver.current_lat != null &&
         driver.current_lng != null &&
         driver.is_in_addis_ababa !== false,
-    ).length;
-    const outOfBoundsCount = filteredAvailableDrivers.filter(
-      (driver) => driver.is_in_addis_ababa === false,
-    ).length;
-    const viewOnlyDriverCount = filteredAvailableDrivers.length - liveDriverCount;
+    ) ||
+    null;
+  const liveDriverCount = filteredAvailableDrivers.filter(
+    (driver) =>
+      driver.isLive === true &&
+      driver.current_lat != null &&
+      driver.current_lng != null &&
+      driver.is_in_addis_ababa !== false,
+  ).length;
+  const outOfBoundsCount = filteredAvailableDrivers.filter(
+    (driver) => driver.is_in_addis_ababa === false,
+  ).length;
+  const viewOnlyDriverCount = filteredAvailableDrivers.length - liveDriverCount;
 
-    const compactDistance = (value: number | null | undefined) =>
-      value == null ? "—" : formatDistance(value);
-    const compactDuration = (value: number | null | undefined) =>
-      value == null ? "—" : formatDuration(value);
+  const compactDistance = (value: number | null | undefined) =>
+    value == null ? "—" : formatDistance(value);
+  const compactDuration = (value: number | null | undefined) =>
+    value == null ? "—" : formatDuration(value);
 
-    return (
-      <div className="flex min-h-0 flex-1 flex-col bg-[#6750A4] text-white">
-        <div className="shrink-0 border-b border-white/10 px-3 py-3 lg:px-3.5">
-          <div className="flex items-center gap-2.5">
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2">
-                <p className="truncate text-[9px] font-extrabold uppercase tracking-[0.16em] text-white/55">
-                  {t("deliveryMap.selection.dispatchAssignment")}
-                </p>
-                <span
-                  className={`rounded-full px-1.5 py-0.5 text-[8px] font-extrabold ${
-                    normalizedOrder.canAssign ? "bg-white/15 text-white" : "bg-rose-500/25 text-rose-100"
-                  }`}
-                >
-                  {normalizedOrder.canAssign
-                    ? t("deliveryMap.selection.ready")
-                    : t("deliveryMap.selection.blocked")}
-                </span>
-              </div>
-              <div className="mt-0.5 flex min-w-0 items-center gap-2">
-                <h3 className="truncate text-sm font-bold text-white">
-                  {t("deliveryMap.selection.orderLabel", { id: normalizedOrder.id })}
-                </h3>
-                <span className="truncate text-[10px] text-white/65">· {normalizedOrder.customerName}</span>
-              </div>
-            </div>
-
-            <div className="flex shrink-0 items-center gap-1">
-              <div className="hidden items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-2 py-1 text-[9px] font-semibold text-white/85 sm:flex">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                {t("deliveryMap.popup.live")}
-              </div>
-              <button
-                type="button"
-                onClick={toggleSidebar}
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-white/10 text-white/80 transition hover:bg-white/20 hover:text-white"
-                aria-label={t("deliveryMap.selection.collapseSidebarAria")}
-                title={t("deliveryMap.selection.collapseSidebarTitle")}
-              >
-                <PanelLeftClose className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-
-          <div className="mt-2 overflow-hidden rounded-xl border border-white/15 bg-black/10">
-            <button
-              type="button"
-              onClick={() => setIsOrderRouteExpanded((expanded) => !expanded)}
-              className="flex w-full items-center gap-2 px-2.5 py-2 text-left transition hover:bg-white/[0.05]"
-              aria-expanded={isOrderRouteExpanded}
-            >
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/10 text-white/80">
-                <Package className="h-3.5 w-3.5" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <div className="flex min-w-0 items-center gap-1.5">
-                  <p className="shrink-0 text-[8px] font-extrabold uppercase tracking-[0.11em] text-white/45">
-                    {t("deliveryMap.selection.orderRoute")}
-                  </p>
-                  {bestDriver && (
-                    <span className="truncate rounded-full bg-emerald-400/15 px-1.5 py-0.5 text-[8px] font-bold text-emerald-100">
-                      {bestDriver.name}
-                    </span>
-                  )}
-                </div>
-                <p className="mt-0.5 truncate text-[10px] font-semibold text-white/90">
-                  {t("deliveryMap.selection.orderRouteSummary")}
-                </p>
-              </div>
-              <ChevronDown
-                className={`h-3.5 w-3.5 shrink-0 text-white/55 transition-transform ${isOrderRouteExpanded ? "rotate-180" : ""}`}
-              />
-            </button>
-
-            <div className="grid grid-cols-3 border-t border-white/10">
-              <div className="min-w-0 px-2 py-1.5">
-                <p className="truncate text-[7px] font-bold uppercase tracking-wide text-white/40">
-                  {t("deliveryMap.selection.toPickup")}
-                </p>
-                <p className="mt-0.5 truncate text-[9px] font-bold text-white">
-                  {bestDriver ? compactDistance(bestDriver.road_distance_to_pickup ?? bestDriver.distance_to_pickup) : "—"}
-                </p>
-              </div>
-              <div className="min-w-0 border-x border-white/10 px-2 py-1.5">
-                <p className="truncate text-[7px] font-bold uppercase tracking-wide text-white/40">
-                  {t("deliveryMap.selection.pickupToCustomer")}
-                </p>
-                <p className="mt-0.5 truncate text-[9px] font-bold text-white">
-                  {bestDriver ? compactDistance(bestDriver.pickup_to_customer_distance) : "—"}
-                </p>
-              </div>
-              <div className="min-w-0 px-2 py-1.5">
-                <p className="truncate text-[7px] font-bold uppercase tracking-wide text-white/40">
-                  {t("deliveryMap.selection.totalEta")}
-                </p>
-                <p className="mt-0.5 truncate text-[9px] font-bold text-white">
-                  {bestDriver ? compactDuration(bestDriver.total_eta_minutes) : "—"}
-                </p>
-              </div>
-            </div>
-
-            {isOrderRouteExpanded && (
-              <div className="border-t border-white/10 px-2.5 py-2.5">
-                <div className="relative space-y-2">
-                  <div className="absolute bottom-2 left-[8px] top-2 w-px bg-white/15" />
-                  {[
-                    {
-                      step: "1",
-                      label: t("deliveryMap.selection.stepDriver"),
-                      title: bestDriver ? bestDriver.name : t("deliveryMap.selection.chooseDriver"),
-                      detail: bestDriver?.isLive
-                        ? t("deliveryMap.selection.realtimeGps")
-                        : t("deliveryMap.selection.liveGpsRequired"),
-                    },
-                    {
-                      step: "2",
-                      label: t("deliveryMap.selection.stepPickup"),
-                      title: normalizedOrder.pickupName,
-                      detail: normalizedOrder.companyAddress || t("deliveryMap.selection.pickupAddressUnavailable"),
-                    },
-                    {
-                      step: "3",
-                      label: t("deliveryMap.selection.stepDelivery"),
-                      title: normalizedOrder.customerName,
-                      detail: normalizedOrder.address || t("deliveryMap.selection.deliveryAddressUnavailable"),
-                    },
-                  ].map((step) => (
-                    <div key={step.step} className="relative flex min-w-0 items-start gap-2">
-                      <span className="mt-0.5 flex h-[17px] w-[17px] shrink-0 items-center justify-center rounded-md border border-white/15 bg-white/10 text-[7px] font-extrabold text-white">
-                        {step.step}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex min-w-0 items-center gap-1.5">
-                          <p className="shrink-0 text-[7px] font-bold uppercase tracking-wide text-white/40">{step.label}</p>
-                          <p className="truncate text-[9px] font-semibold text-white/90">{step.title}</p>
-                        </div>
-                        <p className="mt-0.5 truncate text-[8px] text-white/45" title={step.detail}>{step.detail}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {!normalizedOrder.canAssign && (
-            <div className="mt-2 flex items-start gap-1.5 rounded-lg border border-rose-300/20 bg-rose-500/15 px-2.5 py-2 text-[9px] text-rose-100">
-              <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
-              <span className="line-clamp-2">{normalizedOrder.assignmentBlockedReason}</span>
-            </div>
-          )}
-
-          {outOfBoundsCount > 0 && (
-            <div className="mt-2 flex items-start gap-1.5 rounded-lg border border-amber-300/25 bg-amber-500/15 px-2.5 py-2 text-[9px] text-amber-100">
-              <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
-              <span className="line-clamp-2">
-                {t("deliveryMap.selection.outsideAddisBanner", { count: outOfBoundsCount })}
-              </span>
-            </div>
-          )}
-        </div>
-
-        <div className="shrink-0 border-b border-white/10 px-3 py-2.5">
-          <button
-            type="button"
-            onClick={() => setIsDriverToolsExpanded((expanded) => !expanded)}
-            className="flex w-full items-center justify-between gap-2 rounded-lg border border-white/15 bg-white/10 px-2.5 py-2 text-left transition hover:bg-white/15"
-            aria-expanded={isDriverToolsExpanded}
-          >
-            <div className="flex min-w-0 items-center gap-2">
-              <Search className="h-3.5 w-3.5 shrink-0 text-white/65" />
-              <span className="text-[10px] font-bold text-white">
-                {t("deliveryMap.selection.findFilterPersonnel")}
-              </span>
-              <span className="truncate text-[8px] text-white/50">
-                {t("deliveryMap.selection.personnelCounts", {
-                  total: filteredAvailableDrivers.length,
-                  live: liveDriverCount,
-                  viewOnly: viewOnlyDriverCount,
-                })}
-              </span>
-            </div>
-            <ChevronDown className={`h-3.5 w-3.5 shrink-0 text-white/55 transition-transform ${isDriverToolsExpanded ? "rotate-180" : ""}`} />
-          </button>
-
-          {isDriverToolsExpanded && (
-            <div className="mt-2 space-y-2">
-              <div className="relative">
-                <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-white/45" />
-                <input
-                  type="text"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder={t("deliveryMap.selection.searchPlaceholder")}
-                  className="w-full rounded-lg border border-white/15 bg-white/10 py-2 pl-8 pr-2.5 text-[11px] text-white outline-none transition placeholder:text-white/40 focus:border-white/35 focus:bg-white/15 focus:ring-2 focus:ring-white/10"
-                />
-              </div>
-
-              <div className="grid grid-cols-3 gap-1 rounded-lg bg-black/10 p-1">
-                {[
-                  { value: "all", label: t("deliveryMap.selection.filterAll") },
-                  { value: "in_house", label: t("deliveryMap.popup.typeInHouse") },
-                  { value: "third_party", label: t("deliveryMap.popup.typeThirdParty") },
-                ].map((option) => (
-                  <button
-                    key={option.value}
-                    onClick={() => setDriverFilter(option.value as typeof driverFilter)}
-                    className={`rounded-md px-2 py-1.5 text-[9px] font-bold transition ${
-                      driverFilter === option.value
-                        ? "bg-white text-[#6750A4] shadow-sm"
-                        : "text-white/65 hover:bg-white/10 hover:text-white"
-                    }`}
-                  >
-                    {option.label}
-                  </button>
-                ))}
-              </div>
-
-              <div className="flex items-center gap-2">
-                <span className="shrink-0 text-[8px] font-bold uppercase tracking-wide text-white/40">
-                  {t("deliveryMap.selection.rankLabel")}
-                </span>
-                <select
-                  value={sortOption}
-                  onChange={(e) => setSortOption(e.target.value as SortOption)}
-                  className="min-w-0 flex-1 rounded-lg border border-white/15 bg-[#6750A4] px-2 py-1.5 text-[9px] font-semibold text-white outline-none focus:border-white/35"
-                >
-                  <option value="recommended">{t("deliveryMap.selection.sortRecommended")}</option>
-                  <option value="nearest_pickup">{t("deliveryMap.selection.sortNearestPickup")}</option>
-                  <option value="fastest_eta">{t("deliveryMap.selection.sortFastestEta")}</option>
-                  <option value="highest_rated">{t("deliveryMap.selection.sortHighestRated")}</option>
-                </select>
-                <span className="flex shrink-0 items-center gap-1 text-[8px] font-semibold text-emerald-200">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />{" "}
-                  {t("deliveryMap.selection.liveAssignable")}
-                </span>
-              </div>
-            </div>
-          )}
-        </div>
-
-        <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto bg-[#6750A4] px-2.5 py-2.5 [scrollbar-color:rgba(255,255,255,.28)_transparent] [scrollbar-width:thin]">
-          {loadingDrivers && (
-            <div className="flex items-center justify-center rounded-xl border border-white/15 bg-white/10 py-8">
-              <Loader2 className="h-4 w-4 animate-spin text-white" />
-              <span className="ml-2 text-[10px] text-white/65">
-                {t("deliveryMap.selection.comparingPersonnel")}
-              </span>
-            </div>
-          )}
-
-          {!loadingDrivers && filteredAvailableDrivers.length === 0 && (
-            <div className="rounded-xl border border-dashed border-white/20 bg-white/10 px-4 py-7 text-center">
-              <Users className="mx-auto mb-2 h-6 w-6 text-white/35" />
-              <p className="text-[11px] font-bold text-white">
-                {t("deliveryMap.selection.noAvailablePersonnel")}
+  return (
+    <div className="relative flex min-h-0 flex-1 flex-col bg-[#6750A4] text-white">
+      <div className="shrink-0 border-b border-white/10 px-3 py-3 lg:px-3.5">
+        <div className="flex items-center gap-2.5">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2">
+              <p className="truncate text-[9px] font-extrabold uppercase tracking-[0.16em] text-white/55">
+                {t("deliveryMap.selection.dispatchAssignment")}
               </p>
-              <p className="mt-1 text-[9px] leading-4 text-white/50">
-                {normalizedOrder.canAssign
-                  ? t("deliveryMap.selection.noMatchFilter")
-                  : t("deliveryMap.selection.assignmentBlocked")}
-              </p>
-            </div>
-          )}
-
-          {filteredAvailableDrivers.map((driver, index) => {
-            const isPending = pendingDriverId === driver.id;
-            const isSelected = selectedDriverId === driver.id;
-            const isBest = driver.is_nearest === true;
-            const hasLocation = driver.current_lat != null && driver.current_lng != null;
-            const isOutOfBounds = hasLocation && driver.is_in_addis_ababa === false;
-            const canSelect =
-              driver.isLive === true &&
-              hasLocation &&
-              normalizedOrder.canAssign &&
-              !isOutOfBounds;
-            const pickupDistance = driver.road_distance_to_pickup ?? driver.distance_to_pickup;
-
-            return (
-              <div
-                key={driver.id}
-                onClick={() => canSelect && handleDriverMarkerClick(driver.id)}
-                className={`group rounded-xl border px-2.5 py-2.5 transition ${
-                  canSelect ? "cursor-pointer hover:bg-white/15" : "cursor-not-allowed"
-                } ${
-                  isPending
-                    ? "border-white/65 bg-white/20 ring-1 ring-white/25"
-                    : isSelected
-                      ? "border-emerald-300/70 bg-emerald-300/10"
-                      : isOutOfBounds
-                        ? "border-rose-400/40 bg-rose-500/10 opacity-80"
-                        : isBest
-                          ? "border-white/45 bg-white/15"
-                          : canSelect
-                            ? "border-white/15 bg-white/10"
-                            : "border-white/10 bg-black/10 opacity-70"
+              <span
+                className={`rounded-full px-1.5 py-0.5 text-[8px] font-extrabold ${
+                  normalizedOrder.canAssign ? "bg-white/15 text-white" : "bg-rose-500/25 text-rose-100"
                 }`}
               >
-                <div className="flex items-start gap-2.5">
-                  <div className="relative shrink-0">
-                    {driver.profile_image ? (
-                      <img
-                        src={driver.profile_image}
-                        alt={driver.name}
-                        className="h-9 w-9 rounded-lg border border-white/20 object-cover"
-                      />
-                    ) : (
-                      <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/[0.12] text-[11px] font-extrabold text-white">
-                        {getInitials(driver.name)}
-                      </div>
-                    )}
-                    <span
-                      className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#6750A4] ${
-                        isOutOfBounds ? "bg-rose-400" : driver.isLive ? "bg-emerald-400" : hasLocation ? "bg-amber-300" : "bg-white/35"
-                      }`}
-                    />
-                  </div>
+                {normalizedOrder.canAssign
+                  ? t("deliveryMap.selection.ready")
+                  : t("deliveryMap.selection.blocked")}
+              </span>
+            </div>
+            <div className="mt-0.5 flex min-w-0 items-center gap-2">
+              <h3 className="truncate text-sm font-bold text-white">
+                {t("deliveryMap.selection.orderLabel", { id: normalizedOrder.id })}
+              </h3>
+              <span className="truncate text-[10px] text-white/65">· {normalizedOrder.customerName}</span>
+            </div>
+          </div>
 
-                  <div className="min-w-0 flex-1">
-                    <div className="flex min-w-0 items-start justify-between gap-2">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex min-w-0 items-center gap-1.5">
-                          <p className="truncate text-[11px] font-extrabold text-white">{driver.name}</p>
-                          {isOutOfBounds ? (
-                            <span className="shrink-0 rounded-full bg-rose-500/30 px-1.5 py-0.5 text-[7px] font-extrabold text-rose-50">
-                              {t("deliveryMap.selection.outsideAddisBadge")}
-                            </span>
-                          ) : driver.recommendation_rank != null && driver.recommendation_rank <= 3 ? (
-                            <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[7px] font-extrabold ${
-                              isBest ? "bg-white text-[#6750A4]" : "bg-white/15 text-white/70"
-                            }`}>
-                              {isBest
-                                ? t("deliveryMap.selection.bestBadge")
-                                : `#${driver.recommendation_rank}`}
-                            </span>
-                          ) : null}
-                        </div>
-                        <div className="mt-0.5 flex min-w-0 items-center gap-1 text-[8px] text-white/55">
-                          <span className="truncate">{getVehicleIcon(driver.vehicle_type)} {getVehicleName(driver.vehicle_type)}</span>
-                          <span>·</span>
-                          <span className="truncate">
-                            {driver.is_in_house
-                              ? t("deliveryMap.popup.typeInHouse")
-                              : driver.company_name || t("deliveryMap.popup.typeThirdParty")}
-                          </span>
-                          {driver.average_rating && (
-                            <>
-                              <span>·</span>
-                              <span className="flex shrink-0 items-center gap-0.5 text-amber-200"><Star className="h-2.5 w-2.5" />{driver.average_rating}</span>
-                            </>
-                          )}
-                        </div>
-                      </div>
+          <div className="flex shrink-0 items-center gap-1">
+            <div className="hidden items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-2 py-1 text-[9px] font-semibold text-white/85 sm:flex">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              {t("deliveryMap.popup.live")}
+            </div>
+            <button
+              type="button"
+              onClick={toggleSidebar}
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-white/10 text-white/80 transition hover:bg-white/20 hover:text-white"
+              aria-label={t("deliveryMap.selection.collapseSidebarAria")}
+              title={t("deliveryMap.selection.collapseSidebarTitle")}
+            >
+              <PanelLeftClose className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
 
-                      <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[7px] font-extrabold ${
-                        isOutOfBounds
-                          ? "bg-rose-300/20 text-rose-100"
-                          : driver.isLive
-                            ? "bg-emerald-300/20 text-emerald-100"
-                            : hasLocation
-                              ? "bg-amber-200/15 text-amber-100"
-                              : "bg-white/10 text-white/45"
-                      }`}>
-                        {isOutOfBounds
-                          ? t("deliveryMap.popup.markerOutside")
-                          : driver.isLive
-                            ? t("deliveryMap.popup.statusLive")
-                            : hasLocation
-                              ? t("deliveryMap.selection.statusViewShort")
-                              : t("deliveryMap.selection.statusOffline")}
-                      </span>
-                    </div>
+        <div className="mt-2 overflow-hidden rounded-xl border border-white/15 bg-black/10">
+          <button
+            type="button"
+            onClick={() => setIsOrderRouteExpanded((expanded) => !expanded)}
+            className="flex w-full items-center gap-2 px-2.5 py-2 text-left transition hover:bg-white/[0.05]"
+            aria-expanded={isOrderRouteExpanded}
+          >
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/10 text-white/80">
+              <Package className="h-3.5 w-3.5" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="flex min-w-0 items-center gap-1.5">
+                <p className="shrink-0 text-[8px] font-extrabold uppercase tracking-[0.11em] text-white/45">
+                  {t("deliveryMap.selection.orderRoute")}
+                </p>
+                {bestDriver && (
+                  <span className="truncate rounded-full bg-emerald-400/15 px-1.5 py-0.5 text-[8px] font-bold text-emerald-100">
+                    {bestDriver.name}
+                  </span>
+                )}
+              </div>
+              <p className="mt-0.5 truncate text-[10px] font-semibold text-white/90">
+                {t("deliveryMap.selection.pickupToDropoff")}
+              </p>
+            </div>
+            <ChevronDown
+              className={`h-3.5 w-3.5 shrink-0 text-white/55 transition-transform ${
+                isOrderRouteExpanded ? "rotate-180" : ""
+              }`}
+            />
+          </button>
 
-                    <div className="mt-2 flex min-w-0 items-center gap-1.5 rounded-lg bg-black/10 px-2 py-1.5 text-[8px]" title={t("deliveryMap.selection.tripTooltip")}>
-                      <span className="shrink-0 font-semibold text-white/55">{t("deliveryMap.selection.tripLabel")}</span>
-                      <strong className="truncate text-white">{compactDistance(driver.total_route_distance)}</strong>
-                      <span className="text-white/25">•</span>
-                      <span className="shrink-0 text-white/40">{t("deliveryMap.selection.pickupLabel")}</span>
-                      <strong className="truncate text-white/90">{compactDistance(pickupDistance)}</strong>
-                      <span className="text-white/25">•</span>
-                      <span className="shrink-0 text-white/40">{t("deliveryMap.selection.pickupEta")}</span>
-                      <strong className="truncate text-white/90">{compactDuration(driver.road_eta_to_pickup)}</strong>
-                    </div>
-
-                    <div className="mt-2 flex min-w-0 items-center justify-between gap-2">
-                      <p className="truncate text-[8px] text-white/40">
-                        {driver.phone ||
-                          driver.username ||
-                          t("deliveryMap.selection.deliveryPersonFallback", { number: index + 1 })}
-                        {isOutOfBounds
-                          ? ` ${t("deliveryMap.selection.outsideAddisSuffix")}`
-                          : !driver.isLive
-                            ? ` ${t("deliveryMap.selection.realtimeGpsRequiredSuffix")}`
-                            : ""}
-                      </p>
-
-                      {isSelected ? (
-                        <span className="flex shrink-0 items-center gap-1 text-[8px] font-extrabold text-emerald-200">
-                          <Check className="h-3 w-3" /> {t("deliveryMap.selection.assigned")}
-                        </span>
-                      ) : isPending ? (
-                        <span className="shrink-0 text-[8px] font-extrabold text-white">
-                          {t("deliveryMap.selection.confirm")}
-                        </span>
-                      ) : (
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (canSelect) handleDriverMarkerClick(driver.id);
-                          }}
-                          disabled={!canSelect}
-                          title={
-                            !driver.isLive
-                              ? t("deliveryMap.selection.realtimeGpsRequiredTitle")
-                              : isOutOfBounds
-                                ? t("deliveryMap.selection.outsideAddisTitle")
-                                : undefined
-                          }
-                          className="shrink-0 rounded-md bg-white px-2.5 py-1 text-[8px] font-extrabold text-[#6750A4] transition hover:bg-white/90 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/35"
-                        >
-                          {!driver.isLive
-                            ? t("deliveryMap.selection.viewOnly")
-                            : isOutOfBounds
-                              ? t("deliveryMap.selection.outsideCity")
-                              : canSelect
-                                ? (isBest
-                                    ? t("deliveryMap.selection.assignBest")
-                                    : t("deliveryMap.selection.select"))
-                                : t("deliveryMap.selection.viewOnly")}
-                        </button>
-                      )}
-                    </div>
-                  </div>
+          {isOrderRouteExpanded && (
+            <div className="space-y-1.5 border-t border-white/10 px-2.5 py-2 text-[10px]">
+              <div className="flex items-start gap-2">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-white/10 text-white/75">
+                  <Store className="h-3 w-3" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[8px] font-extrabold uppercase tracking-wider text-white/45">
+                    {t("deliveryMap.selection.pickupLabel")}
+                  </p>
+                  <p className="truncate text-white/85">{normalizedOrder.pickupName}</p>
+                  {normalizedOrder.companyAddress && (
+                    <p className="truncate text-white/55">{normalizedOrder.companyAddress}</p>
+                  )}
                 </div>
               </div>
-            );
-          })}
+              <div className="flex items-start gap-2">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-white/10 text-white/75">
+                  <MapPin className="h-3 w-3" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[8px] font-extrabold uppercase tracking-wider text-white/45">
+                    {t("deliveryMap.selection.dropoffLabel")}
+                  </p>
+                  <p className="truncate text-white/85">{normalizedOrder.customerName}</p>
+                  <p className="truncate text-white/55">{normalizedOrder.address}</p>
+                  {normalizedOrder.customerPhone && (
+                    <p className="text-white/55">{normalizedOrder.customerPhone}</p>
+                  )}
+                </div>
+              </div>
+              {pickupCustomerRoute && (
+                <div className="flex items-center gap-2 rounded-lg bg-white/5 px-2 py-1.5">
+                  <Navigation2 className="h-3 w-3 text-white/70" />
+                  <span className="font-semibold text-white/90">
+                    {compactDistance(pickupCustomerRoute.distanceKm)}
+                  </span>
+                  <span className="text-white/55">·</span>
+                  <span className="text-white/70">
+                    {compactDuration(pickupCustomerRoute.durationMinutes)}
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
-    );
-  };
 
-  const renderCollapsedSidebarRail = () => (
-    <div className="hidden min-h-0 flex-1 flex-col items-center bg-[#6750A4] py-3 lg:flex">
+      {/* Driver list toolbar */}
+      <div className="shrink-0 space-y-2 border-b border-white/10 px-3 py-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-white/55">
+            <Users className="h-3 w-3" />
+            <span>{t("deliveryMap.selection.availableDriversTitle")}</span>
+            <span className="rounded-full bg-white/10 px-1.5 py-0.5 text-[9px] text-white/85">
+              {filteredAvailableDrivers.length}
+            </span>
+          </div>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setIsDriverToolsExpanded((v) => !v)}
+              className="rounded-md border border-white/15 bg-white/5 px-2 py-1 text-[9px] font-semibold text-white/75 hover:bg-white/10"
+            >
+              {t("deliveryMap.sidebar.filters")}
+            </button>
+            <button
+              type="button"
+              onClick={fitAllMarkers}
+              title={t("deliveryMap.actions.fitAll")}
+              className="flex h-7 w-7 items-center justify-center rounded-md border border-white/15 bg-white/5 text-white/75 hover:bg-white/10"
+            >
+              <Maximize2 className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+
+        <div className="relative">
+          <Search className="absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-white/45" />
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder={t("deliveryMap.sidebar.searchDrivers")}
+            className="w-full rounded-lg border border-white/15 bg-white/10 py-1.5 pl-7 pr-2 text-[11px] text-white placeholder:text-white/40 focus:outline-none focus:ring-1 focus:ring-white/30"
+          />
+        </div>
+
+        {isDriverToolsExpanded && (
+          <div className="space-y-2 rounded-lg bg-white/5 p-2">
+            <div className="grid grid-cols-3 gap-1">
+              {(["all", "in_house", "third_party"] as const).map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  onClick={() => setDriverFilter(f)}
+                  className={`rounded-md px-1.5 py-1 text-[9px] font-bold ${
+                    driverFilter === f
+                      ? "bg-white text-[#6750A4]"
+                      : "bg-white/10 text-white/70 hover:bg-white/15"
+                  }`}
+                >
+                  {f === "all"
+                    ? t("deliveryMap.sidebar.filterAll")
+                    : f === "in_house"
+                      ? t("deliveryMap.sidebar.filterInHouse")
+                      : t("deliveryMap.sidebar.filterThirdParty")}
+                </button>
+              ))}
+            </div>
+            <select
+              value={sortOption}
+              onChange={(e) => setSortOption(e.target.value as SortOption)}
+              className="w-full rounded-md border border-white/15 bg-white/10 px-2 py-1 text-[10px] text-white"
+            >
+              <option value="recommended">{t("deliveryMap.sort.recommended")}</option>
+              <option value="nearest_pickup">{t("deliveryMap.sort.nearestPickup")}</option>
+              <option value="fastest_eta">{t("deliveryMap.sort.fastestEta")}</option>
+              <option value="highest_rated">{t("deliveryMap.sort.highestRated")}</option>
+            </select>
+          </div>
+        )}
+
+        {outOfBoundsCount > 0 && (
+          <div className="flex items-start gap-1.5 rounded-lg border border-rose-300/30 bg-rose-500/15 px-2 py-1.5 text-[10px] text-rose-100">
+            <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
+            <span>
+              {t("deliveryMap.selection.outsideAddisBanner", { count: outOfBoundsCount })}
+            </span>
+          </div>
+        )}
+      </div>
+
+      {/* Driver list */}
+      <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto px-2 py-2">
+        {loadingDrivers ? (
+          <div className="flex items-center justify-center gap-2 py-6 text-white/70">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            <span className="text-[11px]">{t("deliveryMap.sidebar.loadingDrivers")}</span>
+          </div>
+        ) : filteredAvailableDrivers.length === 0 ? (
+          <div className="rounded-lg bg-white/5 px-3 py-4 text-center text-[11px] text-white/65">
+            {t("deliveryMap.sidebar.noMatchingDrivers")}
+          </div>
+        ) : (
+          filteredAvailableDrivers.map((driver, index) => {
+            const color = getDriverColor(index);
+            const isSelected =
+              pendingDriverId === driver.id || selectedDriverId === driver.id;
+            const isOut = driver.is_in_addis_ababa === false;
+            const isLive = driver.isLive === true;
+            const canPick = isLive && normalizedOrder.canAssign && !isOut;
+
+            return (
+              <button
+                key={driver.id}
+                type="button"
+                onClick={() => handleDriverMarkerClick(driver.id)}
+                disabled={!canPick}
+                className={`w-full rounded-lg border px-2.5 py-2 text-left transition ${
+                  isSelected
+                    ? "border-white/60 bg-white/20"
+                    : "border-white/10 bg-white/5 hover:border-white/25 hover:bg-white/10"
+                } ${!canPick ? "cursor-not-allowed opacity-55" : ""}`}
+              >
+                <div className="flex items-center gap-2">
+                  {driver.profile_image ? (
+                    <img
+                      src={driver.profile_image}
+                      alt={driver.name}
+                      className="h-8 w-8 rounded-lg border border-white/20 object-cover"
+                    />
+                  ) : (
+                    <div
+                      className="flex h-8 w-8 items-center justify-center rounded-lg text-[11px] font-extrabold"
+                      style={{
+                        backgroundColor: `${color}33`,
+                        border: `1px solid ${color}`,
+                      }}
+                    >
+                      {getInitials(driver.name)}
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5">
+                      <span className="truncate text-[12px] font-bold text-white">
+                        {driver.name}
+                      </span>
+                      {driver.is_nearest && isLive && !isOut && (
+                        <span className="rounded-full bg-emerald-400/20 px-1.5 py-0.5 text-[8px] font-extrabold text-emerald-100">
+                          {t("deliveryMap.selection.bestBadge")}
+                        </span>
+                      )}
+                      {isOut && (
+                        <span className="rounded-full bg-rose-400/25 px-1.5 py-0.5 text-[8px] font-extrabold text-rose-50">
+                          {t("deliveryMap.popup.markerOutside")}
+                        </span>
+                      )}
+                      {!isLive && (
+                        <span className="rounded-full bg-white/10 px-1.5 py-0.5 text-[8px] font-extrabold text-white/70">
+                          {t("deliveryMap.selection.viewOnly")}
+                        </span>
+                      )}
+                    </div>
+                    <div className="mt-0.5 flex items-center gap-1.5 text-[9px] text-white/60">
+                      <span>{getVehicleName(driver.vehicle_type)}</span>
+                      {driver.average_rating != null && (
+                        <>
+                          <span>·</span>
+                          <span className="flex items-center gap-0.5">
+                            <Star className="h-2.5 w-2.5 fill-amber-300 text-amber-300" />
+                            {Number(driver.average_rating).toFixed(1)}
+                          </span>
+                        </>
+                      )}
+                      {driver.is_in_house === false && driver.company_name && (
+                        <>
+                          <span>·</span>
+                          <span className="truncate">{driver.company_name}</span>
+                        </>
+                      )}
+                    </div>
+                    {isLive && !isOut && (
+                      <div className="mt-1 flex items-center gap-2 text-[9px] text-white/70">
+                        <span>
+                          {t("deliveryMap.selection.toPickupLabel")}{" "}
+                          {compactDistance(
+                            driver.road_distance_to_pickup ?? driver.distance_to_pickup,
+                          )}
+                        </span>
+                        <span className="text-white/40">·</span>
+                        <span>{compactDuration(driver.road_eta_to_pickup)}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </button>
+            );
+          })
+        )}
+      </div>
+
+      {/* Confirm assignment */}
+      {showConfirmPanel && pendingDriverId && (
+        <div className="shrink-0 space-y-2 border-t border-white/10 bg-black/25 px-3 py-2.5">
+          <div className="flex items-center gap-2 text-[11px] text-white/85">
+            <Check className="h-3.5 w-3.5 text-emerald-300" />
+            <span className="truncate">
+              {t("deliveryMap.actions.assignPrompt", {
+                name:
+                  enhancedDrivers.find((d) => d.id === pendingDriverId)?.name ??
+                  t("deliveryMap.selection.driverFallback"),
+              })}
+            </span>
+          </div>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={handleCancelSelection}
+              disabled={isAssigning}
+              className="flex-1 rounded-lg border border-white/20 bg-white/5 px-2 py-1.5 text-[11px] font-semibold text-white/85 hover:bg-white/10 disabled:opacity-50"
+            >
+              {t("deliveryMap.actions.cancel")}
+            </button>
+            <button
+              type="button"
+              onClick={handleConfirmAssignment}
+              disabled={isAssigning}
+              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-emerald-500 px-2 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-600 disabled:opacity-60"
+            >
+              {isAssigning ? (
+                <Loader2 className="h-3 w-3 animate-spin" />
+              ) : (
+                <Check className="h-3 w-3" />
+              )}
+              {isAssigning
+                ? t("deliveryMap.actions.assigning")
+                : t("deliveryMap.selection.confirm")}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Footer */}
+      {!showConfirmPanel && (
+        <div className="flex shrink-0 items-center justify-between border-t border-white/10 px-3 py-2 text-[10px] text-white/65">
+          <div className="flex items-center gap-2">
+            <span className="flex items-center gap-1">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+              {t("deliveryMap.sidebar.liveCount", { count: liveDriverCount })}
+            </span>
+            <span className="flex items-center gap-1">
+              <span className="h-1.5 w-1.5 rounded-full bg-white/40" />
+              {t("deliveryMap.sidebar.viewOnlyCount", { count: viewOnlyDriverCount })}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={fitAllMarkers}
+            className="rounded-md bg-white/10 px-2 py-1 text-[9px] font-semibold text-white/85 hover:bg-white/15"
+          >
+            {t("deliveryMap.actions.fitMap")}
+          </button>
+        </div>
+      )}
+
+      {/* NEW: bottom-right collapse button */}
       <button
         type="button"
         onClick={toggleSidebar}
-        className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/10 text-white transition hover:bg-white/20"
-        aria-label={t("deliveryMap.selection.expandSidebarAria")}
-        title={t("deliveryMap.selection.expandSidebarTitle")}
+        className="absolute bottom-3 right-3 z-30 flex h-9 w-9 items-center justify-center rounded-lg border border-white/20 bg-white/15 text-white shadow-lg backdrop-blur transition hover:bg-white/25 hover:text-white"
+        aria-label={t("deliveryMap.selection.collapseSidebarAria")}
+        title={t("deliveryMap.selection.collapseSidebarTitle")}
       >
-        <PanelLeftOpen className="h-4 w-4" />
+        <PanelLeftClose className="h-4 w-4" />
       </button>
-      <div className="mt-4 h-px w-7 bg-white/15" />
-      <div className="mt-4 flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-white/85" title={t("deliveryMap.selection.dispatchAssignment")}>
-        <Navigation2 className="h-4 w-4" />
-      </div>
-      {mode === "driver_selection" && (
-        <>
-          <div className="mt-3 flex h-9 w-9 flex-col items-center justify-center rounded-xl bg-white/10 text-white" title={t("deliveryMap.selection.availablePersonnelTitle", { count: availableDrivers.length })}>
-            <Users className="h-3.5 w-3.5" />
-            <span className="mt-0.5 text-[7px] font-extrabold">{availableDrivers.length}</span>
-          </div>
-          <div className="mt-3 flex h-9 w-9 flex-col items-center justify-center rounded-xl bg-emerald-300/15 text-emerald-100" title={t("deliveryMap.selection.realtimeConnection")}>
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="mt-1 text-[6px] font-bold uppercase">{t("deliveryMap.popup.live")}</span>
-          </div>
-        </>
-      )}
     </div>
   );
+};
 
-  const renderTrackingSidebar = () => {
-    return (
-      <div className="flex min-h-0 flex-1 flex-col bg-[#6750A4]">
-        <div className="shrink-0 border-b border-white/10 px-4 pb-4 pt-5 lg:px-5">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/55">
-                {t("deliveryMap.tracking.dispatchCenter")}
-              </p>
-              <h3 className="mt-1 text-base font-bold text-white">
-                {t("deliveryMap.tracking.liveDeliveryPersonnel")}
-              </h3>
-              <p className="mt-1 text-[11px] text-white/65">
-                {t("deliveryMap.tracking.personnelAndDeliverySummary", {
-                  drivers: driverGroups.size,
-                  deliveries: liveDeliveries.length,
-                })}
-              </p>
-            </div>
-            <div className="rounded-xl border border-white/15 bg-white/10 px-2.5 py-2 text-right">
-              <div className="flex items-center justify-end gap-1.5 text-[10px] font-semibold text-white/90">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                {t("deliveryMap.tracking.realtime")}
-              </div>
-              <p className="mt-0.5 text-[9px] text-white/50">
-                {t("deliveryMap.tracking.channelsCount", {
-                  count: activeRealtimeSubscriptions,
-                })}
-              </p>
-            </div>
+// ── Tracking mode sidebar ─────────────────────────────────────────
+
+const renderTrackingSidebar = () => {
+  return (
+    <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-gradient-to-b from-[#6750A4] to-[#514087] text-white">
+
+      {/* HEADER */}
+      <div className="shrink-0 border-b border-white/10 px-3 py-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-[9px] font-extrabold uppercase tracking-[0.18em] text-white/55">
+              {t("deliveryMap.header.title")}
+            </p>
+            <h3 className="mt-0.5 truncate text-sm font-bold text-white">
+              {t("deliveryMap.tracking.deliveriesTitle")}
+            </h3>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-300/20 bg-emerald-400/10 px-2.5 py-1.5 text-[9px] font-bold text-emerald-100">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+            {t("deliveryMap.popup.live")}
           </div>
         </div>
 
-        <div className="shrink-0 border-b border-white/10 px-4 py-3">
-          <div className="grid grid-cols-3 gap-1 rounded-xl bg-black/10 p-1">
-            {[
-              { value: "all", label: t("deliveryMap.tracking.filterAll") },
-              { value: "in_house", label: t("deliveryMap.popup.typeInHouse") },
-              { value: "third_party", label: t("deliveryMap.popup.typeThirdParty") },
-            ].map((option) => (
-              <button
-                key={option.value}
-                onClick={() => setDriverFilter(option.value as typeof driverFilter)}
-                className={`rounded-lg px-2 py-2 text-[11px] font-semibold transition ${
-                  driverFilter === option.value
-                    ? "bg-white text-secondary shadow-sm"
-                    : "text-white/65 hover:bg-white/10 hover:text-white"
-                }`}
-              >
-                {option.label}
-              </button>
-            ))}
+        {/* STATISTICS */}
+        <div className="mt-3 grid grid-cols-3 gap-2">
+          <div className="rounded-xl border border-white/10 bg-white/10 px-2 py-2 text-center transition hover:bg-white/15">
+            <div className="text-[9px] font-medium text-white/60">
+              {t("deliveryMap.stats.live")}
+            </div>
+            <div className="mt-0.5 text-base font-extrabold text-white">
+              {stats.liveVehicles}
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-white/10 bg-white/10 px-2 py-2 text-center transition hover:bg-white/15">
+            <div className="text-[9px] font-medium text-white/60">
+              {t("deliveryMap.stats.today")}
+            </div>
+            <div className="mt-0.5 text-base font-extrabold text-white">
+              {stats.deliveriesToday}
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-white/10 bg-white/10 px-2 py-2 text-center transition hover:bg-white/15">
+            <div className="text-[9px] font-medium text-white/60">
+              {t("deliveryMap.stats.onTime")}
+            </div>
+            <div className="mt-0.5 text-base font-extrabold text-white">
+              {stats.onTimeDelivery}%
+            </div>
           </div>
         </div>
+      </div>
 
-        <div className="flex-1 space-y-2.5 overflow-y-auto p-3 lg:p-4">
-          {loading && !driverGroups.size && (
-            <div className="flex items-center justify-center rounded-xl border border-white/15 bg-white/10 py-10">
-              <Loader2 className="h-5 w-5 animate-spin text-white" />
-              <span className="ml-3 text-sm text-white/70">
-                {t("deliveryMap.tracking.loadingPersonnel")}
-              </span>
+      {/* DRIVER FILTERS */}
+      <div className="shrink-0 border-b border-white/10 px-3 py-2.5">
+        <div className="flex gap-1.5 rounded-lg bg-black/10 p-1">
+          {(["all", "in_house", "third_party"] as const).map((f) => (
+            <button
+              key={f}
+              type="button"
+              onClick={() => setDriverFilter(f)}
+              className={`flex-1 rounded-md px-1.5 py-2 text-[9px] font-bold transition-all duration-200 ${
+                driverFilter === f
+                  ? "bg-white text-[#6750A4] shadow-sm"
+                  : "text-white/70 hover:bg-white/10 hover:text-white"
+              }`}
+            >
+              {f === "all"
+                ? t("deliveryMap.sidebar.filterAll")
+                : f === "in_house"
+                  ? t("deliveryMap.sidebar.filterInHouse")
+                  : t("deliveryMap.sidebar.filterThirdParty")}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* DRIVER LIST */}
+      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-2.5 py-3 [scrollbar-color:rgba(255,255,255,0.2)_transparent] [scrollbar-width:thin]">
+        {driverGroups.size === 0 ? (
+          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-white/15 bg-white/5 px-3 py-8 text-center">
+            <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-white/10">
+              <span className="h-2 w-2 rounded-full bg-white/40" />
             </div>
-          )}
-
-          {!loading && !driverGroups.size && (
-            <div className="rounded-xl border border-dashed border-white/20 bg-white/10 px-5 py-10 text-center">
-              <Navigation className="mx-auto mb-3 h-8 w-8 text-white/30" />
-              <p className="text-sm font-semibold text-white">
-                {t("deliveryMap.tracking.noActiveDeliveries")}
-              </p>
-              <p className="mt-1 text-xs leading-5 text-white/55">
-                {t("deliveryMap.tracking.noActiveDeliveriesDesc")}
-              </p>
-            </div>
-          )}
-
-          {Array.from(driverGroups.entries()).map(([driverName, orders]) => {
-            const isActive = orders.some((o) => o.id === activeOrderId);
-            const color = driverColorMap.get(driverName) || "#6750A4";
-            const count = orders.length;
-            const speed = orders[0]?.delivery.speed;
-            const isInHouse = orders[0]?.delivery.is_in_house;
-            const driverLat = orders[0]?.delivery.current_lat;
-            const driverLng = orders[0]?.delivery.current_lng;
-            const activeOrder = orders.find((o) => o.id === activeOrderId) || orders[0];
-            const activeDestination = getOrderDestination(activeOrder);
-
-            let distanceDisplay: string | null = null;
-            if (driverLat != null && driverLng != null) {
-              const distances = orders
-                .map((o) => {
-                  const dest = getOrderDestination(o);
-                  if (dest.lat == null || dest.lon == null) return null;
-                  return haversine(driverLat, driverLng, dest.lat, dest.lon);
-                })
-                .filter((value): value is number => value != null);
-
-              if (distances.length) {
-                const min = Math.min(...distances).toFixed(1);
-                const max = Math.max(...distances).toFixed(1);
-                distanceDisplay =
-                  min === max
-                    ? t("deliveryMap.tracking.rangeSingle", { value: min })
-                    : t("deliveryMap.tracking.rangeMulti", { min, max });
-              }
-            }
+            <p className="text-[11px] font-semibold text-white/80">
+              {t("deliveryMap.empty.noLiveDeliveries")}
+            </p>
+            <p className="mt-1 text-[9px] text-white/50">
+              {t("deliveryMap.tracking.activeDriversAppearHere")}
+            </p>
+          </div>
+        ) : (
+          Array.from(driverGroups.entries()).map(([driverName, orders]) => {
+            const color = driverColorMap.get(driverName)!;
+            const first = orders[0];
+            const isSelected = orders.some(
+              (o) => o.id === activeOrderId
+            );
 
             return (
               <button
                 key={driverName}
                 type="button"
-                onClick={() => setActiveOrderId(orders[0].id)}
-                className={`w-full rounded-2xl border p-3.5 text-left transition-all ${
-                  isActive
-                    ? "border-white/60 bg-white shadow-lg"
-                    : "border-white/15 bg-white/10 hover:border-white/25 hover:bg-white/15"
+                onClick={() => setActiveOrderId(first.id)}
+                className={`group w-full rounded-xl border px-3 py-2.5 text-left transition-all duration-200 ${
+                  isSelected
+                    ? "border-white/50 bg-white/20 shadow-sm"
+                    : "border-white/10 bg-white/[0.06] hover:border-white/25 hover:bg-white/10"
                 }`}
-                aria-label={t("deliveryMap.tracking.driverAriaLabel", {
-                  name: driverName,
-                  count,
-                })}
               >
-                <div className="flex items-start gap-3">
-                  <div className="relative shrink-0">
-                    <div
-                      className={`flex h-11 w-11 items-center justify-center rounded-xl text-sm font-bold ${
-                        isActive ? "text-white" : "bg-white/15 text-white"
-                      }`}
-                      style={isActive ? { backgroundColor: color } : undefined}
-                    >
-                      {getInitials(driverName)}
-                    </div>
-                    <span className={`absolute -bottom-1 -right-1 h-3 w-3 rounded-full border-2 ${isActive ? "border-white" : "border-[#6750A4]"} bg-emerald-400 animate-pulse`} />
-                  </div>
+                <div className="flex items-center gap-2">
+                  <span
+                    className="h-2.5 w-2.5 shrink-0 rounded-full ring-2 ring-white/10"
+                    style={{ backgroundColor: color }}
+                  />
 
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className={`truncate text-sm font-bold ${isActive ? "text-gray-900" : "text-white"}`}>
-                          {driverName}
-                        </p>
-                        <div className={`mt-1 flex flex-wrap items-center gap-1.5 text-[10px] ${isActive ? "text-gray-500" : "text-white/60"}`}>
-                          <span className={`rounded-full px-1.5 py-0.5 font-semibold ${
-                            isActive
-                              ? isInHouse
-                                ? "bg-emerald-50 text-emerald-700"
-                                : "bg-blue-50 text-blue-700"
-                              : "bg-white/10 text-white/80"
-                          }`}>
-                            {isInHouse
-                              ? t("deliveryMap.popup.typeInHouse")
-                              : t("deliveryMap.popup.typeThirdParty")}
-                          </span>
-                          <span>•</span>
-                          <span>
-                            {t("deliveryMap.tracking.destinationCount", { count })}
-                          </span>
-                        </div>
-                      </div>
-                      <span className={`flex items-center gap-1 rounded-full px-2 py-1 text-[9px] font-bold ${
-                        isActive ? "bg-emerald-50 text-emerald-700" : "bg-emerald-400/15 text-emerald-200"
-                      }`}>
-                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />{" "}
-                        {t("deliveryMap.tracking.liveBadge")}
-                      </span>
-                    </div>
+                  <span className="min-w-0 flex-1 truncate text-[12px] font-bold text-white">
+                    {driverName}
+                  </span>
 
-                    <div className="mt-3 grid grid-cols-3 gap-2">
-                      {[
-                        [
-                          t("deliveryMap.tracking.speedLabel"),
-                          speed != null
-                            ? t("deliveryMap.tracking.speedValue", {
-                                value: Math.round(Number(speed)),
-                              })
-                            : "—",
-                        ],
-                        [
-                          t("deliveryMap.tracking.rangeLabel"),
-                          distanceDisplay || "—",
-                        ],
-                        [
-                          t("deliveryMap.tracking.stopsLabel"),
-                          String(count),
-                        ],
-                      ].map(([label, value]) => (
-                        <div
-                          key={label}
-                          className={`rounded-lg px-2.5 py-2 ${isActive ? "bg-gray-50" : "bg-black/10"}`}
-                        >
-                          <p className={`text-[9px] uppercase tracking-wide ${isActive ? "text-gray-400" : "text-white/40"}`}>
-                            {label}
-                          </p>
-                          <p className={`mt-0.5 truncate text-[11px] font-bold ${isActive ? "text-gray-700" : "text-white/85"}`}>
-                            {value}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-
-                    {isActive && (
-                      <div className="mt-3 rounded-lg bg-secondary/5 px-2.5 py-2">
-                        <p className="text-[9px] font-bold uppercase tracking-wide text-secondary/60">
-                          {t("deliveryMap.tracking.currentDelivery")}
-                        </p>
-                        <p className="mt-0.5 truncate text-[11px] font-semibold text-gray-700">
-                          {t("deliveryMap.tracking.currentDeliveryValue", {
-                            id: activeOrder.id,
-                            name:
-                              activeOrder.recipient_name ||
-                              activeOrder.customer_name ||
-                              t("deliveryMap.recipients.fallback"),
-                          })}
-                        </p>
-                        <p className="mt-0.5 line-clamp-2 text-[10px] leading-4 text-gray-500">
-                          {activeDestination.address}
-                        </p>
-                      </div>
-                    )}
-                  </div>
+                  <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-white/15 px-1.5 text-[9px] font-extrabold text-white">
+                    {orders.length}
+                  </span>
                 </div>
+
+                {first.delivery.delivery_person_phone && (
+                  <div className="mt-2 flex items-center gap-1.5 pl-4 text-[10px] text-white/60">
+                    <span className="truncate">
+                      {first.delivery.delivery_person_phone}
+                    </span>
+                  </div>
+                )}
+
+                {isSelected && (
+                  <div className="mt-2 flex items-center gap-1.5 border-t border-white/10 pt-2 text-[9px] font-semibold text-white/80">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                    {t("deliveryMap.tracking.currentlySelected")}
+                  </div>
+                )}
               </button>
             );
-          })}
-        </div>
+          })
+        )}
       </div>
-    );
-  };
 
-  const renderOrderUnavailable = () => (
-    <div className="flex min-h-0 flex-1 flex-col items-center justify-center bg-[#6750A4] px-6 text-center text-white">
-      <AlertTriangle className="mb-3 h-8 w-8 text-amber-300" />
-      <p className="text-sm font-bold">
-        {t("deliveryMap.orderUnavailable.title")}
-      </p>
-      <p className="mt-1 max-w-xs text-xs text-white/60">
-        {t("deliveryMap.orderUnavailable.description")}
-      </p>
-      <button
-        onClick={onClose}
-        className="mt-4 rounded-lg bg-white/15 px-4 py-2 text-xs font-bold text-white hover:bg-white/25"
-      >
-        {t("deliveryMap.orderUnavailable.closeMap")}
-      </button>
-    </div>
-  );
-  const latestSyncAt = realtimeUpdatedAt || lastUpdated;
-  const realtimeHealthy =
-    (mode === "driver_selection" && availableDrivers.length > 0) ||
-    activeRealtimeSubscriptions > 0 ||
-    realtimeUpdatedAt !== null;
-
-   return createPortal(
-    <div className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-gray-100">
-      <header className="z-30 flex shrink-0 items-center justify-between gap-3 border-b border-gray-200 bg-white px-3 py-2.5 shadow-sm sm:px-5 lg:px-6">
-        <div className="flex min-w-0 items-center gap-3">
-          <button
-            onClick={toggleSidebar}
-            className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-500 transition hover:border-secondary/30 hover:bg-secondary/5 hover:text-secondary lg:flex"
-            aria-label={t("deliveryMap.header.toggleSidebar")}
-          >
-            {isSidebarOpen ? <PanelLeftClose className="h-4 w-4" /> : <PanelLeftOpen className="h-4 w-4" />}
-          </button>
-
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-white shadow-sm shadow-secondary/20">
-            <Navigation2 className="h-5 w-5" />
-          </div>
-
-          <div className="min-w-0">
-            <div className="flex min-w-0 items-center gap-2">
-              <h2 className="truncate text-sm font-bold tracking-tight text-gray-900 sm:text-base lg:text-lg">
-                {mode === "driver_selection"
-                  ? t("deliveryMap.header.assignmentMapTitle")
-                  : t("deliveryMap.header.liveMapTitle")}
-              </h2>
-              <span className={`hidden items-center gap-1.5 rounded-full px-2 py-1 text-[9px] font-bold sm:flex ${
-                realtimeHealthy ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"
-              }`}>
-                <span className={`h-1.5 w-1.5 rounded-full ${realtimeHealthy ? "bg-emerald-500 animate-pulse" : "bg-amber-500"}`} />
-                {realtimeHealthy
-                  ? t("deliveryMap.header.realtime")
-                  : t("deliveryMap.header.apiSync")}
-              </span>
-            </div>
-            <p className="mt-0.5 truncate text-[10px] text-gray-500 sm:text-xs">
-              {mode === "driver_selection" && normalizedOrder
-                ? t("deliveryMap.header.orderSubtitle", {
-                    id: normalizedOrder.id,
-                    name: normalizedOrder.customerName,
-                  })
-                : t("deliveryMap.header.liveVehiclesSubtitle", { count: stats.liveVehicles })}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-1.5">
-          <div className="mr-1 hidden text-right xl:block">
-            <p className="text-[9px] font-semibold uppercase tracking-wide text-gray-400">
-              {t("deliveryMap.header.lastSync")}
-            </p>
-            <p className="text-[11px] font-semibold text-gray-600">
-              {latestSyncAt
-                ? latestSyncAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })
-                : t("deliveryMap.header.waiting")}
-            </p>
+      {/* FOOTER */}
+      <div className="shrink-0 border-t border-white/10 bg-black/10 px-3 py-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2 text-[9px] font-medium text-white/65">
+            <span className="whitespace-nowrap">
+              {t("deliveryMap.tracking.inHouseCount", { count: stats.inHouseCount })}
+            </span>
+            <span className="text-white/30">·</span>
+            <span className="whitespace-nowrap">
+              {t("deliveryMap.tracking.thirdPartyCount", { count: stats.thirdPartyCount })}
+            </span>
           </div>
 
           <button
+            type="button"
             onClick={() => refetch()}
             disabled={isFetching}
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-500 transition hover:border-secondary/30 hover:bg-secondary/5 hover:text-secondary disabled:opacity-50"
-            aria-label={t("deliveryMap.header.refreshAria")}
-            title={t("deliveryMap.header.refreshAria")}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-white/15 bg-white/10 px-2.5 py-1.5 text-[9px] font-bold text-white/90 transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <RefreshCw className={`h-4 w-4 ${isFetching ? "animate-spin" : ""}`} />
+            <RefreshCw
+              className={`h-3 w-3 ${
+                isFetching ? "animate-spin" : ""
+              }`}
+            />
+            {t("deliveryMap.actions.refresh")}
+          </button>
+        </div>
+      </div>
+
+      {/* FLOATING COLLAPSE BUTTON - BOTTOM RIGHT */}
+      <button
+        type="button"
+        onClick={toggleSidebar}
+        aria-label={t("deliveryMap.selection.collapseSidebarAria")}
+        title={t("deliveryMap.selection.collapseSidebarTitle")}
+        className="
+          absolute bottom-[58px] right-3 z-50
+          flex h-9 w-9 items-center justify-center
+          rounded-xl border border-white/25
+          bg-white text-[#6750A4]
+          shadow-lg shadow-black/25
+          transition-all duration-200
+          hover:scale-105 hover:bg-white/90
+          active:scale-95
+          focus:outline-none focus:ring-2
+          focus:ring-white/70 focus:ring-offset-2
+          focus:ring-offset-[#514087]
+        "
+      >
+        <PanelLeftClose className="h-[17px] w-[17px]" />
+      </button>
+
+    </div>
+  );
+};
+
+// ── Main render ────────────────────────────────────────────────────
+return createPortal(
+  <div className="fixed inset-0 z-[9999] flex bg-black/60">
+    {/* Sidebar */}
+    <aside
+      className={`${
+        isSidebarOpen ? "w-full max-w-md lg:w-[320px]" : "w-0"
+      } flex min-h-0 flex-col overflow-hidden bg-[#6750A4] shadow-2xl transition-all duration-300`}
+    >
+      {isSidebarOpen &&
+        (mode === "driver_selection"
+          ? renderDriverSelectionSidebar()
+          : renderTrackingSidebar())}
+    </aside>
+
+    {/* Map */}
+    <div className="relative flex-1">
+      <div ref={containerRef} className="absolute inset-0" />
+
+      {/* Top bar */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-[1000] flex items-start justify-between gap-3 p-3">
+        <div className="pointer-events-auto flex items-center gap-2">
+          {!isSidebarOpen && (
+            <button
+              type="button"
+              onClick={toggleSidebar}
+              className="fixed bottom-4 left-4 z-[9999] flex h-11 w-11 items-center justify-center rounded-xl bg-[#6750A4] text-white shadow-xl border border-white/20 transition hover:bg-[#5a4493]"
+              aria-label={t("deliveryMap.selection.expandSidebarAria")}
+              title={t("deliveryMap.selection.expandSidebarTitle")}
+            >
+              <PanelLeftOpen className="h-5 w-5" />
+            </button>
+          )}
+          <div className="rounded-lg bg-white px-3 py-1.5 shadow-lg">
+            <div className="flex items-center gap-2">
+              <Navigation className="h-4 w-4 text-[#6750A4]" />
+              <span className="text-sm font-bold text-gray-900">
+                {mode === "driver_selection"
+                  ? t("deliveryMap.header.dispatchDriver")
+                  : t("deliveryMap.header.title")}
+              </span>
+            </div>
+            {lastUpdated && (
+              <div className="mt-0.5 text-[10px] text-gray-500">
+                {t("deliveryMap.header.updatedAt", {
+                  time: lastUpdated.toLocaleTimeString(),
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="pointer-events-auto flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setMapStyle((s) => (s === "street" ? "satellite" : "street"))}
+            title={t("deliveryMap.controls.toggleMapStyle")}
+            className="flex h-9 items-center gap-1.5 rounded-lg bg-white px-2.5 shadow-lg hover:bg-gray-50"
+          >
+            {mapStyle === "street" ? (
+              <Satellite className="h-4 w-4 text-gray-700" />
+            ) : (
+              <MapIcon className="h-4 w-4 text-gray-700" />
+            )}
+            <span className="hidden text-xs font-semibold text-gray-700 sm:inline">
+              {mapStyle === "street"
+                ? t("deliveryMap.actions.mapSatellite")
+                : t("deliveryMap.actions.mapStreet")}
+            </span>
           </button>
 
           <button
-            onClick={onClose}
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-gray-200 bg-white text-gray-500 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
-            aria-label={t("deliveryMap.header.closeAria")}
+            type="button"
+            onClick={fitAllMarkers}
+            title={t("deliveryMap.actions.fitAll")}
+            className="flex h-9 w-9 items-center justify-center rounded-lg bg-white shadow-lg hover:bg-gray-50"
           >
-            <X className="h-4 w-4" />
+            <Maximize2 className="h-4 w-4 text-gray-700" />
+          </button>
+
+          <button
+            type="button"
+            onClick={toggleFollow}
+            title={t("deliveryMap.actions.followDriver")}
+            className={`flex h-9 items-center gap-1.5 rounded-lg px-2.5 shadow-lg transition ${
+              followDriver
+                ? "bg-[#6750A4] text-white hover:bg-[#5A4494]"
+                : "bg-white text-gray-700 hover:bg-gray-50"
+            }`}
+          >
+            <Navigation2 className="h-4 w-4" />
+            <span className="hidden text-xs font-semibold sm:inline">
+              {followDriver
+                ? t("deliveryMap.actions.following")
+                : t("deliveryMap.actions.followDriver")}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onClose}
+            title={t("deliveryMap.actions.close")}
+            className="flex h-9 w-9 items-center justify-center rounded-lg bg-white shadow-lg hover:bg-red-50"
+          >
+            <X className="h-4 w-4 text-gray-700" />
           </button>
         </div>
-      </header>
-
-      <div className="relative flex min-h-0 flex-1 overflow-hidden">
-        <div
-          className={`fixed inset-0 z-30 bg-gray-950/35 backdrop-blur-[1px] transition-opacity lg:hidden ${
-            isSidebarOpen ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
-          }`}
-          onClick={toggleSidebar}
-        />
-
-        <aside
-          className={`fixed bottom-0 left-0 top-0 z-40 flex w-[86%] max-w-[350px] transform flex-col overflow-hidden border-r border-[#6750A4] bg-[#6750A4] shadow-2xl transition-transform duration-300 lg:hidden ${
-            isSidebarOpen ? "translate-x-0" : "-translate-x-full"
-          }`}
-        >
-          {mode === "driver_selection"
-            ? (normalizedOrder ? renderDriverSelectionSidebar() : renderOrderUnavailable())
-            : renderTrackingSidebar()}
-        </aside>
-
-        <aside
-          className={`hidden shrink-0 flex-col overflow-hidden border-r border-[#6750A4] bg-[#6750A4] transition-[width] duration-300 lg:flex ${
-            isSidebarOpen
-              ? mode === "driver_selection"
-                ? "w-[330px] xl:w-[350px]"
-                : "w-[360px] xl:w-[380px]"
-              : "w-[58px]"
-          }`}
-        >
-          {isSidebarOpen
-            ? mode === "driver_selection"
-              ? (normalizedOrder ? renderDriverSelectionSidebar() : renderOrderUnavailable())
-              : renderTrackingSidebar()
-            : renderCollapsedSidebarRail()}
-        </aside>
-
-        <main className="relative min-h-[420px] min-w-0 flex-1 bg-gray-100">
-          <div ref={containerRef} className="absolute inset-0 z-0 h-full w-full" />
-
-          {!loading && !error && (
-            <div className="pointer-events-none absolute left-3 top-3 z-20 hidden sm:block lg:left-4 lg:top-4">
-              <div className="rounded-2xl border border-white/70 bg-white/95 px-3.5 py-3 shadow-lg shadow-gray-900/10 backdrop-blur-md">
-                <div className="flex items-center gap-2">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-secondary/10 text-secondary">
-                    <MapIcon className="h-4 w-4" />
-                  </div>
-                  <div>
-                    <p className="text-[11px] font-bold text-gray-800">
-                      {t("deliveryMap.overlay.dispatchMap")}
-                    </p>
-                    <p className="text-[9px] text-gray-400">
-                      {mode === "driver_selection"
-                        ? t("deliveryMap.overlay.dispatchMapSubtitleSelection")
-                        : t("deliveryMap.overlay.dispatchMapSubtitleTracking")}
-                    </p>
-                  </div>
-                </div>
-                <div className="mt-2.5 flex items-center gap-3 border-t border-gray-100 pt-2 text-[9px] font-semibold text-gray-500">
-                  <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-secondary" /> {t("deliveryMap.overlay.legendPickup")}</span>
-                  <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-sm border-2 border-amber-400 bg-white" /> {t("deliveryMap.overlay.legendRecipient")}</span>
-                  <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-emerald-500" /> {t("deliveryMap.overlay.legendLiveDriver")}</span>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {mode === "driver_selection" && normalizedOrder && (
-            <div className="pointer-events-none absolute bottom-4 left-4 z-20 hidden max-w-[520px] lg:block">
-              <div className="rounded-2xl border border-white/70 bg-white/95 p-3.5 shadow-xl shadow-gray-900/10 backdrop-blur-md">
-                <div className="flex items-center gap-2.5">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-white">
-                    <Navigation2 className="h-4 w-4" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-gray-400">
-                      {t("deliveryMap.overlay.assignmentRoute")}
-                    </p>
-                    <p className="text-xs font-bold text-gray-900">
-                      {t("deliveryMap.overlay.assignmentRouteSummary", {
-                        pickup: normalizedOrder.pickupName,
-                        customer: normalizedOrder.customerName,
-                      })}
-                    </p>
-                  </div>
-                </div>
-                <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-start gap-2 border-t border-gray-100 pt-3">
-                  <div className="min-w-0">
-                    <p className="text-[9px] font-bold uppercase tracking-wide text-secondary">
-                      {t("deliveryMap.overlay.pickupLabel")}
-                    </p>
-                    <p className="mt-0.5 truncate text-[11px] font-semibold text-gray-700">{normalizedOrder.pickupName}</p>
-                    <p className="mt-0.5 line-clamp-2 text-[9px] leading-4 text-gray-400">
-                      {normalizedOrder.companyAddress || t("deliveryMap.overlay.addressUnavailable")}
-                    </p>
-                  </div>
-                  <div className="mt-4 h-px w-8 bg-secondary/30" />
-                  <div className="min-w-0">
-                    <p className="text-[9px] font-bold uppercase tracking-wide text-secondary">
-                      {t("deliveryMap.overlay.customerLabel")}
-                    </p>
-                    <p className="mt-0.5 truncate text-[11px] font-semibold text-gray-700">{normalizedOrder.customerName}</p>
-                    <p className="mt-0.5 line-clamp-2 text-[9px] leading-4 text-gray-400">{normalizedOrder.address}</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          <div className="absolute right-3 top-3 z-20 flex flex-col gap-2 lg:right-4 lg:top-4">
-            <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white/95 p-1.5 shadow-lg shadow-gray-900/10 backdrop-blur-md">
-              <button
-                onClick={() => setMapStyle("street")}
-                className={`flex h-9 w-9 items-center justify-center rounded-xl transition ${
-                  mapStyle === "street" ? "bg-secondary text-white" : "text-gray-500 hover:bg-gray-100 hover:text-gray-800"
-                }`}
-                aria-label={t("deliveryMap.controls.streetMap")}
-                title={t("deliveryMap.controls.streetMap")}
-              >
-                <MapIcon className="h-4 w-4" />
-              </button>
-              <button
-                onClick={() => setMapStyle("satellite")}
-                className={`mt-1 flex h-9 w-9 items-center justify-center rounded-xl transition ${
-                  mapStyle === "satellite" ? "bg-secondary text-white" : "text-gray-500 hover:bg-gray-100 hover:text-gray-800"
-                }`}
-                aria-label={t("deliveryMap.controls.satelliteMap")}
-                title={t("deliveryMap.controls.satelliteMap")}
-              >
-                <Satellite className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white/95 p-1.5 shadow-lg shadow-gray-900/10 backdrop-blur-md">
-              {mode === "driver_selection" ? (
-                <>
-                  <button
-                    onClick={() => setShowCompanyMarker(prev => !prev)}
-                    className={`flex h-9 w-9 items-center justify-center rounded-xl transition ${
-                      showCompanyMarker ? "bg-secondary/10 text-secondary" : "text-gray-400 hover:bg-gray-100"
-                    }`}
-                    aria-label={t("deliveryMap.controls.togglePickupMarker")}
-                    title={t("deliveryMap.controls.pickupMarker")}
-                  >
-                    <Store className="h-4 w-4" />
-                  </button>
-                  <button
-                    onClick={() => setShowDeliveryMarker(prev => !prev)}
-                    className={`mt-1 flex h-9 w-9 items-center justify-center rounded-xl transition ${
-                      showDeliveryMarker ? "bg-secondary/10 text-secondary" : "text-gray-400 hover:bg-gray-100"
-                    }`}
-                    aria-label={t("deliveryMap.controls.toggleDestinationMarker")}
-                    title={t("deliveryMap.controls.destinationMarker")}
-                  >
-                    <MapPin className="h-4 w-4" />
-                  </button>
-                </>
-              ) : (
-                <button
-                  onClick={() => setShowCustomerMarker(prev => !prev)}
-                  className={`flex h-9 w-9 items-center justify-center rounded-xl transition ${
-                    showCustomerMarker ? "bg-secondary/10 text-secondary" : "text-gray-400 hover:bg-gray-100"
-                  }`}
-                  aria-label={t("deliveryMap.controls.toggleRecipientMarkers")}
-                  title={t("deliveryMap.controls.recipientMarkers")}
-                >
-                  <MapPin className="h-4 w-4" />
-                </button>
-              )}
-            </div>
-
-            <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white/95 p-1.5 shadow-lg shadow-gray-900/10 backdrop-blur-md">
-              <button
-                onClick={fitAllMarkers}
-                className="flex h-9 w-9 items-center justify-center rounded-xl text-gray-500 transition hover:bg-secondary/5 hover:text-secondary"
-                aria-label={t("deliveryMap.controls.fitAllMarkers")}
-                title={t("deliveryMap.controls.fitAllMarkers")}
-              >
-                <Maximize2 className="h-4 w-4" />
-              </button>
-              {mode === "tracking" && (
-                <button
-                  onClick={toggleFollow}
-                  className={`mt-1 flex h-9 w-9 items-center justify-center rounded-xl transition ${
-                    followDriver ? "bg-secondary text-white" : "text-gray-500 hover:bg-secondary/5 hover:text-secondary"
-                  }`}
-                  aria-label={t("deliveryMap.controls.followDriver")}
-                  title={followDriver
-                    ? t("deliveryMap.controls.stopFollowingDriver")
-                    : t("deliveryMap.controls.followSelectedDriver")}
-                >
-                  <Navigation className="h-4 w-4" />
-                </button>
-              )}
-            </div>
-          </div>
-
-          <div className="absolute bottom-3 left-3 z-20 sm:bottom-4 sm:left-4">
-            <div className="flex items-center gap-2 rounded-full border border-gray-200 bg-white/95 px-3 py-2 shadow-lg shadow-gray-900/10 backdrop-blur-md">
-              <span className={`h-2 w-2 rounded-full ${realtimeHealthy ? "bg-emerald-500 animate-pulse" : "bg-amber-500"}`} />
-              <span className="text-[10px] font-bold text-gray-700">
-                {realtimeHealthy
-                  ? t("deliveryMap.overlay.liveUpdatesOn")
-                  : t("deliveryMap.overlay.realtimeReconnecting")}
-              </span>
-              {latestSyncAt && (
-                <span className="hidden text-[9px] text-gray-400 sm:inline">
-                  · {latestSyncAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
-                </span>
-              )}
-            </div>
-          </div>
-
-          {loading && !lastUpdated && !driverGroups.size && (
-            <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/80 backdrop-blur-sm">
-              <div className="rounded-2xl border border-gray-200 bg-white px-6 py-5 text-center shadow-xl">
-                <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-secondary/10">
-                  <Loader2 className="h-5 w-5 animate-spin text-secondary" />
-                </div>
-                <p className="mt-3 text-sm font-semibold text-gray-800">
-                  {mode === "driver_selection"
-                    ? t("deliveryMap.overlay.loadingMapSelection")
-                    : t("deliveryMap.overlay.loadingMapTracking")}
-                </p>
-                <p className="mt-1 text-xs text-gray-400">
-                  {t("deliveryMap.overlay.preparingMapData")}
-                </p>
-              </div>
-            </div>
-          )}
-
-          {error && !loading && (
-            <div className="absolute inset-0 z-20 flex items-center justify-center bg-white/90 p-4 backdrop-blur-sm">
-              <div className="w-full max-w-sm rounded-2xl border border-red-100 bg-white p-6 text-center shadow-xl">
-                <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-red-50 text-red-500">
-                  <AlertTriangle className="h-5 w-5" />
-                </div>
-                <h3 className="mt-3 text-sm font-bold text-gray-900">
-                  {t("deliveryMap.overlay.unableToLoadMap")}
-                </h3>
-                <p className="mt-1 text-xs leading-5 text-gray-500">{error}</p>
-                <button
-                  onClick={() => refetch()}
-                  className="mt-4 rounded-xl bg-secondary px-5 py-2.5 text-xs font-bold text-white transition hover:opacity-90"
-                >
-                  {t("deliveryMap.overlay.tryAgain")}
-                </button>
-              </div>
-            </div>
-          )}
-
-          {!loading && !error && mode === "driver_selection" && normalizedOrder && !normalizedOrder.canAssign && (
-            <div className="absolute left-1/2 top-4 z-20 w-[calc(100%-7rem)] max-w-xl -translate-x-1/2 rounded-xl border border-red-200 bg-white/95 px-4 py-3 shadow-lg backdrop-blur-md">
-              <div className="flex items-start gap-2.5">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />
-                <div>
-                  <p className="text-xs font-bold text-red-700">
-                    {t("deliveryMap.overlay.assignmentUnavailable")}
-                  </p>
-                  <p className="mt-0.5 text-[10px] text-red-600">{normalizedOrder.assignmentBlockedReason}</p>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {!loading && !error && mode === "tracking" && !driverGroups.size && (
-            <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/75 p-6 backdrop-blur-sm">
-              <div className="max-w-sm rounded-2xl border border-gray-200 bg-white px-7 py-8 text-center shadow-xl">
-                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary/10 text-secondary">
-                  <Navigation className="h-6 w-6" />
-                </div>
-                <h3 className="mt-4 text-base font-bold text-gray-900">
-                  {t("deliveryMap.overlay.noActiveDeliveries")}
-                </h3>
-                <p className="mt-1.5 text-xs leading-5 text-gray-500">
-                  {t("deliveryMap.overlay.noActiveDeliveriesDesc")}
-                </p>
-              </div>
-            </div>
-          )}
-
-          {showConfirmPanel && pendingDriverId && normalizedOrder && (
-            <div className="absolute bottom-16 left-1/2 z-30 w-[calc(100%-1.5rem)] max-w-md -translate-x-1/2 sm:bottom-5">
-              {(() => {
-                const driver = enhancedDrivers.find(d => d.id === pendingDriverId);
-                if (!driver) return null;
-                const isNearest = driver.is_nearest === true;
-                const isOutOfBounds = driver.is_in_addis_ababa === false;
-
-                const hasPickupCoords =
-                  normalizedOrder.pickupLat != null &&
-                  normalizedOrder.pickupLon != null;
-
-                return (
-                  <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl shadow-gray-900/15">
-                    <div className={`h-1 ${isOutOfBounds ? "bg-rose-500" : "bg-secondary"}`} />
-                    <div className="p-4 sm:p-5">
-                      <div className="flex items-start gap-3">
-                        <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-sm font-bold ${
-                          isOutOfBounds ? "bg-rose-50 text-rose-600" : "bg-secondary/10 text-secondary"
-                        }`}>
-                          {driver.profile_image ? (
-                            <img src={driver.profile_image} alt={driver.name} className="h-11 w-11 rounded-xl object-cover" />
-                          ) : (
-                            getInitials(driver.name)
-                          )}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-1.5">
-                            <p className="truncate text-sm font-bold text-gray-900">{driver.name}</p>
-                            {isOutOfBounds ? (
-                              <span className="rounded-full bg-rose-100 px-1.5 py-0.5 text-[8px] font-extrabold text-rose-700">
-                                {t("deliveryMap.confirm.outsideAddisBadge")}
-                              </span>
-                            ) : isNearest ? (
-                              <span className="rounded-full bg-secondary/10 px-1.5 py-0.5 text-[8px] font-extrabold text-secondary">
-                                {t("deliveryMap.confirm.bestMatchBadge")}
-                              </span>
-                            ) : null}
-                          </div>
-                          <p className="mt-0.5 text-[10px] text-gray-500">
-                            {getVehicleName(driver.vehicle_type)} ·{" "}
-                            {driver.is_in_house
-                              ? t("deliveryMap.popup.typeInHouse")
-                              : driver.company_name || t("deliveryMap.popup.typeThirdParty")}
-                          </p>
-                        </div>
-                        <span className={`flex items-center gap-1 rounded-full px-2 py-1 text-[9px] font-bold ${
-                          isOutOfBounds ? "bg-rose-50 text-rose-700" : "bg-emerald-50 text-emerald-700"
-                        }`}>
-                          <span className={`h-1.5 w-1.5 rounded-full ${isOutOfBounds ? "bg-rose-500" : "bg-emerald-500"}`} />
-                          {isOutOfBounds
-                            ? t("deliveryMap.popup.markerOutside")
-                            : t("deliveryMap.popup.statusLive")}
-                        </span>
-                      </div>
-
-                      {isOutOfBounds && (
-                        <div className="mt-3 flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2">
-                          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-500" />
-                          <div>
-                            <p className="text-[11px] font-bold text-rose-700">
-                              {t("deliveryMap.confirm.outsideServiceAreaTitle")}
-                            </p>
-                            <p className="mt-0.5 text-[10px] text-rose-600">
-                              {t("deliveryMap.confirm.outsideServiceAreaDescription")}
-                            </p>
-                          </div>
-                        </div>
-                      )}
-
-                      <div className="mt-4 grid grid-cols-2 gap-2 rounded-xl bg-gray-50 p-3">
-                        <div>
-                          <p className="text-[9px] uppercase tracking-wide text-gray-400">
-                            {t("deliveryMap.confirm.destinationLabel")}
-                          </p>
-                          <p className="mt-0.5 line-clamp-2 text-[11px] font-semibold text-gray-700">{normalizedOrder.address}</p>
-                        </div>
-                        <div>
-                          <p className="text-[9px] uppercase tracking-wide text-gray-400">
-                            {t("deliveryMap.confirm.routeLabel")}
-                          </p>
-                          <p className="mt-0.5 text-[11px] font-semibold text-gray-700">
-                            {driver.road_distance_to_customer != null
-                              ? `${formatDistance(driver.road_distance_to_customer)}${
-                                  driver.road_eta_to_customer != null
-                                    ? ` · ${formatDuration(driver.road_eta_to_customer)}`
-                                    : ""
-                                }`
-                              : driver.road_distance_to_pickup != null
-                                ? `${t("deliveryMap.confirm.pickupPrefix", {
-                                    distance: formatDistance(driver.road_distance_to_pickup),
-                                  })}${
-                                    driver.road_eta_to_pickup != null
-                                      ? ` · ${formatDuration(driver.road_eta_to_pickup)}`
-                                      : ""
-                                  } · ${t("deliveryMap.confirm.customerLegUnavailable")}`
-                                : driver.distance_to_customer != null
-                                  ? `${formatDistance(driver.distance_to_customer)}${
-                                      !hasPickupCoords ? ` ${t("deliveryMap.confirm.directSuffix")}` : ""
-                                    }`
-                                  : t("deliveryMap.confirm.routeUnavailable")}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="mt-4 flex gap-2">
-                        <button
-                          onClick={handleCancelSelection}
-                          className="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-xs font-bold text-gray-600 transition hover:bg-gray-50"
-                        >
-                          {t("deliveryMap.confirm.cancel")}
-                        </button>
-                        <button
-                          onClick={handleConfirmAssignment}
-                          disabled={isAssigning || !normalizedOrder.canAssign || !driver.isLive || isOutOfBounds}
-                          className={`flex flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold text-white transition disabled:cursor-not-allowed disabled:opacity-45 ${
-                            isOutOfBounds ? "bg-rose-500" : "bg-secondary hover:opacity-90"
-                          }`}
-                        >
-                          {isAssigning ? (
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                          ) : isOutOfBounds ? (
-                            <AlertTriangle className="h-4 w-4" />
-                          ) : (
-                            <Check className="h-4 w-4" />
-                          )}
-                          {isAssigning
-                            ? t("deliveryMap.confirm.assigning")
-                            : isOutOfBounds
-                              ? t("deliveryMap.confirm.outsideServiceAreaTitle")
-                              : t("deliveryMap.confirm.assignAction")}
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })()}
-            </div>
-          )}
-
-          {mode === "tracking" && !loading && !error && driverGroups.size > 0 && (
-            <div className="absolute bottom-3 right-16 z-20 hidden gap-2 md:flex sm:bottom-4 lg:right-20">
-              <div className="rounded-xl border border-gray-200 bg-white/95 px-3 py-2 shadow-lg backdrop-blur-md">
-                <p className="text-[9px] uppercase tracking-wide text-gray-400">
-                  {t("deliveryMap.stats.liveVehicles")}
-                </p>
-                <p className="mt-0.5 text-sm font-extrabold text-gray-800">{stats.liveVehicles}</p>
-              </div>
-              <div className="rounded-xl border border-gray-200 bg-white/95 px-3 py-2 shadow-lg backdrop-blur-md">
-                <p className="text-[9px] uppercase tracking-wide text-gray-400">
-                  {t("deliveryMap.stats.deliveriesToday")}
-                </p>
-                <p className="mt-0.5 text-sm font-extrabold text-gray-800">{stats.deliveriesToday}</p>
-              </div>
-            </div>
-          )}
-        </main>
       </div>
 
-      <button
-        onClick={toggleSidebar}
-        className="fixed bottom-4 right-4 z-40 flex h-12 w-12 items-center justify-center rounded-2xl bg-secondary text-white shadow-xl shadow-secondary/25 lg:hidden"
-        aria-label={
-          isSidebarOpen
-            ? t("deliveryMap.header.closeSidebarAria")
-            : t("deliveryMap.header.openSidebarAria")
-        }
-      >
-        {isSidebarOpen ? <PanelLeftClose className="h-5 w-5" /> : <PanelLeftOpen className="h-5 w-5" />}
-      </button>
-    </div>,
-    document.body
-  );
+      {/* Loading overlay */}
+      {loading && (
+        <div className="absolute inset-0 z-[500] flex items-center justify-center bg-white/70 backdrop-blur-sm">
+          <div className="flex items-center gap-2 rounded-lg bg-white px-4 py-3 shadow-lg">
+            <Loader2 className="h-5 w-5 animate-spin text-[#6750A4]" />
+            <span className="text-sm font-semibold text-gray-800">
+              {t("deliveryMap.overlay.loadingDeliveries")}
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* Error */}
+      {error && !loading && (
+        <div className="absolute inset-x-0 top-24 z-[500] mx-auto max-w-md px-4">
+          <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 shadow-lg">
+            <AlertTriangle className="mt-0.5 h-4 w-4 text-red-600" />
+            <div className="flex-1 text-xs text-red-800">
+              <div className="font-bold">{t("deliveryMap.errors.ordersLoadFailed")}</div>
+              <div className="mt-0.5 text-red-700">{error}</div>
+            </div>
+            <button
+              type="button"
+              onClick={() => refetch()}
+              className="rounded-md bg-red-600 px-2 py-1 text-[10px] font-bold text-white hover:bg-red-700"
+            >
+              {t("deliveryMap.actions.retry")}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  </div>,
+  document.body,
+);
 }

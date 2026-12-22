@@ -106,7 +106,7 @@ type Feedback = {
  */
 const ACCENT = {
   button:
-    "bg-[#6750A4] text-white shadow-sm hover:bg-[#574290] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6750A4] focus-visible:ring-offset-2",
+    "bg-secondary text-white shadow-sm hover:bg-[#574290] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary focus-visible:ring-offset-2",
 };
 
 const PLAN_META: Record<Exclude<PlanTier, "custom">, PlanMeta> = {
@@ -563,7 +563,7 @@ const UsageCard = ({
 
       <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100">
         <div
-          className="h-full rounded-full bg-[#6750A4] transition-[width] duration-500"
+          className="h-full rounded-full bg-secondary transition-[width] duration-500"
           style={{ width: `${percentage}%` }}
         />
       </div>
@@ -1315,22 +1315,22 @@ const [billingCycle, setBillingCycle] = useState<
                   key={plan.id}
                   className={`relative flex min-w-0 flex-col rounded-2xl border-2 bg-white p-6 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg ${
                     isCurrent || isUpgrade
-                      ? "border-[#6750A4] shadow-md"
+                      ? "border-secondary shadow-md"
                       : "border-[#6750A4]/25 hover:border-[#6750A4]/50"
                   }`}
                 >
                   {isCurrent ? (
-                    <div className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#6750A4] px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.05em] text-white shadow-sm">
+                    <div className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 rounded-full bg-secondary px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.05em] text-white shadow-sm">
                       {t("currentPlan")}
                     </div>
                   ) : isUpgrade ? (
-                    <div className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#6750A4] px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.05em] text-white shadow-sm">
+                    <div className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 rounded-full bg-secondary px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.05em] text-white shadow-sm">
                       {t("upgradeBadge")}
                     </div>
                   ) : null}
 
                   {/* Icon */}
-                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#6750A4] text-white shadow-sm">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-secondary text-white shadow-sm">
                    <BadgeCheck className="h-5 w-5" />
                   </div>
 
@@ -1403,7 +1403,7 @@ const [billingCycle, setBillingCycle] = useState<
                         <span
                           className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded ${
                             item.enabled
-                              ? "bg-[#6750A4] text-white"
+                              ? "bg-secondary text-white"
                               : "bg-slate-200 text-slate-400"
                           }`}
                         >

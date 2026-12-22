@@ -8,7 +8,7 @@ export default {
       approxMinutes: "~{{count}} min",
       approxHoursMinutes: "~{{hours}}h {{minutes}}m",
       meters: "{{count}} m",
-      kilometers: "{{value}} km",   // ← fixed: was {{count}}
+      kilometers: "{{value}} km",
       emDash: "—",
     },
 
@@ -24,7 +24,6 @@ export default {
 
     // ─── Popups (map marker bubble HTML) ──────────────────
     popup: {
-      // Identity / type labels
       typeInHouse: "In-House",
       typeThirdParty: "3PL",
       statusLive: "Live",
@@ -35,19 +34,16 @@ export default {
       markerPickup: "Pickup",
       stops: "{{count}} stops",
 
-      // Location titles
       companyLocation: "Company Location",
       customerLocation: "Customer Location",
       orderSingular: "{{count}} order",
       orderPlural: "{{count}} orders",
 
-      // Field labels
       addressLabel: "📍 Address:",
       phoneLabel: "📞 Phone:",
       coordsLabel: "🌍 Coordinates:",
       orderLabel: "Order #{{id}}",
 
-      // Status / state
       live: "Live",
       liveWithOrders: "🟢 Live · {{count}} order",
       liveWithOrders_plural: "🟢 Live · {{count}} orders",
@@ -104,7 +100,6 @@ export default {
       refreshAria: "Refresh delivery data",
       closeAria: "Close map",
 
-      // Preserved from the short version
       title: "Live Tracking",
       dispatchAssignment: "Dispatch assignment",
       ready: "READY",
@@ -113,6 +108,9 @@ export default {
       liveBadge: "Live",
       collapseSidebar: "Collapse sidebar",
       collapseAria: "Collapse delivery person assignment sidebar",
+
+      // ⬇️ NEW
+      updatedAt: "Updated {{time}}",
     },
 
     // ─── Order route panel ────────────────────────────────
@@ -147,6 +145,9 @@ export default {
       driverTools: "Driver tools",
       driverToolsAria: "Toggle driver tools",
       collapseAria: "Collapse driver tools panel",
+
+      // ⬇️ NEW
+      viewOnlyCount: "{{count}} view only",
     },
 
     sort: {
@@ -189,11 +190,15 @@ export default {
       mapStreet: "Street",
       mapSatellite: "Satellite",
       selectDriver: "Select this driver",
+
+      // ⬇️ NEW
+      assignPrompt: "Assign {{name}}?",
+      fitMap: "Fit map",
+      retry: "Retry",
     },
 
     // ─── Confirm dialog ───────────────────────────────────
     confirm: {
-      // Merged from both duplicate blocks
       title: "Confirm assignment",
       subtitle: "You are about to assign this delivery person:",
       driverName: "Driver name",
@@ -205,7 +210,6 @@ export default {
       confirmButton: "Confirm Assignment",
       cancelButton: "Cancel",
 
-      // From the second confirm object
       outsideAddisBadge: "OUTSIDE ADDIS",
       bestMatchBadge: "BEST MATCH",
       outsideServiceAreaTitle: "Outside service area",
@@ -263,7 +267,6 @@ export default {
       assignFailedGeneric:
         "Failed to assign delivery person. They may no longer be available.",
 
-      // Preserved from the second errors block
       notLive:
         "This delivery person is not currently live. Please select a live delivery person.",
       outsideAddis:
@@ -315,6 +318,11 @@ export default {
       rangeMulti: "{{min}}–{{max}} km",
       currentDelivery: "Current delivery",
       currentDeliveryValue: "#{{id}} · {{name}}",
+
+      // ⬇️ NEW
+      deliveriesTitle: "Deliveries",
+      inHouseCount: "{{count}} in-house",
+      thirdPartyCount: "{{count}} 3rd-party",
     },
 
     orderUnavailable: {
@@ -398,6 +406,12 @@ export default {
 
       availablePersonnelTitle: "{{count}} available delivery personnel",
       realtimeConnection: "Realtime connection",
+
+      // ⬇️ NEW
+      pickupToDropoff: "Pickup → Dropoff",
+      dropoffLabel: "Dropoff",
+      availableDriversTitle: "Available drivers",
+      toPickupLabel: "→ pickup:",
     },
 
     // ─── Map overlays ─────────────────────────────────────
@@ -424,6 +438,9 @@ export default {
       noActiveDeliveries: "No active deliveries",
       noActiveDeliveriesDesc:
         "Live vehicles will appear automatically when a delivery moves out for delivery.",
+
+      // ⬇️ NEW
+      loadingDeliveries: "Loading deliveries…",
     },
 
     // ─── Dispatch / status messages ───────────────────────
