@@ -2,8 +2,8 @@ export default {
   // ─────────────────────────────────────────────────────────────
   // COMPANY ORDERS MODULE
   // ─────────────────────────────────────────────────────────────
-    etb:"ብር",
-    
+  etb: "ብር",
+
   companyOrders: {
     pageTitle: "ሁሉም ትዕዛዞች",
     pageDescription: {
@@ -15,8 +15,8 @@ export default {
     searchPlaceholder: "በትዕዛዝ መለያ፣ በደንበኛ ስም ወይም በኩባንያ ፈልግ...",
     exportReport: "ሪፖርት አውጣ",
     exports: "አውጣ",
-      "tableService": "የኩሽና ትዕዛዝ እይታ",
-  "tableServiceOrders": "የጠረጴዛ ትዕዛዞች",
+    tableService: "የኩሽና ትዕዛዝ እይታ",
+    tableServiceOrders: "የጠረጴዛ ትዕዛዞች",
     liveTracking: "ቀጥታ ክትትል",
     tracking: "ክትትል",
     exportTooltip: "ዕለታዊ / ሳምንታዊ / ወርሃዊ / ዓመታዊ የትዕዛዝ ሪፖርቶችን አውጣ",
@@ -53,7 +53,7 @@ export default {
         outForDelivery: "በመንገድ ላይ",
         delivered: "ተጠናቅቋል",
         failed: "አልተሳካም",
-       expired:"ግዜ ገደቡ ያለፈ"
+        expired: "ግዜ ገደቡ ያለፈ",
       },
       paymentMethod: {
         all: "ሁሉም የክፍያ ዘዴ",
@@ -79,10 +79,8 @@ export default {
       reset: "እንደነበር መልስ",
       startDate: "የመጀመሪያ ቀን",
       endDate: "የመጨረሻ ቀን",
-      dateRangeInverted:
-        "የመጀመሪያው ቀን ከመጨረሻው ቀን በፊት መሆን አለበት።",
-      dateRangeIncomplete:
-        "እባክዎ ለብጁ ክልል ሁለቱንም የመጀመሪያ እና የመጨረሻ ቀናት ይምረጡ።",
+      dateRangeInverted: "የመጀመሪያው ቀን ከመጨረሻው ቀን በፊት መሆን አለበት።",
+      dateRangeIncomplete: "እባክዎ ለብጁ ክልል ሁለቱንም የመጀመሪያ እና የመጨረሻ ቀናት ይምረጡ።",
       orderStatus: "የትዕዛዝ ሁኔታ",
       paymentMethod: "የክፍያ ዘዴ",
       optional: "አማራጭ",
@@ -95,10 +93,8 @@ export default {
       exportButton: "{{count}} መዝገብ ላክ",
       exportButton_plural: "{{count}} መዝገቦችን ላክ",
       successMessage: "{{count}} የትዕዛዝ መዝገብ ተልኳል ({{period}})",
-      successMessage_plural:
-        "{{count}} የትዕዛዝ መዝገቦች ተልከዋል ({{period}})",
-      exportFailed:
-        "ትዕዛዞችን መላክ አልተቻለም። እባክዎ እንደገና ይሞክሩ።",
+      successMessage_plural: "{{count}} የትዕዛዝ መዝገቦች ተልከዋል ({{period}})",
+      exportFailed: "ትዕዛዞችን መላክ አልተቻለም። እባክዎ እንደገና ይሞክሩ።",
       period: {
         daily: "በየቀኑ (ዛሬ)",
         weekly: "በሳምንት (ያለፉት 7 ቀናት)",
@@ -106,7 +102,6 @@ export default {
         yearly: "በዓመት (ይህ ዓመት)",
         custom: "በምርጫዎ የቀን ክልል",
         all: "ሁሉም ጊዜ",
-      
       },
       status: {
         all: "ሁሉም ሁኔታዎች",
@@ -139,12 +134,12 @@ export default {
       sessionExpired: "ክፍለ-ጊዜዎ አልቋል።",
       loadFailed: "ትዕዛዞችን መጫን አልተሳካም",
     },
-     "common": {
-    "time": {
-      "today": "ዛሬ",
-      "yesterday": "ትናንትና"
-    }
-  },
+    common: {
+      time: {
+        today: "ዛሬ",
+        yesterday: "ትናንትና",
+      },
+    },
     today: "ዛሬ",
     yesterday: "ትናንትና",
     unknownCompany: "ያልታወቀ",
@@ -182,7 +177,7 @@ export default {
       outForDelivery: "በመንገድ ላይ",
       delivered: "ተጠናቅቋል",
       failed: "አልተሳካም",
-      expired:"ግዜ ገደቡ አልፎአል"
+      expired: "ግዜ ገደቡ አልፎአል",
     },
     paymentMethod: {
       all: "ሁሉም የክፍያ ዘዴ",
@@ -200,29 +195,30 @@ export default {
       "30": "30 / ገጽ",
       "60": "60 / ገጽ",
     },
- statusBadge: {
-  processing: "ተዘጋጅቷል",
-  shipped: "በመንገድ ላይ",
-  fulfilled: "ተደርሷል",
-  contacted: "ተረጋግጧል",
-  pending: "በመጠባበቅ ላይ",
-  confirmed: "ተረጋግጧል",              // ✅ add
-  cancelled: "ተሰርዟል",               // ✅ add
-  payment_rejected: "ክፍያ ተቀባይነት አላገኘም", // ✅ add
-  out_for_delivery: "በመንገድ ላይ",
-  delivered: "ተጠናቅቋል",
-  self_pickup: "ራስ-መውሰድ",
-  takeaway: "መውሰድ",
-  onspot: "በቦታው ላይ",
-  no_assigned: "አልተመደበም",
+    statusBadge: {
+      processing: "ተዘጋጅቷል",
+      shipped: "በመንገድ ላይ",
+      fulfilled: "ተደርሷል",
+      contacted: "ተረጋግጧል",
+      pending: "በመጠባበቅ ላይ",
+      confirmed: "ተረጋግጧል", // ✅ add
+      cancelled: "ተሰርዟል", // ✅ add
+      payment_rejected: "ክፍያ ተቀባይነት አላገኘም", // ✅ add
+      out_for_delivery: "በመንገድ ላይ",
+      delivered: "ተጠናቅቋል",
+      self_pickup: "ራስ-መውሰድ",
+      takeaway: "መውሰድ",
+      onspot: "በቦታው ላይ",
+      no_assigned: "አልተመደበም",
       disputed: "አከራካሪ",
-    replacement_in_progress: "ድጋሚ ማድረስ ያስፈልጋል",
-    refunded: "ተመላሽ ተደርጓል",
-    expired: "ጊዜ ገደብ አልፏል",
-    declined: "አልተቀበለም",
-    acepted:"ተቀብሎአል",
-
-},
+      replacement_in_progress: "ድጋሚ ማድረስ ያስፈልጋል",
+      refunded: "ተመላሽ ተደርጓል",
+      expired: "ጊዜ ገደብ አልፏል",
+      declined: "አልተቀበለም",
+      acepted: "ተቀብሎአል",
+      accepted: "ተመድቧል",
+      approved: "ተፈቅዷል",
+    },
   },
 
   // ─────────────────────────────────────────────────────────────
@@ -318,8 +314,7 @@ export default {
     orderNeedsReassignment: "ትዕዛዙ ድጋሚ ምደባ ይፈልጋል",
     reassignHint:
       "የቀድሞው አድራሽ ሙከራ ተቀባይነት አላገኘም ወይም ጊዜው አልፏል። ትዕዛዙን ድጋሚ ለማስተላለፍ ዝግጁ የሆነ አድራሽ ይምረጡ።",
-    assignHint:
-      "ይህን ማድረሻ ለመቀጠል ዝግጁ የውስጥ አድራሽ ወይም የሎጂስቲክስ አጋር ይምረጡ።",
+    assignHint: "ይህን ማድረሻ ለመቀጠል ዝግጁ የውስጥ አድራሽ ወይም የሎጂስቲክስ አጋር ይምረጡ።",
     reassignPerson: "አድራሽ ድጋሚ መድብ",
     assignPerson: "አድራሽ መድብ",
     viewDeliveryMap: "የማድረሻ ካርታ ተመልከት",
@@ -378,8 +373,7 @@ export default {
     bestMatch: "ምርጥ ግጥሚያ",
     bestMatchTooltip: "በቅርብ ያለ ዝግጁ ግጥሚያ",
     outsideAddis: "ከአዲስ ውጪ",
-    outsideAddisTooltip:
-      "ይህ አድራሽ ከአዲስ አበባ ውጪ ነው እና ሊመደብ አይችልም",
+    outsideAddisTooltip: "ይህ አድራሽ ከአዲስ አበባ ውጪ ነው እና ሊመደብ አይችልም",
     inHouseShort: "የውስጥ",
     threePLPartner: "3PL አጋር",
     live: "ቀጥታ",
@@ -406,14 +400,11 @@ export default {
     outsideAddisTitle: "የተመረጠው አድራሽ ከአዲስ አበባ ውጪ ነው",
 
     assignSuccess: "አድራሽ በተሳካ ሁኔታ ተመድቧል",
-    assignEnRouteSuccess:
-      "በመንገድ ላይ ላለ አድራሽ ቅናሽ ተልኳል (45 ሰከንድ ምላሽ ለመስጠት)",
-    assignAtVendorSuccess:
-      "ትዕዛዙ አሁን በመሸጫ ካለው አድራሽ ጋር ተቀላቅሏል!",
+    assignEnRouteSuccess: "በመንገድ ላይ ላለ አድራሽ ቅናሽ ተልኳል (45 ሰከንድ ምላሽ ለመስጠት)",
+    assignAtVendorSuccess: "ትዕዛዙ አሁን በመሸጫ ካለው አድራሽ ጋር ተቀላቅሏል!",
     assignFailed: "አድራሽ መመደብ አልተሳካም",
     loadStaffFailed: "የማድረሻ ሰራተኞችን መጫን አልተሳካም",
-    outsideAddisToast:
-      "{{name}} ከአዲስ አበባ ውጪ ነው እና ለከተማ ማድረሻዎች ሊመደብ አይችልም።",
+    outsideAddisToast: "{{name}} ከአዲስ አበባ ውጪ ነው እና ለከተማ ማድረሻዎች ሊመደብ አይችልም።",
 
     imageAria: "የአድራሽ ምስል",
     closeImageAria: "የምስል ቅድመ እይታን ዝጋ",
@@ -432,12 +423,9 @@ export default {
     codStatusPaid: "ተከፍሏል",
     codTitle: "በማድረሻ ላይ ጥሬ ገንዘብ",
     paymentCollected: "ክፍያ ተሰብስቧል",
-    codHintOnspot:
-      "ለዚህ በቦታው ላይ ትዕዛዝ የጥሬ ገንዘብ አካላዊ ስብስብን ያረጋግጡ።",
-    codHintPickup:
-      "ደንበኛው ዕቃዎቹን ሲወስድ የጥሬ ገንዘብ አካላዊ ስብስብን ያረጋግጡ።",
-    codHintDelivery:
-      "አድራሹ ዕቃዎቹን አድርሶ ጥሬ ገንዘቡን ሲመልስ የጥሬ ገንዘብ አካላዊ ስብስብን ያረጋግጡ።",
+    codHintOnspot: "ለዚህ በቦታው ላይ ትዕዛዝ የጥሬ ገንዘብ አካላዊ ስብስብን ያረጋግጡ።",
+    codHintPickup: "ደንበኛው ዕቃዎቹን ሲወስድ የጥሬ ገንዘብ አካላዊ ስብስብን ያረጋግጡ።",
+    codHintDelivery: "አድራሹ ዕቃዎቹን አድርሶ ጥሬ ገንዘቡን ሲመልስ የጥሬ ገንዘብ አካላዊ ስብስብን ያረጋግጡ።",
     codDisabledPrepared: "ትዕዛዙ እስኪዘጋጅ ድረስ የክፍያ ስብስብ ተሰናክሏል።",
     codDisabledDelivered: "ትዕዛዙ እስኪደርስ ድረስ የክፍያ ስብስብ ተሰናክሏል።",
     confirmPaymentCollected: "ክፍያ መሰብሰቡን አረጋግጥ",
@@ -463,8 +451,7 @@ export default {
     confirmAction: "ተግባርን አረጋግጥ",
     approveTitle: "ደረሰኝ አጽድቅ",
     rejectTitle: "ደረሰኝ ውድቅ አድርግ",
-    confirmDescription:
-      "ይህ ተግባር ደንበኛውን ያሳውቃል እና የትዕዛዝ ሂደቱን ያዘምናል። እርግጠኛ ነዎት?",
+    confirmDescription: "ይህ ተግባር ደንበኛውን ያሳውቃል እና የትዕዛዝ ሂደቱን ያዘምናል። እርግጠኛ ነዎት?",
     approvedSuccess: "ደረሰኙ ጸድቋል",
     rejectedSuccess: "ደረሰኙ ውድቅ ተደርጓል",
     reviewFailed: "ግምገማ አልተሳካም",
@@ -492,8 +479,7 @@ export default {
     markReplacementTitle: "ምትኩን እንደተዘጋጀ ምልክት አድርግ",
     orderDescription:
       "ይህን ትዕዛዝ እንደተዘጋጀ እና ለመላክ ዝግጁ መሆኑን ምልክት ማድረግዎን እርግጠኛ ነዎት?",
-    replacementDescription:
-      "የምትክ ዕቃዎች ተዘጋጅተው ለመላክ ዝግጁ መሆናቸውን እርግጠኛ ነዎት?",
+    replacementDescription: "የምትክ ዕቃዎች ተዘጋጅተው ለመላክ ዝግጁ መሆናቸውን እርግጠኛ ነዎት?",
     yesPrepared: "አዎ፣ ተዘጋጅቷል",
 
     requestRefundTitle: "የደንበኛ ተመላሽ ጠይቅ",
@@ -504,8 +490,7 @@ export default {
     reasonDamaged: "ንጥረ-ነገሮች/ዕቃዎች ተበላሽተዋል",
     reasonOther: "ሱቅ ተዘግቷል / ማሟላት አይቻልም",
     explanationLabel: "ለደንበኛ እና ለአድሚን ማብራሪያ",
-    explanationPlaceholder:
-      "ለምሳሌ፡ የአሁኑ ዕቃ አቅርቦት አልተገኘም። ለደንበኛ ተመላሽ በመጠየቅ ላይ።",
+    explanationPlaceholder: "ለምሳሌ፡ የአሁኑ ዕቃ አቅርቦት አልተገኘም። ለደንበኛ ተመላሽ በመጠየቅ ላይ።",
 
     orderPreparedSuccess: "ትዕዛዙ እንደተዘጋጀ ምልክት ተደርጓል!",
     replacementPreparedSuccess: "ምትኩ እንደተዘጋጀ ምልክት ተደርጓል!",
@@ -532,7 +517,14 @@ export default {
     refunded: "ተመላሽ ተደርጓል",
     expired: "ግብዣው ጊዜው አልፏል (ጊዜ ገደብ)",
     declined: "አልተቀበለም",
-    
+    cancelled: "ተሰርዟል",
+    failed: "አልተሳካም",
+    returned: "ተመልሷል",
+    partially_refunded: "ከፍያ ተመላሽ ተደርጓል",
+    partially_fulfilled: "ከፍያ ተደርጓል",
+    acepted: "ተቀብሎአል",
+    accepted: "ተመድቧል",
+    approved: "ተፈቅዷል",
   },
 
   vendorOrderDetail: {
@@ -540,10 +532,8 @@ export default {
     unassigned: "አልተመደበም",
     assignedDeliveryPersonFallback: "የተመደበ አድራሽ",
 
-    redeliveryApprovedNote:
-      "ድጋሚ ማድረስ በሱቅ/አድሚን ለምትክ ዕቃዎች ጸድቋል።",
-    redeliveryApprovedToast:
-      "ድጋሚ ማድረስ ጸድቋል! እባክዎ የምትክ ዕቃዎችን ያዘጋጁ።",
+    redeliveryApprovedNote: "ድጋሚ ማድረስ በሱቅ/አድሚን ለምትክ ዕቃዎች ጸድቋል።",
+    redeliveryApprovedToast: "ድጋሚ ማድረስ ጸድቋል! እባክዎ የምትክ ዕቃዎችን ያዘጋጁ።",
     redeliveryFailed: "ድጋሚ ማድረስን ማጽደቅ አልተሳካም",
     approving: "በማጽደቅ ላይ...",
     approveRedelivery: "ድጋሚ ማድረስ አጽድቅ",
@@ -552,8 +542,7 @@ export default {
       "ደንበኛው ችግር አሳውቆ ድጋሚ ማድረስ ጸድቋል። እባክዎ የምትክ ዕቃዎችን ያዘጋጁ እና አድራሽ ይመድቡ።",
     disputedTitle: "የትዕዛዝ ችግር ተዘግቧል (አከራካሪ)",
     disputeReason: "ምክንያት፡ {{reason}} — {{explanation}}",
-    disputeFallback:
-      "ለዚህ ትዕዛዝ ችግር ተዘግቧል። እባክዎ ይገምግሙ እና የምትክ ድጋሚ ማድረስን ያጽድቁ።",
+    disputeFallback: "ለዚህ ትዕዛዝ ችግር ተዘግቧል። እባክዎ ይገምግሙ እና የምትክ ድጋሚ ማድረስን ያጽድቁ።",
     noAdditionalNote: "ተጨማሪ ማስታወሻ አልተሰጠም",
 
     deliveryHistoryTitle: "የማድረሻ ታሪክ እና ያለፉ ሙከራዎች ({{count}})",

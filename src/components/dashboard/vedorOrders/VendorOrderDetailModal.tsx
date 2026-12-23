@@ -397,6 +397,11 @@ const getDisplayStatus = (
     out_for_delivery: tr("companyOrders.statusBadge.out_for_delivery"),
     delivered: tr("companyOrders.statusBadge.delivered"),
     disputed: tr("companyOrders.statusBadge.disputed"),
+    rejected: tr("companyOrders.statusBadge.rejected"),
+    cancelled: tr("companyOrders.statusBadge.cancelled"),
+    failed: tr("companyOrders.statusBadge.failed"),
+    accepted: tr("companyOrders.statusBadge.accepted"),
+    approved: tr("companyOrders.statusBadge.approved"),
     replacement_in_progress: tr(
       "companyOrders.statusBadge.replacement_in_progress",
     ),
@@ -426,6 +431,13 @@ const getStatusBadge = (status: string) => {
     return base + "bg-amber-50 text-amber-700 border-amber-200";
   if (s === "declined")
     return base + "bg-rose-50 text-rose-700 border-rose-200";
+  if (s === "accepted" || s === "assigned")
+  return base + "bg-blue-50 text-blue-700 border-blue-200";
+if (s === "picked_up")
+  return base + "bg-indigo-50 text-indigo-700 border-indigo-200";
+if (s === "failed" || s === "cancelled" || s === "rejected")
+  return base + "bg-rose-50 text-rose-700 border-rose-200";
+
   if (
     s === "rejected" ||
     s === "cancelled" ||
