@@ -130,6 +130,9 @@ export default {
 
     // ─── Driver filters & sorting ─────────────────────────
     sidebar: {
+        filterAll: "All",
+  filterInHouse: "In-House",
+  filterThirdParty: "3PL",
       filters: "Filters",
       allDrivers: "All drivers",
       inHouse: "In-House",
@@ -241,6 +244,8 @@ export default {
       onTime: "On-time delivery",
       inHouse: "In-house",
       thirdParty: "3rd-party",
+      live: "Live",
+  today: "Today",
     },
 
     // ─── Empty / error states ─────────────────────────────
