@@ -809,8 +809,24 @@ const DeliveryCard = ({
       }
     >
   >({});
+  const [pendingAssignment, setPendingAssignment] = useState<{
+  driverName: string;
+  driverPhone: string;
+  driverImage?: string;
+  status: string;
+} | null>(null);
+
+// Clear optimistic state once the real delivery catches up
 
   const delivery = order.delivery;
+  const displayName =
+  delivery?.delivery_person_name || pendingAssignment?.driverName;
+const displayPhone =
+  delivery?.delivery_person_phone || pendingAssignment?.driverPhone || "";
+const displayImage =
+  delivery?.delivery_person_image || pendingAssignment?.driverImage;
+// const displayStatus =
+//   delivery?.status || pendingAssignment?.status || "pending";
   const isTerminal =
     order.status?.toLowerCase() === "fulfilled" ||
     order.status?.toLowerCase() === "completed" ||
@@ -835,6 +851,22 @@ const DeliveryCard = ({
   const routeRequestTimers = useRef<Map<number, ReturnType<typeof setTimeout>>>(
     new Map(),
   );
+useEffect(() => {
+  if (!pendingAssignment) return;
+  if (
+    delivery?.delivery_person_name &&
+    delivery.delivery_person_name === pendingAssignment.driverName
+  ) {
+    setPendingAssignment(null);
+  }
+}, [delivery?.delivery_person_name, pendingAssignment]);
+
+// Safety timeout so stale optimistic UI never sticks forever
+useEffect(() => {
+  if (!pendingAssignment) return;
+  const timer = setTimeout(() => setPendingAssignment(null), 15000);
+  return () => clearTimeout(timer);
+}, [pendingAssignment]);
 
   useEffect(() => {
     if (!showFilters) return;
@@ -1546,26 +1578,44 @@ const DeliveryCard = ({
         return;
       }
 
-      if (delivery) {
-        await updateDeliveryPerson(
-          delivery.id.toString(),
-          Number(selectedUserId),
-        );
-      } else {
-        await assignDelivery({
-          vendor_order: order.id,
-          delivery_person: Number(selectedUserId),
-        });
-      }
-      await onUpdate();
-      if (selectedDriverObj?.is_en_route) {
-        showToast("success", t("deliveryCard.assignEnRouteSuccess"));
-      } else if (selectedDriverObj?.is_at_vendor) {
-        showToast("success", t("deliveryCard.assignAtVendorSuccess"));
-      } else {
-        showToast("success", t("deliveryCard.assignSuccess"));
-      }
-      setShowAssignForm(false);
+ if (delivery) {
+  await updateDeliveryPerson(delivery.id.toString(), Number(selectedUserId));
+} else {
+  await assignDelivery({
+    vendor_order: order.id,
+    delivery_person: Number(selectedUserId),
+  });
+}
+
+// ✅ 1. Show the newly assigned driver immediately
+if (selectedDriverObj) {
+  setPendingAssignment({
+    driverName: selectedDriverObj.name,
+    driverPhone: selectedDriverObj.phone || "",
+    driverImage: selectedDriverObj.image,
+    status: "accepted",   // will render as "Assigned" once JSON keys exist
+  });
+}
+
+// ✅ 2. Fire the refetch
+await onUpdate();
+
+// ✅ 3. Retry once — backend finishes writing the attempt row
+//       shortly after the HTTP response returns.
+setTimeout(() => {
+  if (typeof onUpdate === "function") {
+    Promise.resolve(onUpdate()).catch(() => {});
+  }
+}, 1500);
+
+if (selectedDriverObj?.is_en_route) {
+  showToast("success", t("deliveryCard.assignEnRouteSuccess"));
+} else if (selectedDriverObj?.is_at_vendor) {
+  showToast("success", t("deliveryCard.assignAtVendorSuccess"));
+} else {
+  showToast("success", t("deliveryCard.assignSuccess"));
+}
+setShowAssignForm(false);
     } catch {
       showToast("error", t("deliveryCard.assignFailed"));
     } finally {
@@ -1679,7 +1729,7 @@ const DeliveryCard = ({
               exit={{ opacity: 0, y: -4 }}
               className="space-y-4"
             >
-              {delivery?.delivery_person_name ? (
+              {displayName ? (
                 <>
                   <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
                     <div className="border-b border-gray-100 px-4 py-3 sm:px-5">
@@ -1701,7 +1751,7 @@ const DeliveryCard = ({
                     <div className="p-4 sm:p-5">
                       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                         <div className="flex min-w-0 items-center gap-3.5">
-                          {delivery.delivery_person_image ? (
+                          {displayImage ? (
                             <button
                               type="button"
                               onClick={() => setShowFullscreenImage(true)}
@@ -1710,8 +1760,7 @@ const DeliveryCard = ({
                               <img
                                 src={delivery.delivery_person_image}
                                 alt={
-                                  delivery.delivery_person_username ||
-                                  delivery.delivery_person_name
+                                 displayName
                                 }
                                 className="h-full w-full object-cover"
                               />
@@ -1721,19 +1770,13 @@ const DeliveryCard = ({
                             </button>
                           ) : (
                             <div className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-xl border border-secondary/15 bg-secondary/5 text-lg font-bold text-secondary sm:h-16 sm:w-16">
-                              {getInitials(
-                                usernameMap.get(
-                                  delivery.delivery_person_phone,
-                                ) || delivery.delivery_person_name,
-                              )}
+                             {getInitials(displayName)}
                             </div>
                           )}
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
                               <h5 className="truncate text-base font-semibold text-gray-950 sm:text-lg">
-                                {usernameMap.get(
-                                  delivery.delivery_person_phone,
-                                ) || delivery.delivery_person_name}
+                               {displayName}
                               </h5>
                               {delivery.logistics_company_name ? (
                                 <span className="rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700">
@@ -1752,8 +1795,7 @@ const DeliveryCard = ({
                             <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-gray-600">
                               <span className="inline-flex items-center gap-1.5">
                                 <span className="font-medium">
-                                  {delivery.delivery_person_phone ||
-                                    t("deliveryCard.noPhone")}
+           {displayPhone || t("deliveryCard.noPhone")}
                                 </span>
                                 <CopyButton
                                   text={delivery.delivery_person_phone}
