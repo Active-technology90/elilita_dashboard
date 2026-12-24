@@ -1,5 +1,5 @@
 export default {
-  etb:"ETB",
+  etb: "ETB",
   companyOrders: {
     pageTitle: "All Orders",
     pageDescription: {
@@ -10,8 +10,8 @@ export default {
     viewOnly: "View Only",
     searchPlaceholder: "Search by order ID, customer name, or company...",
     exportReport: "Export Report",
-      "tableService": "Kitchen Display",
-  "tableServiceOrders": "Table Service Orders",
+    tableService: "Kitchen Display",
+    tableServiceOrders: "Table Service Orders",
     exports: "Export",
     liveTracking: "Live Tracking",
     tracking: "Tracking",
@@ -48,7 +48,7 @@ export default {
         outForDelivery: "In Transit",
         delivered: "Completed",
         failed: "Failed",
-        expired:"Expired"
+        expired: "Expired",
       },
       paymentMethod: {
         all: "All Payment Method",
@@ -192,7 +192,7 @@ export default {
     statusBadge: {
       processing: "Prepared",
       shipped: "In Transit",
-      acepted:"Acepted",
+      acepted: "Acepted",
       fulfilled: "Delivered",
       contacted: "Confirmed",
       pending: "pending",
@@ -202,15 +202,16 @@ export default {
       takeaway: "Takeaway",
       onspot: "Onspot",
       no_assigned: "No Assigned",
-      confirmed: "Confirmed",              // ✅ add
-  cancelled: "Cancel",               // ✅ add
-  payment_rejected: "Payment Rejected", // ✅ add
-  expired:"Expired",
+      confirmed: "Confirmed", // ✅ add
+      cancelled: "Cancel", // ✅ add
+      payment_rejected: "Payment Rejected", // ✅ add
+      expired: "Expired",
       disputed: "Disputed",
-    replacement_in_progress: "Redelivery Required",
-    refunded: "Refunded",
- 
-    declined: "Declined",
+      replacement_in_progress: "Redelivery Required",
+      refunded: "Refunded",
+      accepted: "Assigned",
+      approved: "Approved",
+      declined: "Declined",
     },
   },
 
@@ -545,6 +546,11 @@ export default {
     refunded: "Refunded",
     expired: "Offer Expired (Timeout)",
     declined: "Declined",
+    cancelled: "Cancelled",
+    failed: "Failed",
+    accepted: "Accepted",
+
+    approved: "Approved",
   },
 
   vendorOrderDetail: {
