@@ -14,7 +14,6 @@ import {
   Satellite, Map as MapIcon,
 } from "lucide-react";
 import {
-  getAdminVendorOrders,     // kept for backwards-compat if other code uses it
   getCompanyVendorOrders,
   getAvailableDeliveryDrivers,
 } from "../../../services/api";
@@ -296,17 +295,6 @@ const formatDuration = (minutes: number | null | undefined): string => {
 const getInitials = (name: string): string => {
   if (!name) return "?";
   return name.split(" ").map(w => w[0]?.toUpperCase() || "").slice(0, 2).join("");
-};
-
-const getVehicleIcon = (type?: string): string => {
-  switch (type?.toLowerCase()) {
-    case "motorcycle": return "🏍️";
-    case "car": return "🚗";
-    case "bicycle": return "🚲";
-    case "van": return "🚐";
-    case "foot": return "🚶";
-    default: return "🛵";
-  }
 };
 
 const getVehicleName = (type?: string): string => {
@@ -972,9 +960,9 @@ export default function DeliveryTrackingMap({
   const [selectedDriverId, setSelectedDriverId] = useState<number | null>(null);
   const [isAssigning, setIsAssigning] = useState(false);
   const [showConfirmPanel, setShowConfirmPanel] = useState(false);
-  const [showCompanyMarker, setShowCompanyMarker] = useState(true);
-  const [showCustomerMarker, setShowCustomerMarker] = useState(true);
-  const [showDeliveryMarker, setShowDeliveryMarker] = useState(true);
+  const [showCompanyMarker] = useState(true);
+  const [showCustomerMarker] = useState(true);
+  const [showDeliveryMarker] = useState(true);
   const [isOrderRouteExpanded, setIsOrderRouteExpanded] = useState(false);
   const [isDriverToolsExpanded, setIsDriverToolsExpanded] = useState(false);
   const [mapStyle, setMapStyle] = useState<"street" | "satellite">("street");
@@ -984,8 +972,8 @@ export default function DeliveryTrackingMap({
     latitude: number; longitude: number; heading?: number; is_online?: boolean; updated_at?: number;
   }>>({});
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
-  const [realtimeUpdatedAt, setRealtimeUpdatedAt] = useState<Date | null>(null);
-  const [activeRealtimeSubscriptions, setActiveRealtimeSubscriptions] = useState(0);
+  const [, setRealtimeUpdatedAt] = useState<Date | null>(null);
+  const [, setActiveRealtimeSubscriptions] = useState(0);
   const [leafletLoaded, setLeafletLoaded] = useState(false);
   const [availableDrivers, setAvailableDrivers] = useState<AvailableDriver[]>([]);
   const [loadingDrivers, setLoadingDrivers] = useState(false);

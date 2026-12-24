@@ -647,7 +647,7 @@ export default function Payments() {
       {/* Driver Payouts Management View */}
       {payoutCategory === "driver" && (
         <DriverPayoutsManagement
-          companySlug={effectiveCompanySlug}
+          companySlug={effectiveCompanySlug ?? undefined}
           isSuperAdmin={isSuperAdmin}
           onChangeCompany={() => setIsCompanySelectorOpen(true)}
           onClearCompany={clearCompany}
