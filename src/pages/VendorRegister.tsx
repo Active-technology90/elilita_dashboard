@@ -31,6 +31,9 @@ import {
 import type { Category, SubCategory } from "../types";
 import LocationPickerModal from "../components/dashboard/CompanyManagement/LocationPickerModal";
 import TermsAndConditionsModal from "../components/ui/TermsAndConditionsModal";
+import { ConfirmationModal } from "../components/ui/confimationModal";
+import { Toast } from "../components/ui/Toast";
+import { useToast } from "../hooks/useToast";
 import { CustomSelect, type SelectOption } from "../components/ui/CustomSelect";
 import { useTranslation } from "react-i18next";
 import { LanguageSwitcher } from "../components/dashboard/LanguageSwitcher";
@@ -126,8 +129,14 @@ const translations = {
     requiredNote: "Fields marked with * are required.",
     clearAll: "Clear all",
     clearAllHint: "Clear all filled information and the saved draft",
+    clearAllTitle: "Clear registration draft?",
     clearAllConfirm:
       "Clear all filled information and the saved draft? This cannot be undone.",
+    clearAllConfirmBtn: "Clear all",
+    cancel: "Cancel",
+    draftRestoredToast:
+      "We restored your draft from your last visit. Please re-attach any uploaded images or documents.",
+    draftClearedToast: "Registration draft cleared.",
     /* Common */
     optional: "(Optional)",
 
@@ -558,8 +567,14 @@ const translations = {
     altLogo: "የእልልታ አርማ",
     clearAll: "ሁሉንም አጥፋ",
     clearAllHint: "ሁሉንም የተሞሉ መረጃዎች እና የተቀመጠውን ረቂቅ አጥፋ",
+    clearAllTitle: "የምዝገባ ረቂቁ ይጥፋ?",
     clearAllConfirm:
       "ሁሉንም የተሞሉ መረጃዎች እና የተቀመጠውን ረቂቅ ማጥፋት ይፈልጋሉ? ይህ መመለስ አይቻልም።",
+    clearAllConfirmBtn: "ሁሉንም አጥፋ",
+    cancel: "ሰርዝ",
+    draftRestoredToast:
+      "ያልተጠናቀቀ ምዝገባዎን ከቀድሞ ስራዎ ቀጥለናል። እባክዎ ምስሎችን እና ሰነዶችን እንደገና ያያይዙ።",
+    draftClearedToast: "የምዝገባ ረቂቁ ተጠርጓል።",
   },
 } as const;
 
@@ -650,6 +665,45 @@ type DraftState = {
   savedAt: number;
 };
 
+function hasMeaningfulDraft(d: Partial<DraftState> | null): boolean {
+  if (!d) return false;
+  if ((d.step ?? 1) > 1) return true;
+  const textFields = [
+    d.contactName,
+    d.contactEmail,
+    d.contactPhone,
+    d.signatoryName,
+    d.companyName,
+    d.companyNameAm,
+    d.description,
+    d.descriptionAm,
+    d.address,
+    d.addressAm,
+    d.latitude,
+    d.longitude,
+    d.tinNumber,
+    d.vatNumber,
+    d.fanNumber,
+  ];
+  if (textFields.some((v) => typeof v === "string" && v.trim() !== "")) {
+    return true;
+  }
+  if (d.selectedCategory !== "" && d.selectedCategory != null) return true;
+  if (d.selectedSubCategory !== "" && d.selectedSubCategory != null) return true;
+  if (d.signatoryRole && d.signatoryRole !== "Owner") return true;
+  if (d.businessType && d.businessType !== "store") return true;
+  if (d.sellerMode && d.sellerMode !== "product") return true;
+  if (d.taxType && d.taxType !== "none") return true;
+  if (d.minimumOrderTotal && d.minimumOrderTotal !== "0.00") return true;
+  if (d.maximumCodTotal && d.maximumCodTotal !== "0.00") return true;
+  if (d.deliveryFeePerKm && d.deliveryFeePerKm !== "0.00") return true;
+  if (d.supportsTableService || d.showOrderQueue || d.showVat || d.termsAgreed) {
+    return true;
+  }
+  if (Array.isArray(d.mealPeriods) && d.mealPeriods.length > 0) return true;
+  return false;
+}
+
 function loadDraft(): Partial<DraftState> | null {
   if (typeof window === "undefined") return null;
   try {
@@ -661,6 +715,10 @@ function loadDraft(): Partial<DraftState> | null {
       return null;
     }
     if (parsed.step >= 5) return null; // ⬅️ never restore the success screen
+    if (!hasMeaningfulDraft(parsed)) {
+      window.localStorage.removeItem(DRAFT_KEY);
+      return null;
+    }
     return parsed;
   } catch {
     return null;
@@ -674,6 +732,10 @@ export default function VendorRegister(): React.JSX.Element {
     "en";
   const lang: Lang = currentLanguage === "am" ? "am" : "en";
   const t = translations[lang];
+
+  /* Toast notifications */
+  const { toast, showToast } = useToast();
+  const [isClearModalOpen, setIsClearModalOpen] = useState(false);
 
   /* Load draft once */
   const draft = React.useMemo(() => loadDraft(), []);
@@ -740,7 +802,7 @@ export default function VendorRegister(): React.JSX.Element {
     () => draft?.longitude ?? "",
   );
   const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
-  const [draftRestored, setDraftRestored] = useState<boolean>(() => !!draft);
+  const draftToastShownRef = React.useRef<boolean>(false);
   const skipAutosaveOnceRef = React.useRef<boolean>(false);
   /* Step 2 – Brand files (NOT persisted — see note below) */
   const [logo, setLogo] = useState<File | null>(null);
@@ -793,6 +855,14 @@ export default function VendorRegister(): React.JSX.Element {
         : null,
     [moaFile],
   );
+  /* --------------------- Notify once when draft restored ------------------ */
+  useEffect(() => {
+    if (draft && !draftToastShownRef.current) {
+      draftToastShownRef.current = true;
+      showToast("info", t.draftRestoredToast);
+    }
+  }, [draft, showToast, t.draftRestoredToast]);
+
   /* ------------------------- Auto-save draft ------------------------- */
   useEffect(() => {
     if (step >= 5) return; // don't persist after success
@@ -838,6 +908,14 @@ export default function VendorRegister(): React.JSX.Element {
         termsAgreed,
         savedAt: Date.now(),
       };
+      if (!hasMeaningfulDraft(data)) {
+        try {
+          window.localStorage.removeItem(DRAFT_KEY);
+        } catch {
+          /* ignore */
+        }
+        return;
+      }
       try {
         window.localStorage.setItem(DRAFT_KEY, JSON.stringify(data));
       } catch (e) {
@@ -1318,15 +1396,17 @@ export default function VendorRegister(): React.JSX.Element {
   };
   /* ------------------------------ Clear all -------------------------------- */
   const clearAll = () => {
-    if (!window.confirm(t.clearAllConfirm)) return;
+    setIsClearModalOpen(true);
+  };
 
+  const handleConfirmClearAll = () => {
     try {
       window.localStorage.removeItem(DRAFT_KEY);
     } catch {
       /* ignore quota / private-mode errors */
     }
 
-    // Skip the very next autosave so the banner doesn't immediately come back
+    // Skip the very next autosave so an empty draft isn't written back
     skipAutosaveOnceRef.current = true;
 
     // Reset every field to its initial value
@@ -1366,7 +1446,7 @@ export default function VendorRegister(): React.JSX.Element {
     setTermsAgreed(false);
     setFieldErrors({});
     setGlobalError(null);
-    setDraftRestored(false);
+    showToast("success", t.draftClearedToast);
   };
 
   /* ------------------------------ Select Data ----------------------------- */
@@ -1424,26 +1504,7 @@ export default function VendorRegister(): React.JSX.Element {
   /* ------------------------------- Render --------------------------------- */
   return (
     <div className="flex min-h-screen w-full flex-col bg-[#EEF4FA] text-gray-900 selection:bg-[#6750A4]/20">
-      {draftRestored && step < 5 && (
-        <div className="mb-3 flex items-start justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 p-2.5">
-          <div className="flex items-start gap-2">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-            <p className="text-xs leading-5 text-amber-800">
-              {lang === "am"
-                ? "ያልተጠናቀቀ ምዝገባዎን ከቀድሞ ስራዎ ቀጥለናል።"
-                : "We restored your unfinished registration from your last visit."}
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={clearAll}
-            className="shrink-0 rounded-md border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-amber-800 transition hover:border-red-300 hover:bg-red-50 hover:text-red-600"
-          >
-            {t.clearAll}
-          </button>
-        </div>
-      )}
+      <Toast toast={toast} />
       {step < 5 ? (
         /* =========================== FORM STAGE =========================== */
         <div className="flex min-h-screen w-full flex-col lg:h-screen lg:flex-row lg:overflow-hidden">
@@ -3124,6 +3185,18 @@ export default function VendorRegister(): React.JSX.Element {
           alreadyAgreed={termsAgreed}
         />
       )}
+
+      {/* Clear draft confirmation modal */}
+      <ConfirmationModal
+        isOpen={isClearModalOpen}
+        onClose={() => setIsClearModalOpen(false)}
+        onConfirm={handleConfirmClearAll}
+        title={t.clearAllTitle}
+        description={t.clearAllConfirm}
+        confirmText={t.clearAllConfirmBtn}
+        cancelText={t.cancel}
+        confirmVariant="danger"
+      />
     </div>
   );
 }

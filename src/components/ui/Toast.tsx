@@ -1,6 +1,6 @@
 
 import { createPortal } from "react-dom";
-import { Package, AlertCircle } from "lucide-react";
+import { Package, AlertCircle, Info } from "lucide-react";
 import type { ToastType } from "../../hooks/useToast";
 
 interface ToastProps {
@@ -8,8 +8,21 @@ interface ToastProps {
   zIndex?: number;
 }
 
+const TOAST_STYLES: Record<ToastType, string> = {
+  success: "border-green-200 bg-green-50 text-green-800",
+  error: "border-red-200 bg-red-50 text-red-800",
+  info: "border-blue-200 bg-blue-50 text-blue-800",
+};
+
 export function Toast({ toast, zIndex = 999999 }: ToastProps) {
   if (!toast || typeof document === "undefined") return null;
+
+  const Icon =
+    toast.type === "success"
+      ? Package
+      : toast.type === "info"
+        ? Info
+        : AlertCircle;
 
   return createPortal(
     <div
@@ -17,19 +30,13 @@ export function Toast({ toast, zIndex = 999999 }: ToastProps) {
       style={{ zIndex }}
     >
       <div
-        role="alert"
-        aria-live="assertive"
+        role={toast.type === "error" ? "alert" : "status"}
+        aria-live={toast.type === "error" ? "assertive" : "polite"}
         className={`pointer-events-auto flex max-w-md items-center gap-2 rounded-lg border px-4 py-3 shadow-xl ${
-          toast.type === "success"
-            ? "border-green-200 bg-green-50 text-green-800"
-            : "border-red-200 bg-red-50 text-red-800"
+          TOAST_STYLES[toast.type]
         }`}
       >
-        {toast.type === "success" ? (
-          <Package className="h-5 w-5 shrink-0" />
-        ) : (
-          <AlertCircle className="h-5 w-5 shrink-0" />
-        )}
+        <Icon className="h-5 w-5 shrink-0" />
 
         <span className="text-sm font-medium break-words">
           {toast.message}
