@@ -177,7 +177,7 @@ export default function VendorApplications(): React.JSX.Element {
     "approve",
   );
   const [platformFee, setPlatformFee] = useState<string>("2.50");
-  const [graceMonths, setGraceMonths] = useState<number>(3);
+  const [graceMonths, setGraceMonths] = useState<number>(1);
   const [adminNotes, setAdminNotes] = useState<string>("");
   const [revisionFeedback, setRevisionFeedback] = useState<string>("");
   const [rejectionReason, setRejectionReason] = useState<string>("");
@@ -265,7 +265,7 @@ export default function VendorApplications(): React.JSX.Element {
     setSelectedApp(app);
     setActionTab("approve");
     setPlatformFee("2.50");
-    setGraceMonths(3);
+    setGraceMonths(1);
     setAdminNotes(app.admin_notes || "");
     setRevisionFeedback(app.revision_feedback || "");
     setRejectionReason("");

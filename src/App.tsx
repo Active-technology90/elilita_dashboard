@@ -13,6 +13,7 @@ import { ThemeProvider } from "./context/ThemeContext";
 import { NotificationsProvider } from "./context/NotificationsContext";
 import { PWAInstallPrompt } from "./components/pwa/PWAInstallPrompt";
 import { PWAUpdatePrompt } from "./components/pwa/PWAUpdatePrompt";
+import { DocumentTitleSync } from "./components/common/DocumentTitleSync";
 
 export default function App() {
   const { user } = useAuth();
@@ -20,6 +21,7 @@ export default function App() {
   const dashboardElement = (
     <DashboardGuard>
       <CurrentCompanyProvider userMemberships={user?.memberships || null}>
+        <DocumentTitleSync />
         <ThemeProvider>
           <NotificationsProvider>
             <AdminDashboard />
@@ -52,6 +54,7 @@ export default function App() {
               <CurrentCompanyProvider
                 userMemberships={user?.memberships || null}
               >
+                <DocumentTitleSync />
                 <ThemeProvider>
                   <NotificationsProvider>
                     <BankManagement />
