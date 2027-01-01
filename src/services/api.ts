@@ -1005,6 +1005,11 @@ export const reviewReceipt = async (
   data: { status: "approved" | "rejected" | "pending"; admin_notes?: string },
 ) => api.patch(`/payments/receipts/${receiptId}/review/`, data);
 
+export const reverifyReceipt = async (
+  receiptId: number,
+  data?: { sender_account_suffix?: string },
+) => api.post(`/payments/receipts/${receiptId}/reverify/`, data || {});
+
 // ========== COMPANY ADS ==========
 export const getCompanyAds = async (
   companySlug: string,
