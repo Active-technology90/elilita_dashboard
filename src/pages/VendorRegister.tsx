@@ -119,7 +119,7 @@ const translations = {
 
     /* Nav */
     previous: "Previous",
-    continue: "Continue",
+    continue: "Continue And Save",
     submitting: "Submitting...",
     submitApplication: "Submit application",
     requiredNote: "Fields marked with * are required.",
@@ -360,7 +360,7 @@ const translations = {
 
     /* Nav */
     previous: "ወደኋላ",
-    continue: "ቀጥል",
+    continue: " አስቀምጥ እና ቀጥል ",
     submitting: "በመላክ ላይ...",
     submitApplication: "ማመልከቻ አስገባ",
     requiredNote: "በ * ምልክት የተደረገባቸው መስኮች ያስፈልጋሉ።",
@@ -602,20 +602,76 @@ const isValidEthiopianPhone = (value: string) =>
 /* -------------------------------------------------------------------------- */
 /*                                  COMPONENT                                 */
 /* -------------------------------------------------------------------------- */
-export default function VendorRegister(): React.JSX.Element {
-  /* ------------------------------- Language ------------------------------- */
-  const { i18n } = useTranslation();
+/* -------------------------------------------------------------------------- */
+/*                          DRAFT PERSISTENCE                                  */
+/* -------------------------------------------------------------------------- */
+const DRAFT_KEY = "elilita_vendor_register_draft_v1";
+const DRAFT_TTL_MS = 7 * 24 * 60 * 60 * 1000; // auto-expire after 7 days
 
+type DraftState = {
+  step: number;
+  contactName: string;
+  contactEmail: string;
+  contactPhone: string;
+  signatoryName: string;
+  signatoryRole: string;
+  companyName: string;
+  companyNameAm: string;
+  selectedCategory: number | "";
+  selectedSubCategory: number | "";
+  businessType: string;
+  sellerMode: "product" | "service" | null;
+  description: string;
+  descriptionAm: string;
+  address: string;
+  addressAm: string;
+  latitude: string;
+  longitude: string;
+  minimumOrderTotal: string;
+  maximumCodTotal: string;
+  deliveryFeePerKm: string;
+  supportsTableService: boolean;
+  showOrderQueue: boolean;
+  mealPeriods: string[];
+  tinNumber: string;
+  vatNumber: string;
+  fanNumber: string;
+  taxType: string;
+  showVat: boolean;
+  termsAgreed: boolean;
+  savedAt: number;
+};
+
+function loadDraft(): Partial<DraftState> | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(DRAFT_KEY);
+    if (!raw) return null;
+   const parsed = JSON.parse(raw) as DraftState;
+  if (parsed.savedAt && Date.now() - parsed.savedAt > DRAFT_TTL_MS) {
+    window.localStorage.removeItem(DRAFT_KEY);
+    return null;
+  }
+  if (parsed.step >= 5) return null;   // ⬅️ never restore the success screen
+  return parsed;
+} catch {
+    return null;
+  }
+}
+export default function VendorRegister(): React.JSX.Element {
+  const { i18n } = useTranslation();
   const currentLanguage =
     i18n.resolvedLanguage?.split("-")[0] ||
     i18n.language?.split("-")[0] ||
     "en";
-
   const lang: Lang = currentLanguage === "am" ? "am" : "en";
   const t = translations[lang];
 
+  /* Load draft once */
+  const draft = React.useMemo(() => loadDraft(), []);
+
   /* -------------------------------- State --------------------------------- */
-  const [step, setStep] = useState<number>(1);
+  const [step, setStep] = useState<number>(() => draft?.step ?? 1);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [globalError, setGlobalError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -626,63 +682,76 @@ export default function VendorRegister(): React.JSX.Element {
   const [isLoadingCategories, setIsLoadingCategories] = useState<boolean>(true);
 
   /* Step 1 – Contact */
-  const [contactName, setContactName] = useState("");
-  const [contactEmail, setContactEmail] = useState("");
-  const [contactPhone, setContactPhone] = useState("");
-  const [signatoryName, setSignatoryName] = useState("");
-  const [signatoryRole, setSignatoryRole] = useState("Owner");
+  const [contactName, setContactName] = useState(() => draft?.contactName ?? "");
+  const [contactEmail, setContactEmail] = useState(() => draft?.contactEmail ?? "");
+  const [contactPhone, setContactPhone] = useState(() => draft?.contactPhone ?? "");
+  const [signatoryName, setSignatoryName] = useState(() => draft?.signatoryName ?? "");
+  const [signatoryRole, setSignatoryRole] = useState(() => draft?.signatoryRole ?? "Owner");
 
   /* Step 1 – Business */
-  const [companyName, setCompanyName] = useState("");
-  const [companyNameAm, setCompanyNameAm] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState<number | "">("");
+  const [companyName, setCompanyName] = useState(() => draft?.companyName ?? "");
+  const [companyNameAm, setCompanyNameAm] = useState(() => draft?.companyNameAm ?? "");
+  const [selectedCategory, setSelectedCategory] = useState<number | "">(
+    () => draft?.selectedCategory ?? "",
+  );
   const [selectedSubCategory, setSelectedSubCategory] = useState<number | "">(
-    "",
+    () => draft?.selectedSubCategory ?? "",
   );
-  const [businessType, setBusinessType] = useState("store");
+  const [businessType, setBusinessType] = useState(() => draft?.businessType ?? "store");
   const [sellerMode, setSellerMode] = useState<"product" | "service" | null>(
-    "product",
+    () => draft?.sellerMode ?? "product",
   );
-  const [description, setDescription] = useState("");
-  const [descriptionAm, setDescriptionAm] = useState("");
+  const [description, setDescription] = useState(() => draft?.description ?? "");
+  const [descriptionAm, setDescriptionAm] = useState(() => draft?.descriptionAm ?? "");
 
   /* Step 2 – Location */
-  const [address, setAddress] = useState("");
-  const [addressAm, setAddressAm] = useState("");
-  const [latitude, setLatitude] = useState<string>("");
-  const [longitude, setLongitude] = useState<string>("");
+  const [address, setAddress] = useState(() => draft?.address ?? "");
+  const [addressAm, setAddressAm] = useState(() => draft?.addressAm ?? "");
+  const [latitude, setLatitude] = useState<string>(() => draft?.latitude ?? "");
+  const [longitude, setLongitude] = useState<string>(() => draft?.longitude ?? "");
   const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
-
-  /* Step 2 – Brand files */
+const [draftRestored] = useState<boolean>(() => !!draft);
+  /* Step 2 – Brand files (NOT persisted — see note below) */
   const [logo, setLogo] = useState<File | null>(null);
   const [coverImage, setCoverImage] = useState<File | null>(null);
 
   /* Step 3 – Operations & Delivery */
-  const [minimumOrderTotal, setMinimumOrderTotal] = useState("0.00");
-  const [maximumCodTotal, setMaximumCodTotal] = useState("0.00");
-  const [deliveryFeePerKm, setDeliveryFeePerKm] = useState("0.00");
-  const [supportsTableService, setSupportsTableService] = useState(false);
-  const [showOrderQueue, setShowOrderQueue] = useState(false);
-  const [mealPeriods, setMealPeriods] = useState<string[]>([]);
+  const [minimumOrderTotal, setMinimumOrderTotal] = useState(
+    () => draft?.minimumOrderTotal ?? "0.00",
+  );
+  const [maximumCodTotal, setMaximumCodTotal] = useState(
+    () => draft?.maximumCodTotal ?? "0.00",
+  );
+  const [deliveryFeePerKm, setDeliveryFeePerKm] = useState(
+    () => draft?.deliveryFeePerKm ?? "0.00",
+  );
+  const [supportsTableService, setSupportsTableService] = useState(
+    () => draft?.supportsTableService ?? false,
+  );
+  const [showOrderQueue, setShowOrderQueue] = useState(
+    () => draft?.showOrderQueue ?? false,
+  );
+  const [mealPeriods, setMealPeriods] = useState<string[]>(
+    () => draft?.mealPeriods ?? [],
+  );
 
   /* Step 4 – Compliance */
-  const [tinNumber, setTinNumber] = useState("");
-  const [vatNumber, setVatNumber] = useState("");
-  const [fanNumber, setFanNumber] = useState("");
-  const [taxType, setTaxType] = useState("none");
-  const [showVat, setShowVat] = useState(false);
+  const [tinNumber, setTinNumber] = useState(() => draft?.tinNumber ?? "");
+  const [vatNumber, setVatNumber] = useState(() => draft?.vatNumber ?? "");
+  const [fanNumber, setFanNumber] = useState(() => draft?.fanNumber ?? "");
+  const [taxType, setTaxType] = useState(() => draft?.taxType ?? "none");
+  const [showVat, setShowVat] = useState(() => draft?.showVat ?? false);
   const [licenseFile, setLicenseFile] = useState<File | null>(null);
   const [moaFile, setMoaFile] = useState<File | null>(null);
-  const [termsAgreed, setTermsAgreed] = useState(false);
+  const [termsAgreed, setTermsAgreed] = useState(() => draft?.termsAgreed ?? false);
   const [isTermsModalOpen, setIsTermsModalOpen] = useState(false);
 
-  /* Bot protection */
+  /* Bot protection — NOT persisted */
   const [hpCompanyField, setHpCompanyField] = useState("");
 
-  /* Success */
+  /* Success — NOT persisted */
   const [referenceCode, setReferenceCode] = useState<string>("");
   const [copiedCode, setCopiedCode] = useState(false);
-
   /* ------------------------- File preview URLs ---------------------------- */
   const moaPreviewUrl = React.useMemo(
     () =>
@@ -691,6 +760,85 @@ export default function VendorRegister(): React.JSX.Element {
         : null,
     [moaFile],
   );
+  /* ------------------------- Auto-save draft ------------------------- */
+useEffect(() => {
+  if (step >= 5) return; // don't persist after success
+
+  const timer = setTimeout(() => {
+    const data: DraftState = {
+      step,
+      contactName,
+      contactEmail,
+      contactPhone,
+      signatoryName,
+      signatoryRole,
+      companyName,
+      companyNameAm,
+      selectedCategory,
+      selectedSubCategory,
+      businessType,
+      sellerMode,
+      description,
+      descriptionAm,
+      address,
+      addressAm,
+      latitude,
+      longitude,
+      minimumOrderTotal,
+      maximumCodTotal,
+      deliveryFeePerKm,
+      supportsTableService,
+      showOrderQueue,
+      mealPeriods,
+      tinNumber,
+      vatNumber,
+      fanNumber,
+      taxType,
+      showVat,
+      termsAgreed,
+      savedAt: Date.now(),
+    };
+    try {
+      window.localStorage.setItem(DRAFT_KEY, JSON.stringify(data));
+    } catch (e) {
+      // quota exceeded or private mode
+      console.warn("Could not persist draft:", e);
+    }
+  }, 400);
+
+  return () => clearTimeout(timer);
+}, [
+  step,
+  contactName,
+  contactEmail,
+  contactPhone,
+  signatoryName,
+  signatoryRole,
+  companyName,
+  companyNameAm,
+  selectedCategory,
+  selectedSubCategory,
+  businessType,
+  sellerMode,
+  description,
+  descriptionAm,
+  address,
+  addressAm,
+  latitude,
+  longitude,
+  minimumOrderTotal,
+  maximumCodTotal,
+  deliveryFeePerKm,
+  supportsTableService,
+  showOrderQueue,
+  mealPeriods,
+  tinNumber,
+  vatNumber,
+  fanNumber,
+  taxType,
+  showVat,
+  termsAgreed,
+]);
 
   useEffect(() => {
     return () => {
@@ -764,44 +912,58 @@ export default function VendorRegister(): React.JSX.Element {
   }, []);
 
   /* --------------------------- Load subcategories ------------------------- */
-  useEffect(() => {
-    let mounted = true;
-    if (!selectedCategory) {
-      setSubCategories([]);
-      setSelectedSubCategory("");
-      return;
-    }
+useEffect(() => {
+  let mounted = true;
 
-    const catObj = categories.find((c) => c.id === Number(selectedCategory));
-    if (
-      catObj &&
-      Array.isArray((catObj as any).subcategories) &&
-      (catObj as any).subcategories.length > 0
-    ) {
-      setSubCategories((catObj as any).subcategories);
-      return;
-    }
+  if (!selectedCategory) {
+    setSubCategories([]);
+    setSelectedSubCategory("");
+    return;
+  }
 
-    const fetchSubCats = async () => {
-      try {
-        const slug = catObj?.slug;
-        const res = await getSubCategories(slug);
-        if (mounted) {
-          const list = Array.isArray(res.data)
-            ? res.data
-            : (res.data as any)?.results || [];
-          setSubCategories(list);
-        }
-      } catch (err) {
-        console.error("Failed to load subcategories:", err);
+  const catObj = categories.find((c) => c.id === Number(selectedCategory));
+  if (!catObj) return; // categories still loading
+
+  // ✅ Validate the restored subcategory against the REAL list,
+  //    only once we actually have it. Never against an empty array.
+  const applyList = (list: any[]) => {
+    setSubCategories(list);
+    setSelectedSubCategory((prev) => {
+      if (prev === "") return prev;
+      return list.some((s: any) => s.id === Number(prev)) ? prev : "";
+    });
+  };
+
+  // Inline subcategories provided by the category object
+  if (
+    Array.isArray((catObj as any).subcategories) &&
+    (catObj as any).subcategories.length > 0
+  ) {
+    applyList((catObj as any).subcategories);
+    return;
+  }
+
+  // Otherwise fetch them
+  const fetchSubCats = async () => {
+    try {
+      const slug = catObj?.slug;
+      const res = await getSubCategories(slug);
+      if (mounted) {
+        const list = Array.isArray(res.data)
+          ? res.data
+          : (res.data as any)?.results || [];
+        applyList(list); // ← validation happens here, after data arrives
       }
-    };
-    fetchSubCats();
+    } catch (err) {
+      console.error("Failed to load subcategories:", err);
+    }
+  };
+  fetchSubCats();
 
-    return () => {
-      mounted = false;
-    };
-  }, [selectedCategory, categories]);
+  return () => {
+    mounted = false;
+  };
+}, [selectedCategory, categories]);
 
   /* --------------------------- File handlers ------------------------------ */
   const handleLogoChange = (file: File | null) => {
@@ -1015,6 +1177,11 @@ export default function VendorRegister(): React.JSX.Element {
       const res = await submitVendorRegistration(formData);
       setReferenceCode(res.data.reference_code || "APP-PENDING");
       setStep(5);
+      try {
+  window.localStorage.removeItem(DRAFT_KEY);
+} catch {
+  /* ignore */
+}
     } catch (err: any) {
       console.error("Submission failed:", err);
       const data = err.response?.data;
@@ -1165,6 +1332,16 @@ export default function VendorRegister(): React.JSX.Element {
   /* ------------------------------- Render --------------------------------- */
   return (
     <div className="flex min-h-screen w-full flex-col bg-[#EEF4FA] text-gray-900 selection:bg-[#6750A4]/20">
+      {draftRestored && step < 5 && (
+  <div className="mb-3 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-2.5">
+    <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+    <p className="text-xs leading-5 text-amber-800">
+      {lang === "am"
+        ? "ያልተጠናቀቀ ምዝገባዎን ከቀድሞ ስራዎ ቀጥለናል።"
+        : "We restored your unfinished registration from your last visit."}
+    </p>
+  </div>
+)}
       {step < 5 ? (
         /* =========================== FORM STAGE =========================== */
         <div className="flex min-h-screen w-full flex-col lg:h-screen lg:flex-row lg:overflow-hidden">
