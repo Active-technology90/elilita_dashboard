@@ -53,7 +53,69 @@ import {
   summarizeErrors,
   FIELD_TO_STEP,
 } from "../../../utils/formErrorMapper";
+/* ──────────────────────────────────────────────────────────────────
+   Company draft persistence (create mode only)
+   ────────────────────────────────────────────────────────────────── */
 
+const COMPANY_DRAFT_KEY = "elilita_company_create_draft_v1";
+const COMPANY_DRAFT_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+
+type CompanyDraft = {
+  data: Partial<CompanyFormData>;
+  step: number;
+  savedAt: number;
+};
+
+function loadCompanyDraft(): CompanyDraft | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(COMPANY_DRAFT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as CompanyDraft;
+    if (parsed.savedAt && Date.now() - parsed.savedAt > COMPANY_DRAFT_TTL_MS) {
+      window.localStorage.removeItem(COMPANY_DRAFT_KEY);
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function serializeCompanyDraft(
+  formData: CompanyFormData,
+  step: number,
+): CompanyDraft {
+  // Drop File objects — they can't be serialized
+  const { logo, cover_image, license, moa_file, ...rest } = formData;
+  return {
+    data: {
+      ...rest,
+      logo: null,
+      cover_image: null,
+      license: typeof license === "string" ? license : null,
+      moa_file: typeof moa_file === "string" ? moa_file : null,
+    },
+    step,
+    savedAt: Date.now(),
+  };
+}
+
+/** Does the form contain any meaningful user input? */
+function hasAnyContent(data: Partial<CompanyFormData>): boolean {
+  const textFields: (keyof CompanyFormData)[] = [
+    "name", "name_am", "address", "address_am", "description", "description_am",
+    "business_type", "contact_phone", "contact_email", "tin_number",
+    "vat_registration_number", "fan_number", "chapa_sub_account_id",
+    "arifpay_subaccount_email", "terms_signatory_name",
+  ];
+  return (
+    textFields.some((f) => String(data[f] ?? "").trim() !== "") ||
+    Number(data.category ?? 0) !== 0 ||
+    Number(data.sub_category ?? 0) !== 0 ||
+    (data.head_company ?? null) !== null
+  );
+}
 type PaginatedResponse<T> = {
   results: T[];
   next: string | null;
@@ -362,7 +424,8 @@ export default function CompanyManagement() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingSlug, setEditingSlug] = useState<string | null>(null);
   const [showMapPicker, setShowMapPicker] = useState(false);
-  const [, setCurrentStep] = useState(0);
+  const [currentStep, setCurrentStep] = useState(0);
+const [draftRestored, setDraftRestored] = useState(false);
   const [formData, setFormData] = useState<CompanyFormData>({
     ...EMPTY_COMPANY_FORM,
   });
@@ -1106,10 +1169,30 @@ export default function CompanyManagement() {
     fetchData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentCompany?.slug]);
+/* ─────────────── Auto-save company draft (create mode) ─────────────── */
+useEffect(() => {
+  // Never persist drafts when editing an existing company,
+  // and only while the create modal is open.
+  if (editingSlug || !modalOpen) return;
+  if (!hasAnyContent(formData)) return;
 
+  const timer = setTimeout(() => {
+    try {
+      window.localStorage.setItem(
+        COMPANY_DRAFT_KEY,
+        JSON.stringify(serializeCompanyDraft(formData, currentStep)),
+      );
+    } catch (e) {
+      console.warn("Could not persist company draft:", e);
+    }
+  }, 400);
+
+  return () => clearTimeout(timer);
+}, [formData, currentStep, editingSlug, modalOpen]);
   /* ──────────────────────────────────────────────────────────────
      Validation
      ────────────────────────────────────────────────────────────── */
+
   const validateBasicInfo = () => {
     const errors: Record<string, string> = {};
     if (editingSlug && formData.slug && !/^[a-z0-9-]+$/.test(formData.slug)) {
@@ -1581,7 +1664,11 @@ export default function CompanyManagement() {
         "success",
         editingSlug ? t("updateSuccess") : t("createSuccess"),
       );
-
+try {
+  window.localStorage.removeItem(COMPANY_DRAFT_KEY);
+} catch {
+  /* ignore */
+}
       setModalOpen(false);
       setCurrentStep(0);
       setIsEditingActive(false);
@@ -1644,12 +1731,46 @@ export default function CompanyManagement() {
     setOriginalVerification(false);
     setAgreedToTerms(false);
   }, []);
+     const handleOpenCreateModal = useCallback(() => {
+  resetForm();
+  const draft = loadCompanyDraft();
 
-  const handleCloseModal = useCallback(() => {
-    setModalOpen(false);
+  if (draft && hasAnyContent(draft.data as CompanyFormData)) {
+    setFormData({ ...EMPTY_COMPANY_FORM, ...draft.data });
+    setCurrentStep(draft.step ?? 0);
+    setDraftRestored(true);
+  } else {
     setCurrentStep(0);
+    setDraftRestored(false);
+  }
+
+  setModalOpen(true);
+}, [resetForm]);
+ const handleCloseModal = useCallback(() => {
+  setModalOpen(false);
+  setCurrentStep(0);
+  // Only discard state in edit mode; in create mode, keep the draft alive
+  if (editingSlug) {
     resetForm();
-  }, [resetForm]);
+  }
+}, [resetForm, editingSlug]);
+const handleClearAll = useCallback(() => {
+  if (!window.confirm(t("clearAllConfirm"))) return;
+
+  try {
+    window.localStorage.removeItem(COMPANY_DRAFT_KEY);
+  } catch {
+    /* ignore */
+  }
+
+  setFormData({ ...EMPTY_COMPANY_FORM });
+  setCurrentStep(0);
+  setFormErrors({});
+  setAgreedToTerms(false);
+  setLogoPreview(null);
+  setCoverPreview(null);
+  setDraftRestored(false);
+}, [t]);
 
   /* ──────────────────────────────────────────────────────────────
      Steps
@@ -1690,6 +1811,8 @@ export default function CompanyManagement() {
             onSubmit={handleSubmit}
             onClose={handleCloseModal}
             showToast={showToast}
+             onClearAll={!editingSlug ? handleClearAll : undefined}
+  draftRestored={!editingSlug && draftRestored}
           />
         ),
         validate: validateBasicInfo,
@@ -1728,6 +1851,8 @@ export default function CompanyManagement() {
             onSubmit={handleSubmit}
             onClose={handleCloseModal}
             showToast={showToast}
+             onClearAll={!editingSlug ? handleClearAll : undefined}
+  draftRestored={!editingSlug && draftRestored}
           />
         ),
         validate: validateLocation,
@@ -1825,6 +1950,8 @@ export default function CompanyManagement() {
       isMarketing,
       verificationDraft,
       handleVerificationChange,
+        handleClearAll,        // ← add
+  draftRestored,  
       agreedToTerms,
       handleCloseModal,
       t,
@@ -2070,11 +2197,7 @@ export default function CompanyManagement() {
             canAddCompany ? (
               <button
                 type="button"
-                onClick={() => {
-                  resetForm();
-                  setCurrentStep(0);
-                  setModalOpen(true);
-                }}
+                onClick={handleOpenCreateModal}
                 className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-secondary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#5b4694] hover:shadow-md active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/50 focus-visible:ring-offset-2 sm:w-auto"
               >
                 <Plus className="h-4 w-4" />
@@ -2087,11 +2210,7 @@ export default function CompanyManagement() {
             canAddCompany ? (
               <button
                 type="button"
-                onClick={() => {
-                  resetForm();
-                  setCurrentStep(0);
-                  setModalOpen(true);
-                }}
+                onClick={handleOpenCreateModal}
                 className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-secondary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#5b4694] hover:shadow-md active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/50 focus-visible:ring-offset-2 sm:w-auto"
               >
                 <Plus className="h-4 w-4" />
@@ -2216,7 +2335,7 @@ export default function CompanyManagement() {
           isOpen={modalOpen}
           onClose={handleCloseModal}
           steps={steps}
-          initialStep={0}
+         initialStep={currentStep} 
           onStepChange={setCurrentStep}
           onSubmit={handleSubmit}
           submitting={submitting}

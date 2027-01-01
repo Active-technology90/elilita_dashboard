@@ -8,15 +8,21 @@ export default {
   pageDescCompany: "Manage your company details and settings.",
   addCompany: "Add Company",
   add: "Add",
-// Email validation
-emailHint: "Enter the company's email address.",
-emailInvalidFormat: "Please enter a valid email format.",
-emailValidHint: "✓ Valid email address",
+  clearAll: "Clear all",
+  clearAllHint: "Clear all filled information and the saved draft",
+  clearAllConfirm:
+    "Clear all filled information and the saved draft? This cannot be undone.",
+  draftRestoredBanner:
+    "We restored your unfinished registration. Note: uploaded files (logo, cover, license, MOA) are not saved and must be re-uploaded.",
+  // Email validation
+  emailHint: "Enter the company's email address.",
+  emailInvalidFormat: "Please enter a valid email format.",
+  emailValidHint: "✓ Valid email address",
 
-// Terms and conditions signatory
-signatoryNameLabel: "Signatory's full name",
-signatoryRoleLabel: "Signatory's job title",
-signatoryRolePlaceholder: "e.g., Manager, Owner",
+  // Terms and conditions signatory
+  signatoryNameLabel: "Signatory's full name",
+  signatoryRoleLabel: "Signatory's job title",
+  signatoryRolePlaceholder: "e.g., Manager, Owner",
   // Table columns
   colNo: "No.",
   colLogo: "Logo",
@@ -178,8 +184,7 @@ signatoryRolePlaceholder: "e.g., Manager, Owner",
   resetToDefaults: "Reset to Defaults",
   configuredMealCategories: "Configured Meal Categories",
   noMealCategories: "No meal categories configured yet.",
-  loadDefaultCategories:
-    "Load default categories (Breakfast, Lunch, Dinner)",
+  loadDefaultCategories: "Load default categories (Breakfast, Lunch, Dinner)",
   catalogId: "Catalog ID",
   addCustomMealCategory: "Add Custom Meal Category",
   iconLabel: "Icon",
@@ -192,16 +197,14 @@ signatoryRolePlaceholder: "e.g., Manager, Owner",
 
   // Company form — step 2
   locationContact: "Location & Contact",
-  locationContactDesc:
-    "Address, contact details, and geographical information",
+  locationContactDesc: "Address, contact details, and geographical information",
   addressLabel: "Address",
   addressPlaceholder: "Street, city, area...",
   addressAm: "Address (Amharic)",
   addressAmPlaceholder: "Enter address in Amharic",
   phoneLabel: "Phone Number",
   phonePlaceholder: "0911 234 567  or  +251 911 234 567",
-  phoneValidHint:
-    "✓ Valid Ethiopian number ({{operator}})",
+  phoneValidHint: "✓ Valid Ethiopian number ({{operator}})",
   phoneFormatsHint: "Formats: 0911234567 · 0711234567 · +251911234567",
   emailLabel: "Email Address",
   emailPlaceholder: "info@company.com",
@@ -295,17 +298,14 @@ signatoryRolePlaceholder: "e.g., Manager, Owner",
     "Verified & Active. Saving will activate this company and dispatch access instructions to the owner.",
   verificationUnverifiedDesc:
     "Verify this company to make it active and notify the owner.",
-  marketingPendingTitle:
-    "Registration Status: Pending Superadmin Verification",
+  marketingPendingTitle: "Registration Status: Pending Superadmin Verification",
   marketingPendingDesc:
     "As a marketing agent, submitting this form registers the company in an inactive onboarding state. Platform Superadmins will review the submitted Trade License, FAN, and TIN to verify and activate the company on the marketplace.",
   termsTitle: "Terms & Conditions Agreement",
-  termsAcceptedBy:
-    "Accepted by {{name}} ({{role}}).",
+  termsAcceptedBy: "Accepted by {{name}} ({{role}}).",
   termsPending: "Company owner terms agreement is pending.",
   termsElilitaTitle: "Elilita Terms and Conditions",
-  termsAcceptedReview:
-    "Accepted. You can review the full terms at any time.",
+  termsAcceptedReview: "Accepted. You can review the full terms at any time.",
   termsSignatoryTitle: "Owner / Authorized Signatory Agreement",
   termsSignatoryDesc:
     "Enter the legal representative's details and present the merchant terms to accept.",
@@ -316,8 +316,7 @@ signatoryRolePlaceholder: "e.g., Manager, Owner",
   signatoryNameHint:
     "Full name of the company owner, manager, or authorized agent.",
   signatoryRole: "Signatory Title / Capacity",
-  signatoryRoleHint:
-    "Legal capacity authorized under business registration.",
+  signatoryRoleHint: "Legal capacity authorized under business registration.",
   roleOwner: "Owner",
   roleGeneralManager: "General Manager",
   roleManagingDirector: "Managing Director",
@@ -338,10 +337,8 @@ signatoryRolePlaceholder: "e.g., Manager, Owner",
     "Enter signatory full name and check the legal agreement declaration",
   readyToSave: "✅ Ready to Save Changes",
   readyToSubmit: "✅ Ready to Submit",
-  readyVerified:
-    "Company will be verified and activated upon saving",
-  readyMarketing:
-    "Company will be submitted for Superadmin verification",
+  readyVerified: "Company will be verified and activated upon saving",
+  readyMarketing: "Company will be submitted for Superadmin verification",
   readyComplete: "All steps completed",
   checkName: "Name",
   checkSlug: "Slug",
@@ -354,8 +351,7 @@ signatoryRolePlaceholder: "e.g., Manager, Owner",
   checkPendingVerification: "⏳ Pending Verification",
 
   // Validation
-  slugInvalid:
-    "Slug must contain only lowercase letters, numbers, and hyphens",
+  slugInvalid: "Slug must contain only lowercase letters, numbers, and hyphens",
   nameRequired: "Company name is required",
   categoryRequiredError: "Please select a category",
   subcategoryRequiredError: "Please select a subcategory",
@@ -412,21 +408,20 @@ signatoryRolePlaceholder: "e.g., Manager, Owner",
   invalidCoordinates: "Invalid coordinates",
   mapLibraryFailed: "Failed to load map library",
   geolocationNotSupported: "Geolocation not supported by your browser.",
-  locationDenied:
-    "Location permission denied. Enable location access.",
+  locationDenied: "Location permission denied. Enable location access.",
   locationUnavailable: "Unable to retrieve location.",
   searchFailed: "Search failed. Check your connection.",
   couldNotLocateAddress:
     "Could not locate the company address in Addis Ababa. Using default location.",
-   
-phoneInvalidFormat:
-  "Enter a valid Ethiopian phone number (e.g. 0911234567, 0711234567, or +251911234567)",
-btOther: "Other",
-// btBrand: "BRAND",
-// btFactory: "FACTORY",
-// btService: "SERVICE",
-// btStore: "STORE",
-// btDelivery: "DELIVERY LOGISTICS",
-btDeliveryService: "DELIVERY SERVICE",
-// btOther: "OTHER",
+
+  phoneInvalidFormat:
+    "Enter a valid Ethiopian phone number (e.g. 0911234567, 0711234567, or +251911234567)",
+  btOther: "Other",
+  // btBrand: "BRAND",
+  // btFactory: "FACTORY",
+  // btService: "SERVICE",
+  // btStore: "STORE",
+  // btDelivery: "DELIVERY LOGISTICS",
+  btDeliveryService: "DELIVERY SERVICE",
+  // btOther: "OTHER",
 };

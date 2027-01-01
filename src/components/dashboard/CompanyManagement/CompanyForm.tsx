@@ -102,6 +102,8 @@ interface CompanyFormProps {
   onSubmit: (e: React.FormEvent) => void;
   onClose: () => void;
   showToast?: any;
+  onClearAll?: () => void;
+draftRestored?: boolean;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -194,6 +196,8 @@ export default function CompanyForm({
   currentStep = 0,
   agreedToTerms = false,
   onAgreedToTermsChange,
+   onClearAll,
+  draftRestored = false,
   onSubmit,
   onClose: _onClose,
 }: CompanyFormProps) {
@@ -402,9 +406,30 @@ export default function CompanyForm({
   /*                       STEP 1 — BASIC INFORMATION                         */
   /* ======================================================================== */
 
-  const renderStep1 = () => (
-    <div className="space-y-5">
-      <div className="flex items-center gap-3 border-b border-gray-100 pb-3">
+ const renderStep1 = () => (
+  <div className="space-y-5">
+    {/* ─── Draft restored banner ─── */}
+    {draftRestored && onClearAll && (
+      <div className="flex items-start justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 p-2.5">
+        <div className="flex items-start gap-2">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+          <p className="text-xs leading-5 text-amber-800">
+            {t("draftRestoredBanner")}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onClearAll}
+          className="shrink-0 rounded-md border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-amber-800 transition hover:border-red-300 hover:bg-red-50 hover:text-red-600"
+        >
+          {t("clearAll")}
+        </button>
+      </div>
+    )}
+
+    {/* ─── Single header (with Clear-all button on the right) ─── */}
+    <div className="flex items-center justify-between gap-3 border-b border-gray-100 pb-3">
+      <div className="flex items-center gap-3">
         <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-secondary/10">
           <Building2 className="h-5 w-5 text-secondary" />
         </div>
@@ -418,201 +443,256 @@ export default function CompanyForm({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div>
-          <label className={labelClassName}>
-            {t("companyName")} <span className="text-red-500">*</span>
-          </label>
-          <input
-            type="text"
-            placeholder={t("companyNamePlaceholder")}
-            value={formData.name}
-            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-            disabled={!isEditingActive}
-            className={inputClassName(formErrors.name)}
-          />
-          {formErrors.name && (
-            <p className="mt-1 text-xs text-red-500">{formErrors.name}</p>
-          )}
-        </div>
-        <div>
-          <label className={labelClassName}>{t("companyNameAm")}</label>
-          <input
-            type="text"
-            placeholder={t("companyNameAmPlaceholder")}
-            value={formData.name_am}
-            onChange={(e) =>
-              setFormData({ ...formData, name_am: e.target.value })
-            }
-            disabled={!isEditingActive}
-            className={inputClassName()}
-          />
-        </div>
-      </div>
+      {onClearAll && (
+        <button
+          type="button"
+          onClick={onClearAll}
+          title={t("clearAllHint")}
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs font-semibold text-gray-600 transition hover:border-red-300 hover:bg-red-50 hover:text-red-600"
+        >
+          <RotateCcw className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline">{t("clearAll")}</span>
+        </button>
+      )}
+    </div>
 
-
-      {/* Business Type & Head Company */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div>
-          <label className={labelClassName}>
-            {t("businessType")} <span className="text-red-500">*</span>
-
-          </label>
-          <CustomSelect
-            value={formData.business_type}
-            onChange={(value) =>
-              setFormData({ ...formData, business_type: value })
-            }
-            options={BUSINESS_TYPE_OPTIONS}
-            placeholder={t("businessTypePlaceholder")}
-            className={formErrors.business_type ? "border-red-500" : ""}
-          />
-          {formErrors.business_type && (
-            <p className="mt-1 text-xs text-red-500">
-              {formErrors.business_type}
-            </p>
-          )}
-        </div>
-
-      </div>
-
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
       <div>
-        <label className={labelClassName}>{t("headCompanyOptional")}</label>
-        <CustomSelect
-          value={formData.head_company ? String(formData.head_company) : ""}
-          onChange={(value) =>
-            setFormData({
-              ...formData,
-              head_company: value ? Number(value) : null,
-            })
+        <label className={labelClassName}>
+          {t("companyName")} <span className="text-red-500">*</span>
+        </label>
+        <input
+          type="text"
+          placeholder={t("companyNamePlaceholder")}
+          value={formData.name}
+          onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+          disabled={!isEditingActive}
+          className={inputClassName(formErrors.name)}
+        />
+        {formErrors.name && (
+          <p className="mt-1 text-xs text-red-500">{formErrors.name}</p>
+        )}
+      </div>
+      <div>
+        <label className={labelClassName}>{t("companyNameAm")}</label>
+        <input
+          type="text"
+          placeholder={t("companyNameAmPlaceholder")}
+          value={formData.name_am}
+          onChange={(e) =>
+            setFormData({ ...formData, name_am: e.target.value })
           }
-          options={headCompanyOptions}
-          placeholder={t("headCompanyPlaceholder")}
+          disabled={!isEditingActive}
+          className={inputClassName()}
         />
       </div>
+    </div>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div>
-          <label className={labelClassName}>
-            {t("categoryRequired")} <span className="text-red-500">*</span>
-          </label>
-          <CustomSelect
-            value={String(formData.category)}
-            onChange={(value) => {
-              const catId = Number(value);
-              setFormData({ ...formData, category: catId, sub_category: 0 });
-            }}
-            options={categoryOptions}
-            placeholder={t("categoryPlaceholder")}
-            className={formErrors.category ? "border-red-500" : ""}
-          />
-          {formErrors.category && (
-            <p className="mt-1 text-xs text-red-500">{formErrors.category}</p>
-          )}
-        </div>
-        <div>
-          <label className={labelClassName}>
-            {t("subcategoryRequired")} <span className="text-red-500">*</span>
-          </label>
-          <CustomSelect
-            value={String(formData.sub_category)}
-            onChange={(value) =>
-              setFormData({ ...formData, sub_category: Number(value) })
-            }
-            options={subcategoryOptions}
-            placeholder={t("subcategoryPlaceholder")}
-            className={formErrors.sub_category ? "border-red-500" : ""}
-          />
-          {formErrors.sub_category && (
-            <p className="mt-1 text-xs text-red-500">
-              {formErrors.sub_category}
-            </p>
-          )}
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div>
-          <label className={labelClassName}>{t("description")}</label>
-          <textarea
-            placeholder={t("descriptionPlaceholder")}
-            value={formData.description}
-            onChange={(e) =>
-              setFormData({ ...formData, description: e.target.value })
-            }
-            rows={3}
-            disabled={!isEditingActive}
-            className={`${inputClassName()} resize-none`}
-          />
-        </div>
-        <div>
-          <label className={labelClassName}>{t("descriptionAm")}</label>
-          <textarea
-            placeholder={t("descriptionAmPlaceholder")}
-            value={formData.description_am}
-            onChange={(e) =>
-              setFormData({ ...formData, description_am: e.target.value })
-            }
-            rows={3}
-            disabled={!isEditingActive}
-            className={`${inputClassName()} resize-none`}
-          />
-        </div>
-      </div>
-
-      <div
-        className={`grid grid-cols-1 gap-4 pt-2 ${
-          canManageActiveStatus ? "md:grid-cols-3" : "md:grid-cols-2"
-        }`}
-      >
-        {canManageActiveStatus && (
-          <div
-            className={`flex items-center gap-3 rounded-xl border p-3 ${
-              formData.is_active
-                ? "border-emerald-200 bg-emerald-50"
-                : "border-gray-200 bg-gray-50"
-            }`}
-          >
-            <label
-              className={`relative inline-flex items-center ${
-                isEditingActive && isCompanyVerified
-                  ? "cursor-pointer"
-                  : "cursor-not-allowed"
-              }`}
-            >
-              <input
-                type="checkbox"
-                className="sr-only peer"
-                checked={formData.is_active}
-                onChange={(e) =>
-                  setFormData({ ...formData, is_active: e.target.checked })
-                }
-                disabled={!isEditingActive || !isCompanyVerified}
-              />
-              <div
-                className={`h-6 w-11 rounded-full after:absolute after:left-[2px] after:top-0.5 after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:after:translate-x-full ${
-                  formData.is_active ? "bg-emerald-500" : "bg-gray-300"
-                } ${!isEditingActive || !isCompanyVerified ? "opacity-60" : ""}`}
-              />
-            </label>
-            <div>
-              <p className="text-sm font-medium text-gray-900">
-                {t("isActive")}
-              </p>
-              <p className="text-xs text-gray-500">
-                {!isCompanyVerified
-                  ? t("isActiveVerifyHint")
-                  : formData.is_active
-                    ? t("isActiveVisible")
-                    : t("isActiveHidden")}
-              </p>
-            </div>
-          </div>
+    {/* Business Type & Head Company */}
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div>
+        <label className={labelClassName}>
+          {t("businessType")} <span className="text-red-500">*</span>
+        </label>
+        <CustomSelect
+          value={formData.business_type}
+          onChange={(value) =>
+            setFormData({ ...formData, business_type: value })
+          }
+          options={BUSINESS_TYPE_OPTIONS}
+          placeholder={t("businessTypePlaceholder")}
+          className={formErrors.business_type ? "border-red-500" : ""}
+        />
+        {formErrors.business_type && (
+          <p className="mt-1 text-xs text-red-500">
+            {formErrors.business_type}
+          </p>
         )}
+      </div>
+    </div>
 
+    <div>
+      <label className={labelClassName}>{t("headCompanyOptional")}</label>
+      <CustomSelect
+        value={formData.head_company ? String(formData.head_company) : ""}
+        onChange={(value) =>
+          setFormData({
+            ...formData,
+            head_company: value ? Number(value) : null,
+          })
+        }
+        options={headCompanyOptions}
+        placeholder={t("headCompanyPlaceholder")}
+      />
+    </div>
+
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div>
+        <label className={labelClassName}>
+          {t("categoryRequired")} <span className="text-red-500">*</span>
+        </label>
+        <CustomSelect
+          value={String(formData.category)}
+          onChange={(value) => {
+            const catId = Number(value);
+            setFormData({ ...formData, category: catId, sub_category: 0 });
+          }}
+          options={categoryOptions}
+          placeholder={t("categoryPlaceholder")}
+          className={formErrors.category ? "border-red-500" : ""}
+        />
+        {formErrors.category && (
+          <p className="mt-1 text-xs text-red-500">{formErrors.category}</p>
+        )}
+      </div>
+      <div>
+        <label className={labelClassName}>
+          {t("subcategoryRequired")} <span className="text-red-500">*</span>
+        </label>
+        <CustomSelect
+          value={String(formData.sub_category)}
+          onChange={(value) =>
+            setFormData({ ...formData, sub_category: Number(value) })
+          }
+          options={subcategoryOptions}
+          placeholder={t("subcategoryPlaceholder")}
+          className={formErrors.sub_category ? "border-red-500" : ""}
+        />
+        {formErrors.sub_category && (
+          <p className="mt-1 text-xs text-red-500">
+            {formErrors.sub_category}
+          </p>
+        )}
+      </div>
+    </div>
+
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div>
+        <label className={labelClassName}>{t("description")}</label>
+        <textarea
+          placeholder={t("descriptionPlaceholder")}
+          value={formData.description}
+          onChange={(e) =>
+            setFormData({ ...formData, description: e.target.value })
+          }
+          rows={3}
+          disabled={!isEditingActive}
+          className={`${inputClassName()} resize-none`}
+        />
+      </div>
+      <div>
+        <label className={labelClassName}>{t("descriptionAm")}</label>
+        <textarea
+          placeholder={t("descriptionAmPlaceholder")}
+          value={formData.description_am}
+          onChange={(e) =>
+            setFormData({ ...formData, description_am: e.target.value })
+          }
+          rows={3}
+          disabled={!isEditingActive}
+          className={`${inputClassName()} resize-none`}
+        />
+      </div>
+    </div>
+
+    <div
+      className={`grid grid-cols-1 gap-4 pt-2 ${
+        canManageActiveStatus ? "md:grid-cols-3" : "md:grid-cols-2"
+      }`}
+    >
+      {canManageActiveStatus && (
         <div
           className={`flex items-center gap-3 rounded-xl border p-3 ${
-            formData.supports_table_service
+            formData.is_active
+              ? "border-emerald-200 bg-emerald-50"
+              : "border-gray-200 bg-gray-50"
+          }`}
+        >
+          <label
+            className={`relative inline-flex items-center ${
+              isEditingActive && isCompanyVerified
+                ? "cursor-pointer"
+                : "cursor-not-allowed"
+            }`}
+          >
+            <input
+              type="checkbox"
+              className="sr-only peer"
+              checked={formData.is_active}
+              onChange={(e) =>
+                setFormData({ ...formData, is_active: e.target.checked })
+              }
+              disabled={!isEditingActive || !isCompanyVerified}
+            />
+            <div
+              className={`h-6 w-11 rounded-full after:absolute after:left-[2px] after:top-0.5 after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:after:translate-x-full ${
+                formData.is_active ? "bg-emerald-500" : "bg-gray-300"
+              } ${!isEditingActive || !isCompanyVerified ? "opacity-60" : ""}`}
+            />
+          </label>
+          <div>
+            <p className="text-sm font-medium text-gray-900">
+              {t("isActive")}
+            </p>
+            <p className="text-xs text-gray-500">
+              {!isCompanyVerified
+                ? t("isActiveVerifyHint")
+                : formData.is_active
+                  ? t("isActiveVisible")
+                  : t("isActiveHidden")}
+            </p>
+          </div>
+        </div>
+      )}
+
+      <div
+        className={`flex items-center gap-3 rounded-xl border p-3 ${
+          formData.supports_table_service
+            ? "border-secondary/30 bg-secondary/10"
+            : "border-gray-200 bg-gray-50"
+        }`}
+      >
+        <label className="relative inline-flex cursor-pointer items-center">
+          <input
+            type="checkbox"
+            className="sr-only peer"
+            checked={formData.supports_table_service}
+            onChange={(e) => {
+              const checked = e.target.checked;
+              setFormData({
+                ...formData,
+                supports_table_service: checked,
+                meal_periods:
+                  checked &&
+                  (!formData.meal_periods || formData.meal_periods.length === 0)
+                    ? DEFAULT_MEAL_CATEGORIES
+                    : formData.meal_periods,
+              });
+            }}
+            disabled={!isEditingActive}
+          />
+          <div
+            className={`h-6 w-11 rounded-full after:absolute after:left-[2px] after:top-0.5 after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:after:translate-x-full ${
+              formData.supports_table_service ? "bg-secondary" : "bg-gray-300"
+            } ${!isEditingActive ? "opacity-60" : ""}`}
+          />
+        </label>
+        <div>
+          <p className="text-sm font-medium text-gray-900">
+            {t("tableService")}
+          </p>
+          <p className="text-xs text-gray-500">
+            {formData.supports_table_service
+              ? t("tableServiceAvailable")
+              : t("tableServiceUnavailable")}
+          </p>
+        </div>
+      </div>
+
+      {formData.supports_table_service && (
+        <div
+          className={`flex items-center gap-3 rounded-xl border p-3 transition-all ${
+            formData.show_order_queue
               ? "border-secondary/30 bg-secondary/10"
               : "border-gray-200 bg-gray-50"
           }`}
@@ -621,262 +701,216 @@ export default function CompanyForm({
             <input
               type="checkbox"
               className="sr-only peer"
-              checked={formData.supports_table_service}
-              onChange={(e) => {
-                const checked = e.target.checked;
+              checked={formData.show_order_queue}
+              onChange={(e) =>
                 setFormData({
                   ...formData,
-                  supports_table_service: checked,
-                  meal_periods:
-                    checked &&
-                    (!formData.meal_periods ||
-                      formData.meal_periods.length === 0)
-                      ? DEFAULT_MEAL_CATEGORIES
-                      : formData.meal_periods,
-                });
-              }}
+                  show_order_queue: e.target.checked,
+                })
+              }
               disabled={!isEditingActive}
             />
             <div
               className={`h-6 w-11 rounded-full after:absolute after:left-[2px] after:top-0.5 after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:after:translate-x-full ${
-                formData.supports_table_service ? "bg-secondary" : "bg-gray-300"
+                formData.show_order_queue ? "bg-secondary" : "bg-gray-300"
               } ${!isEditingActive ? "opacity-60" : ""}`}
             />
           </label>
           <div>
             <p className="text-sm font-medium text-gray-900">
-              {t("tableService")}
+              {t("showOrderQueue")}
             </p>
             <p className="text-xs text-gray-500">
-              {formData.supports_table_service
-                ? t("tableServiceAvailable")
-                : t("tableServiceUnavailable")}
+              {formData.show_order_queue
+                ? t("showOrderQueueVisible")
+                : t("showOrderQueueHidden")}
             </p>
           </div>
         </div>
+      )}
+    </div>
 
-        {formData.supports_table_service && (
-          <div
-            className={`flex items-center gap-3 rounded-xl border p-3 transition-all ${
-              formData.show_order_queue
-                ? "border-secondary/30 bg-secondary/10"
-                : "border-gray-200 bg-gray-50"
-            }`}
-          >
-            <label className="relative inline-flex cursor-pointer items-center">
-              <input
-                type="checkbox"
-                className="sr-only peer"
-                checked={formData.show_order_queue}
-                onChange={(e) =>
-                  setFormData({
-                    ...formData,
-                    show_order_queue: e.target.checked,
-                  })
-                }
-                disabled={!isEditingActive}
-              />
-              <div
-                className={`h-6 w-11 rounded-full after:absolute after:left-[2px] after:top-0.5 after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:after:translate-x-full ${
-                  formData.show_order_queue ? "bg-secondary" : "bg-gray-300"
-                } ${!isEditingActive ? "opacity-60" : ""}`}
-              />
-            </label>
+    {formData.supports_table_service && (
+      <div className="space-y-5 rounded-2xl border border-secondary/20 bg-gradient-to-b from-secondary/[0.02] to-white p-5 shadow-xs">
+        <div className="flex flex-col justify-between gap-3 border-b border-gray-100 pb-3 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondary/10 text-secondary">
+              <UtensilsCrossed className="h-5 w-5" />
+            </div>
             <div>
-              <p className="text-sm font-medium text-gray-900">
-                {t("showOrderQueue")}
+              <div className="flex items-center gap-2">
+                <h4 className="text-sm font-bold text-gray-900">
+                  {t("mealPeriodsTitle")}
+                </h4>
+                <span className="rounded-full bg-secondary/10 px-2 py-0.5 text-[10px] font-semibold text-secondary">
+                  {activeCategories.length}{" "}
+                  {activeCategories.length === 1
+                    ? t("mealPeriodPeriod")
+                    : t("mealPeriodPeriods")}
+                </span>
+              </div>
+              <p className="mt-0.5 text-xs text-gray-500">
+                {t("mealPeriodsDesc")}
               </p>
-              <p className="text-xs text-gray-500">
-                {formData.show_order_queue
-                  ? t("showOrderQueueVisible")
-                  : t("showOrderQueueHidden")}
+            </div>
+          </div>
+
+          {isEditingActive && (
+            <button
+              type="button"
+              onClick={handleResetCategories}
+              className="inline-flex items-center gap-1.5 self-start rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-600 shadow-xs transition-all hover:border-secondary/30 hover:text-secondary sm:self-auto"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              {t("resetToDefaults")}
+            </button>
+          )}
+        </div>
+
+        <div>
+          <label className="mb-2.5 block text-xs font-semibold uppercase tracking-wider text-gray-400">
+            {t("configuredMealCategories")}
+          </label>
+
+          {activeCategories.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-gray-200 bg-gray-50 px-4 py-6 text-center">
+              <p className="text-xs font-medium text-gray-500">
+                {t("noMealCategories")}
               </p>
+              <button
+                type="button"
+                onClick={handleResetCategories}
+                className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-secondary hover:underline"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                {t("loadDefaultCategories")}
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+              {activeCategories.map((cat) => (
+                <div
+                  key={cat.id}
+                  className="group flex items-center justify-between rounded-xl border border-gray-200/80 bg-white p-3 transition-all hover:border-secondary/30 hover:shadow-xs"
+                >
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-secondary/20 bg-secondary/10 text-secondary">
+                      <MealCategoryIcon
+                        icon={cat.icon}
+                        className="h-4 w-4 text-secondary"
+                      />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-bold text-gray-900">
+                        {cat.name}
+                        {cat.name_am && (
+                          <span className="ml-1 font-normal text-gray-400">
+                            ({cat.name_am})
+                          </span>
+                        )}
+                      </p>
+                      <p className="truncate font-mono text-[10px] text-gray-400">
+                        {t("catalogId")}: {cat.id}
+                      </p>
+                    </div>
+                  </div>
+
+                  {isEditingActive && (
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveCategory(cat.id)}
+                      className="rounded-lg p-1.5 text-gray-400 opacity-70 transition-colors hover:bg-red-50 hover:text-red-500 group-hover:opacity-100"
+                      title={t("removeCategoryTitle", { name: cat.name })}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {isEditingActive && (
+          <div className="space-y-3 rounded-xl border border-gray-200/80 bg-gray-50/50 p-4">
+            <div className="flex items-center justify-between">
+              <span className="flex items-center gap-1.5 text-xs font-bold text-gray-800">
+                <Plus className="h-3.5 w-3.5 text-secondary" />
+                {t("addCustomMealCategory")}
+              </span>
+              {calculatedSlug && (
+                <span className="rounded border border-gray-200 bg-white px-2 py-0.5 font-mono text-[10px] text-gray-400">
+                  {t("catalogId")}:{" "}
+                  <span className="font-semibold text-secondary">
+                    {calculatedSlug}
+                  </span>
+                </span>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 items-end gap-2.5 sm:grid-cols-12">
+              <div className="sm:col-span-3">
+                <label className="mb-1 block text-[11px] font-medium text-gray-600">
+                  {t("iconLabel")}
+                </label>
+                <select
+                  value={newCatIcon}
+                  onChange={(e) => setNewCatIcon(e.target.value)}
+                  className="h-10 w-full rounded-xl border border-gray-200 bg-white px-2.5 text-xs font-medium text-gray-700 outline-none transition-all focus:border-secondary focus:ring-2 focus:ring-secondary/10"
+                >
+                  {MEAL_ICON_OPTIONS.map((opt) => (
+                    <option key={opt.token} value={opt.token}>
+                      {opt.emoji} {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="sm:col-span-4">
+                <label className="mb-1 block text-[11px] font-medium text-gray-600">
+                  {t("nameEnglishLabel")}{" "}
+                  <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  placeholder={t("mealNamePlaceholder")}
+                  value={newCatName}
+                  onChange={(e) => setNewCatName(e.target.value)}
+                  className="h-10 w-full rounded-xl border border-gray-200 bg-white px-3 text-xs font-medium text-gray-900 outline-none transition-all focus:border-secondary focus:ring-2 focus:ring-secondary/10"
+                />
+              </div>
+
+              <div className="sm:col-span-3">
+                <label className="mb-1 block text-[11px] font-medium text-gray-600">
+                  {t("nameAmharicOptional")}
+                </label>
+                <input
+                  type="text"
+                  placeholder={t("mealNameAmPlaceholder")}
+                  value={newCatNameAm}
+                  onChange={(e) => setNewCatNameAm(e.target.value)}
+                  className="h-10 w-full rounded-xl border border-gray-200 bg-white px-3 text-xs text-gray-900 outline-none transition-all focus:border-secondary focus:ring-2 focus:ring-secondary/10"
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <button
+                  type="button"
+                  onClick={handleAddCategory}
+                  disabled={!newCatName.trim()}
+                  className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-secondary px-4 text-xs font-bold text-white shadow-xs transition-all hover:bg-secondary/90 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  {t("addBtn")}
+                </button>
+              </div>
             </div>
           </div>
         )}
       </div>
-
-      {formData.supports_table_service && (
-        <div className="space-y-5 rounded-2xl border border-secondary/20 bg-gradient-to-b from-secondary/[0.02] to-white p-5 shadow-xs">
-          <div className="flex flex-col justify-between gap-3 border-b border-gray-100 pb-3 sm:flex-row sm:items-center">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondary/10 text-secondary">
-                <UtensilsCrossed className="h-5 w-5" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h4 className="text-sm font-bold text-gray-900">
-                    {t("mealPeriodsTitle")}
-                  </h4>
-                  <span className="rounded-full bg-secondary/10 px-2 py-0.5 text-[10px] font-semibold text-secondary">
-                    {activeCategories.length}{" "}
-                    {activeCategories.length === 1
-                      ? t("mealPeriodPeriod")
-                      : t("mealPeriodPeriods")}
-                  </span>
-                </div>
-                <p className="mt-0.5 text-xs text-gray-500">
-                  {t("mealPeriodsDesc")}
-                </p>
-              </div>
-            </div>
-
-            {isEditingActive && (
-              <button
-                type="button"
-                onClick={handleResetCategories}
-                className="inline-flex items-center gap-1.5 self-start rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-600 shadow-xs transition-all hover:border-secondary/30 hover:text-secondary sm:self-auto"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                {t("resetToDefaults")}
-              </button>
-            )}
-          </div>
-
-          <div>
-            <label className="mb-2.5 block text-xs font-semibold uppercase tracking-wider text-gray-400">
-              {t("configuredMealCategories")}
-            </label>
-
-            {activeCategories.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-gray-200 bg-gray-50 px-4 py-6 text-center">
-                <p className="text-xs font-medium text-gray-500">
-                  {t("noMealCategories")}
-                </p>
-                <button
-                  type="button"
-                  onClick={handleResetCategories}
-                  className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-secondary hover:underline"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  {t("loadDefaultCategories")}
-                </button>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-                {activeCategories.map((cat) => (
-                  <div
-                    key={cat.id}
-                    className="group flex items-center justify-between rounded-xl border border-gray-200/80 bg-white p-3 transition-all hover:border-secondary/30 hover:shadow-xs"
-                  >
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-secondary/20 bg-secondary/10 text-secondary">
-                        <MealCategoryIcon
-                          icon={cat.icon}
-                          className="h-4 w-4 text-secondary"
-                        />
-                      </span>
-                      <div className="min-w-0">
-                        <p className="truncate text-xs font-bold text-gray-900">
-                          {cat.name}
-                          {cat.name_am && (
-                            <span className="ml-1 font-normal text-gray-400">
-                              ({cat.name_am})
-                            </span>
-                          )}
-                        </p>
-                        <p className="truncate font-mono text-[10px] text-gray-400">
-                          {t("catalogId")}: {cat.id}
-                        </p>
-                      </div>
-                    </div>
-
-                    {isEditingActive && (
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveCategory(cat.id)}
-                        className="rounded-lg p-1.5 text-gray-400 opacity-70 transition-colors hover:bg-red-50 hover:text-red-500 group-hover:opacity-100"
-                        title={t("removeCategoryTitle", { name: cat.name })}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {isEditingActive && (
-            <div className="space-y-3 rounded-xl border border-gray-200/80 bg-gray-50/50 p-4">
-              <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-xs font-bold text-gray-800">
-                  <Plus className="h-3.5 w-3.5 text-secondary" />
-                  {t("addCustomMealCategory")}
-                </span>
-                {calculatedSlug && (
-                  <span className="rounded border border-gray-200 bg-white px-2 py-0.5 font-mono text-[10px] text-gray-400">
-                    {t("catalogId")}:{" "}
-                    <span className="font-semibold text-secondary">
-                      {calculatedSlug}
-                    </span>
-                  </span>
-                )}
-              </div>
-
-              <div className="grid grid-cols-1 items-end gap-2.5 sm:grid-cols-12">
-                <div className="sm:col-span-3">
-                  <label className="mb-1 block text-[11px] font-medium text-gray-600">
-                    {t("iconLabel")}
-                  </label>
-                  <select
-                    value={newCatIcon}
-                    onChange={(e) => setNewCatIcon(e.target.value)}
-                    className="h-10 w-full rounded-xl border border-gray-200 bg-white px-2.5 text-xs font-medium text-gray-700 outline-none transition-all focus:border-secondary focus:ring-2 focus:ring-secondary/10"
-                  >
-                    {MEAL_ICON_OPTIONS.map((opt) => (
-                      <option key={opt.token} value={opt.token}>
-                        {opt.emoji} {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="sm:col-span-4">
-                  <label className="mb-1 block text-[11px] font-medium text-gray-600">
-                    {t("nameEnglishLabel")}{" "}
-                    <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    placeholder={t("mealNamePlaceholder")}
-                    value={newCatName}
-                    onChange={(e) => setNewCatName(e.target.value)}
-                    className="h-10 w-full rounded-xl border border-gray-200 bg-white px-3 text-xs font-medium text-gray-900 outline-none transition-all focus:border-secondary focus:ring-2 focus:ring-secondary/10"
-                  />
-                </div>
-
-                <div className="sm:col-span-3">
-                  <label className="mb-1 block text-[11px] font-medium text-gray-600">
-                    {t("nameAmharicOptional")}
-                  </label>
-                  <input
-                    type="text"
-                    placeholder={t("mealNameAmPlaceholder")}
-                    value={newCatNameAm}
-                    onChange={(e) => setNewCatNameAm(e.target.value)}
-                    className="h-10 w-full rounded-xl border border-gray-200 bg-white px-3 text-xs text-gray-900 outline-none transition-all focus:border-secondary focus:ring-2 focus:ring-secondary/10"
-                  />
-                </div>
-
-                <div className="sm:col-span-2">
-                  <button
-                    type="button"
-                    onClick={handleAddCategory}
-                    disabled={!newCatName.trim()}
-                    className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-secondary px-4 text-xs font-bold text-white shadow-xs transition-all hover:bg-secondary/90 disabled:cursor-not-allowed disabled:opacity-40"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    {t("addBtn")}
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-    </div>
-  );
+    )}
+  </div>
+);
 
   /* ======================================================================== */
   /*                       STEP 2 — LOCATION & CONTACT                        */
