@@ -793,6 +793,9 @@ const DeliveryCard = ({
   const [usernameMap, setUsernameMap] = useState<Map<string, string>>(
     new Map(),
   );
+  
+  console.log('usernameMap', usernameMap);
+
   const { showToast } = useToast();
   const [showFullscreenImage, setShowFullscreenImage] = useState(false);
   const [ratingMap, setRatingMap] = useState<
@@ -3281,7 +3284,7 @@ const ReceiptReviewCard = ({
             </h4>
             <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-gradient-to-r from-secondary via-secondary-light to-transparent rounded-full"></div>
           </div>
-          <div>
+          <div className="flex items-center gap-1.5 flex-wrap justify-end">
             <span
               className={`text-xs px-2 py-1 rounded-full border ${getStatusBadge(
                 receipt.status,
@@ -3289,6 +3292,35 @@ const ReceiptReviewCard = ({
             >
               {receipt.status}
             </span>
+            {receipt.verification_status && receipt.status !== "rejected" && (
+              <span
+                className={`text-[11px] px-2 py-0.5 rounded-full border font-medium ${
+                  receipt.verification_status === "auto_verified" || receipt.status === "approved"
+                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                    : receipt.verification_status === "needs_review"
+                      ? "bg-amber-50 text-amber-700 border-amber-200"
+                      : receipt.verification_status === "provider_failed"
+                        ? "bg-rose-50 text-rose-700 border-rose-200"
+                        : receipt.verification_status === "processing"
+                          ? "bg-blue-50 text-blue-700 border-blue-200"
+                          : "bg-gray-50 text-gray-600 border-gray-200"
+                }`}
+              >
+                {receipt.status === "approved"
+                  ? receipt.verification_status === "auto_verified"
+                    ? "Auto-Verified"
+                    : "Manually Approved"
+                  : receipt.verification_status === "auto_verified"
+                    ? "Pre-Verified"
+                    : receipt.verification_status === "needs_review"
+                      ? "Needs Review"
+                      : receipt.verification_status === "provider_failed"
+                        ? "Verifier Unreachable"
+                        : receipt.verification_status === "processing"
+                          ? "Checking..."
+                          : "Auto-Check Pending"}
+              </span>
+            )}
           </div>
         </div>
       </div>
@@ -3318,6 +3350,16 @@ const ReceiptReviewCard = ({
           <p className="font-semibold text-sm text-gray-900">
             {receipt.bank_name || t("receiptCard.notSpecified")}
           </p>
+          {(receipt.extracted_bank || receipt.extracted_reference) && (
+            <p className="text-xs text-gray-600 mt-1">
+              Detected: {[receipt.extracted_bank, receipt.extracted_reference].filter(Boolean).join(" · ")}
+            </p>
+          )}
+          {receipt.admin_notes && (
+            <p className="text-xs text-amber-700 bg-amber-50 border border-amber-100 rounded-lg px-2.5 py-1.5 mt-2 whitespace-pre-line">
+              {receipt.admin_notes}
+            </p>
+          )}
         </div>
 
         {canReview && (
